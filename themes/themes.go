@@ -243,7 +243,7 @@ var (
 		Font: ptr(Manrope), Mono: ptr(JetBrainsMono)}
 	Arcade = Theme{Name: "arcade", Label: "Arcade", Description: "Dark by default, for gamified and community apps: blue-violet on night-blue gray, a dotted ground, glowing buttons and gradient progress bars, set in Rubik.",
 		Mode: "dark", Settings: theme.Settings{Radius: theme.Radius15},
-		Primary: "oklch(54% 0.22 277deg)", PrimaryDark: "oklch(60% 0.21 280deg)", Accent: "oklch(48% 0.22 277deg)", AccentDark: "oklch(78% 0.13 285deg)",
+		Primary: "oklch(54% 0.22 277deg)", PrimaryDark: "oklch(56% 0.22 278deg)", Accent: "oklch(48% 0.22 277deg)", AccentDark: "oklch(78% 0.13 285deg)",
 		Grays: arcadeGrays, Font: ptr(Rubik), Mono: ptr(JetBrainsMono), Rules: arcadeRules}
 )
 
@@ -255,7 +255,9 @@ var arcadeGrays = []string{
 }
 
 // arcadeRules: a dotted ground behind the page, the primary colour glowing on buttons and the focus ring,
-// and progress bars as a blue-to-violet gradient, like an XP bar.
+// and progress bars as a blue-to-violet gradient, like an XP bar. Text in the primary colour (outline and
+// ghost buttons, text-primary, bg-primary-lt) takes the accent instead: it keeps 4.5:1 on the dark surfaces,
+// where the primary colour, dark enough for white text on it, does not (GS-07).
 const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 45%,transparent);--kit-arcade-violet:light-dark(oklch(52% 0.24 300deg),oklch(62% 0.24 305deg))}` +
 	`& body{background-image:radial-gradient(circle at 1px 1px,light-dark(color-mix(in oklab,var(--tblr-primary) 22%,transparent),color-mix(in oklab,var(--tblr-gray-300) 22%,transparent)) 1px,transparent 1.5px);background-size:22px 22px;background-attachment:fixed}` +
 	`& .card{box-shadow:light-dark(0 1px 2px rgba(30,20,80,.06),0 1px 0 color-mix(in oklab,var(--tblr-white) 4%,transparent) inset,0 8px 24px rgba(0,0,0,.25))}` +
@@ -263,6 +265,8 @@ const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 
 	`& .btn-primary:not(:disabled):not(.disabled):hover{box-shadow:0 0 0 1px var(--tblr-primary),0 6px 24px -4px var(--kit-arcade-glow);transform:translateY(-1px)}` +
 	`& .btn{transition:box-shadow .15s,transform .15s,background-color .15s,border-color .15s,color .15s}` +
 	`& .progress-bar:not([class*="bg-"]){background-image:linear-gradient(90deg,var(--tblr-primary),var(--kit-arcade-violet))}` +
+	`&:not([data-bs-theme-primary]) :is(.btn-outline-primary,.btn-ghost-primary){--tblr-btn-color:var(--tblr-link-color);--tblr-btn-disabled-color:var(--tblr-link-color)}` +
+	`&:not([data-bs-theme-primary]) :is(.text-primary,.bg-primary-lt,.link-primary){color:var(--tblr-link-color)!important}` +
 	`& .avatar{box-shadow:0 0 0 2px light-dark(var(--tblr-white),var(--tblr-gray-800))}` +
 	`@media (prefers-reduced-motion:reduce){& .btn-primary:not(:disabled):not(.disabled):hover{transform:none}}`
 

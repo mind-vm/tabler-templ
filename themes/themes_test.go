@@ -3,6 +3,8 @@ package themes
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -152,4 +154,33 @@ func TestArcadeRules(t *testing.T) {
 	assert.Equal(t, "dark", Arcade.Mode)
 	assert.Contains(t, Arcade.Swatch(), `fill="`+arcadeGrays[9]+`"`, "dark page in the tile")
 	assert.Empty(t, Rose.Rules)
+}
+
+// GS-07 in Arcade (light and dark): white text on the primary colour, the accent as text on the surfaces (outline
+// buttons, links, text-primary) and the primary colour as a line or area on them.
+func TestArcadeContrast(t *testing.T) {
+	hex := func(c string) string {
+		var s strings.Builder
+		s.WriteString("#")
+		for _, x := range strings.Split(rgbOf(c), ", ") {
+			v, _ := strconv.Atoi(x)
+			fmt.Fprintf(&s, "%02X", v)
+		}
+		return s.String()
+	}
+	for _, mode := range []struct {
+		primary, accent string
+		surfaces        []string
+	}{
+		{Arcade.Primary, Arcade.Accent, []string{"#FFFFFF", hex(arcadeGrays[0]), hex(arcadeGrays[1])}},
+		{Arcade.PrimaryDark, Arcade.AccentDark, []string{hex(arcadeGrays[8]), hex(arcadeGrays[9])}},
+	} {
+		p := hex(mode.primary)
+		assert.GreaterOrEqual(t, Contrast("#FFFFFF", p), 4.5, "white on %s", p)
+		for _, bg := range mode.surfaces {
+			assert.GreaterOrEqual(t, Contrast(hex(mode.accent), bg), 4.5, "accent on %s", bg)
+			assert.GreaterOrEqual(t, Contrast(p, bg), 3.0, "primary on %s", bg)
+		}
+	}
+	assert.Contains(t, Arcade.CSS(), `[data-bs-theme-pack="arcade"]:not([data-bs-theme-primary]) :is(.btn-outline-primary,.btn-ghost-primary){--tblr-btn-color:var(--tblr-link-color)`)
 }
