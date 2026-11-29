@@ -51,6 +51,7 @@ var (
 	Figtree       = Font{"Figtree Variable", "figtree"}
 	Lora          = Font{"Lora Variable", "lora"}
 	JetBrainsMono = Font{"JetBrains Mono Variable", "jetbrains-mono"}
+	Rubik         = Font{"Rubik Variable", "rubik"}
 )
 
 // Theme is a look.
@@ -74,6 +75,10 @@ type Theme struct {
 	Grays []string
 	Font  *Font // the body font, instead of Settings.Font
 	Mono  *Font // the monospace font
+	// Rules are CSS rules of the theme's own beyond the custom properties, e.g. a patterned page ground or
+	// glowing buttons. "&" stands for the theme's selector ([data-bs-theme-pack="<name>"]); every rule
+	// must start with it, so the rules apply only under the theme: "& body{…}".
+	Rules string
 
 	fixed bool // Fixed: the head links only this theme
 }
@@ -164,6 +169,7 @@ func (t Theme) CSS() string {
 	if t.Mono != nil {
 		fmt.Fprintf(&b, "%s{--tblr-font-monospace:%q,ui-monospace,SFMono-Regular,Menlo,monospace}", sel, t.Mono.Family)
 	}
+	b.WriteString(strings.ReplaceAll(t.Rules, "&", sel))
 	return b.String()
 }
 
@@ -202,7 +208,7 @@ func rgbOf(c string) string {
 func ptr(f Font) *Font { return &f }
 
 // The themes. Tabler, Zinc, Slate, Ocean, Forest and Paper are combinations of Tabler's own settings; the
-// others bring a Tailwind palette and a web font.
+// others bring a Tailwind palette and a web font, Arcade its own palette and rules (Rules).
 var (
 	Tabler = Theme{Label: "Tabler", Description: "Tabler's own look: blue on neutral gray."}
 	Zinc   = Theme{Name: "zinc", Label: "Zinc", Description: "Black and white on cool gray, like shadcn/ui's default.",
@@ -235,7 +241,30 @@ var (
 	Midnight = Theme{Name: "midnight", Label: "Midnight", Description: "Dark by default: indigo on blue-gray, set in Manrope.",
 		Mode: "dark", Settings: theme.Settings{Base: theme.Slate}, Primary: Tailwind("indigo", 600), PrimaryDark: Tailwind("indigo", 400),
 		Font: ptr(Manrope), Mono: ptr(JetBrainsMono)}
+	Arcade = Theme{Name: "arcade", Label: "Arcade", Description: "Dark by default, for gamified and community apps: blue-violet on night-blue gray, a dotted ground, glowing buttons and gradient progress bars, set in Rubik.",
+		Mode: "dark", Settings: theme.Settings{Radius: theme.Radius15},
+		Primary: "oklch(54% 0.22 277deg)", PrimaryDark: "oklch(60% 0.21 280deg)", Accent: "oklch(48% 0.22 277deg)", AccentDark: "oklch(78% 0.13 285deg)",
+		Grays: arcadeGrays, Font: ptr(Rubik), Mono: ptr(JetBrainsMono), Rules: arcadeRules}
 )
+
+// arcadeGrays are night-blue grays (hue 280): the dark surfaces of chat and game apps, with a violet cast.
+var arcadeGrays = []string{
+	"oklch(97.5% 0.006 280deg)", "oklch(94.5% 0.012 280deg)", "oklch(89% 0.018 280deg)", "oklch(80% 0.024 280deg)",
+	"oklch(68% 0.03 280deg)", "oklch(55% 0.035 280deg)", "oklch(42% 0.04 280deg)", "oklch(31% 0.045 280deg)",
+	"oklch(23.5% 0.042 280deg)", "oklch(18.5% 0.036 280deg)", "oklch(14% 0.03 280deg)",
+}
+
+// arcadeRules: a dotted ground behind the page, the primary colour glowing on buttons and the focus ring,
+// and progress bars as a blue-to-violet gradient, like an XP bar.
+const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 45%,transparent);--kit-arcade-violet:light-dark(oklch(52% 0.24 300deg),oklch(62% 0.24 305deg))}` +
+	`& body{background-image:radial-gradient(circle at 1px 1px,light-dark(color-mix(in oklab,var(--tblr-primary) 22%,transparent),color-mix(in oklab,var(--tblr-gray-300) 22%,transparent)) 1px,transparent 1.5px);background-size:22px 22px;background-attachment:fixed}` +
+	`& .card{box-shadow:light-dark(0 1px 2px rgba(30,20,80,.06),0 1px 0 color-mix(in oklab,var(--tblr-white) 4%,transparent) inset,0 8px 24px rgba(0,0,0,.25))}` +
+	`& .btn-primary:not(:disabled):not(.disabled){box-shadow:0 0 0 1px color-mix(in oklab,var(--tblr-primary) 60%,transparent),0 4px 18px -4px var(--kit-arcade-glow)}` +
+	`& .btn-primary:not(:disabled):not(.disabled):hover{box-shadow:0 0 0 1px var(--tblr-primary),0 6px 24px -4px var(--kit-arcade-glow);transform:translateY(-1px)}` +
+	`& .btn{transition:box-shadow .15s,transform .15s,background-color .15s,border-color .15s,color .15s}` +
+	`& .progress-bar:not([class*="bg-"]){background-image:linear-gradient(90deg,var(--tblr-primary),var(--kit-arcade-violet))}` +
+	`& .avatar{box-shadow:0 0 0 2px light-dark(var(--tblr-white),var(--tblr-gray-800))}` +
+	`@media (prefers-reduced-motion:reduce){& .btn-primary:not(:disabled):not(.disabled):hover{transform:none}}`
 
 func init() {
 	for _, t := range All {
@@ -246,7 +275,7 @@ func init() {
 }
 
 // All are the themes in the order the panel shows them.
-var All = []Theme{Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight}
+var All = []Theme{Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade}
 
 // Find returns the theme with that name ("" or "tabler" is Tabler's own look).
 func Find(name string) (Theme, bool) {

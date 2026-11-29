@@ -325,11 +325,12 @@ func Section(ts ...Theme) layout.ThemeSection {
 	}}}
 }
 
-// Swatch is the theme's tile: its page, a card and its accent color, in light mode.
+// Swatch is the theme's tile: its page, a card and its accent color, in light mode (a theme dark by default
+// in dark mode).
 func (t Theme) Swatch() string {
 	gray := func(shade int) string {
 		if len(t.Grays) == 11 {
-			return t.Grays[map[int]int{50: 0, 100: 1, 200: 2, 300: 3, 500: 5, 900: 9}[shade]]
+			return t.Grays[map[int]int{50: 0, 100: 1, 200: 2, 300: 3, 400: 4, 500: 5, 600: 6, 700: 7, 800: 8, 900: 9, 950: 10}[shade]]
 		}
 		return fmt.Sprintf("var(--tblr-gray-%d)", shade)
 	}
@@ -341,18 +342,22 @@ func (t Theme) Swatch() string {
 	default:
 		primary = "var(--tblr-" + or(t.Settings.Primary, theme.Blue) + ")"
 	}
+	page, card, title, line, edge := gray(100), "#fff", gray(900), gray(300), gray(200)
+	if t.Mode == "dark" { // a dark theme shows its dark surfaces
+		page, card, title, line, edge = gray(900), gray(800), gray(100), gray(600), gray(700)
+	}
 	r := map[string]string{"0": "0", "0.5": "2", "1": "4", "1.5": "6", "2": "8"}[or(t.Settings.Radius, theme.Radius1)]
 	base := ""
 	if len(t.Grays) != 11 {
 		base = ` data-bs-theme-base="` + or(t.Settings.Base, theme.Neutral) + `"`
 	}
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" class="form-imagecheck-image w-100" aria-hidden="true" focusable="false"` + base + `>` +
-		`<rect x="0.5" y="0.5" width="95" height="63" rx="6" fill="` + gray(100) + `" stroke="` + gray(200) + `"/>` +
-		`<rect x="12" y="10" width="72" height="44" rx="` + r + `" fill="#fff" stroke="` + gray(200) + `"/>` +
-		`<rect x="20" y="18" width="34" height="5" rx="2.5" fill="` + gray(900) + `"/>` +
-		`<rect x="20" y="28" width="52" height="4" rx="2" fill="` + gray(300) + `"/>` +
+		`<rect x="0.5" y="0.5" width="95" height="63" rx="6" fill="` + page + `" stroke="` + edge + `"/>` +
+		`<rect x="12" y="10" width="72" height="44" rx="` + r + `" fill="` + card + `" stroke="` + edge + `"/>` +
+		`<rect x="20" y="18" width="34" height="5" rx="2.5" fill="` + title + `"/>` +
+		`<rect x="20" y="28" width="52" height="4" rx="2" fill="` + line + `"/>` +
 		`<rect x="20" y="39" width="24" height="9" rx="` + r + `" fill="` + primary + `"/>` +
-		`<rect x="48" y="39" width="16" height="9" rx="` + r + `" fill="none" stroke="` + gray(300) + `"/>` +
+		`<rect x="48" y="39" width="16" height="9" rx="` + r + `" fill="none" stroke="` + line + `"/>` +
 		`</svg>`
 }
 

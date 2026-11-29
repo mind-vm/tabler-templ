@@ -138,3 +138,18 @@ func TestFixed(t *testing.T) {
 	require.NoError(t, p.Head.Render(templ.InitializeContext(context.Background()), &b))
 	assert.NotContains(t, b.String(), "<style", "with kit.css the CSS is in the bundle")
 }
+
+// Arcade brings rules of its own (Rules) beyond the custom properties, each under the theme's selector, and
+// its swatch shows the dark surfaces it opens with.
+func TestArcadeRules(t *testing.T) {
+	css := Arcade.CSS()
+	sel := `[data-bs-theme-pack="arcade"]`
+	for _, want := range []string{sel + ` body{background-image:radial-gradient(`, sel + ` .btn-primary:not(:disabled)`,
+		sel + ` .progress-bar:not([class*="bg-"]){background-image:linear-gradient(`, `--tblr-font-sans-serif:"Rubik Variable"`} {
+		assert.Contains(t, css, want)
+	}
+	assert.NotContains(t, css, "&", "every & is the selector")
+	assert.Equal(t, "dark", Arcade.Mode)
+	assert.Contains(t, Arcade.Swatch(), `fill="`+arcadeGrays[9]+`"`, "dark page in the tile")
+	assert.Empty(t, Rose.Rules)
+}
