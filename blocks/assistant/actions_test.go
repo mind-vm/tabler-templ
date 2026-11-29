@@ -48,6 +48,13 @@ func TestCheckRefuses(t *testing.T) {
 		{"office", "order-delete", nil, "no action"},
 		{"field", "order-edit", map[string]string{"id": "A-1"}, "not available to the role"},
 		{"office", "order-edit", map[string]string{"id": "../admin"}, "not a valid ID"},
+		{"office", "order-edit", map[string]string{"id": ".."}, "not a valid ID"},
+		{"office", "order-edit", map[string]string{"id": "a/b"}, "not a valid ID"},
+		{"office", "order-edit", map[string]string{"id": "a b"}, "not a valid ID"},
+		{"office", "order-edit", map[string]string{"id": "a.b"}, "not a valid ID"},
+		{"office", "order-edit", map[string]string{"id": strings.Repeat("a", 65)}, "not a valid ID"},
+		{"office", "page", map[string]string{"path": "/orders/.."}, "not a page"},
+		{"office", "page", map[string]string{"path": "/orders/a_b/.."}, "not a page"},
 		{"office", "order-new", map[string]string{"price": "1"}, "no field"},
 		{"office", "order-new", map[string]string{"customerEmail": "x"}, "does not fill in"},
 		{"office", "order-new", map[string]string{"iban": "DE02120300000000202051"}, "does not fill in"},
@@ -66,8 +73,15 @@ func TestCheckRefuses(t *testing.T) {
 	}
 }
 
+func TestCheckIDUnderscore(t *testing.T) {
+	a, err := testCatalog.Check("office", "order-edit", map[string]string{"id": "artikel_kategorie"})
+	if err != nil || a.Path != "/orders/artikel_kategorie" {
+		t.Errorf("an ID with _ must be accepted: %+v %v", a, err)
+	}
+}
+
 func TestCheckPage(t *testing.T) {
-	for _, p := range []string{"/orders", "/customers/K-7"} {
+	for _, p := range []string{"/orders", "/customers/K-7", "/orders/artikel_kategorie"} {
 		if a, err := testCatalog.Check("", "page", map[string]string{"path": p}); err != nil || a.Path != p {
 			t.Errorf("%s: %+v %v", p, a, err)
 		}
