@@ -21,8 +21,20 @@ import (
 type ConversationProps struct {
 	ID    string // default "assistant"
 	Class string
-	// Run is the URL a message is posted to as JSON {message, sessionId}; it answers with a Stream.
+	// Run is the URL a message is posted to as JSON {message, sessionId, model, ...extras}; it answers
+	// with a Stream. Fields beyond those three come from Extra and from listeners of the
+	// "assistant:send" event, which the root dispatches (bubbling) before each run with detail.body,
+	// the object about to be posted: a listener in the app's own script adds fields to it, e.g.
+	//
+	//	document.addEventListener('assistant:send', e => { e.detail.body.connection = currentConnection; });
+	//
+	// message, sessionId and model are set after the extras and listeners and cannot be overwritten.
 	Run string
+	// Extra adds the current values of page elements to each run, read when the message is sent; each
+	// entry is a CSS selector: a form adds its named fields, a named input, select or textarea its value
+	// (a checkbox or radio only when checked), any other element its data-* attributes (camelCase keys).
+	// For example []string{"#connection", "[data-page-context]"}. Needs no script of the app.
+	Extra []string
 	// Reply is the URL an answer to an Ask is posted to as JSON {sessionId, requestId, value}; it
 	// answers with the HTML that replaces the form, usually Answered.
 	Reply string
@@ -64,6 +76,9 @@ templ Conversation(p ConversationProps) {
 		data-reply={ p.Reply }
 		if p.Session != "" {
 			data-session={ p.Session }
+		}
+		if len(p.Extra) > 0 {
+			data-extra={ extraJSON(p.Extra) }
 		}
 		data-missing={ T(ctx).MissingAnswer }
 	>

@@ -437,3 +437,10 @@ func (s *Stream) write(b []byte) error {
 	s.f.Flush()
 	return nil
 }
+
+// extraJSON is ConversationProps.Extra as the data-extra attribute: a JSON array of selectors
+// (a selector may hold commas, so it is not a plain list).
+func extraJSON(selectors []string) string {
+	b, _ := json.Marshal(selectors)
+	return string(b)
+}
