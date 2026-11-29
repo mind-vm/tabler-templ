@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 
@@ -151,7 +152,7 @@ templ statsBlock(p map[string]any) {
 					@metric.Card(metric.Props{
 						Label: str(it, "label"),
 						Value: valueWithUnit(it),
-						Trend: trend(it),
+						Trend: trend(ctx, it),
 						Note:  str(it, "hint"),
 					})
 				</div>
@@ -169,13 +170,14 @@ func valueWithUnit(it map[string]any) string {
 }
 
 // trend turns the payload's delta, a fraction, into a percent.
-func trend(it map[string]any) *trending.Props {
+func trend(ctx context.Context, it map[string]any) *trending.Props {
 	d, ok := it["delta"].(float64)
 	if !ok {
 		return nil
 	}
 	pct := d * 100
-	return &trending.Props{Value: pct, Text: strconv.FormatFloat(pct, 'f', 0, 64)}
+	t := T(ctx)
+	return &trending.Props{Value: pct, Text: strconv.FormatFloat(pct, 'f', 0, 64), Up: t.Up, Down: t.Down, Same: t.Same}
 }
 
 templ unknownBlock(b Block) {
