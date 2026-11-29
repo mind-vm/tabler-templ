@@ -172,6 +172,26 @@ func TestStatsShowsUnitTrendAndHint(t *testing.T) {
 	}
 }
 
+func TestStatsTrendReadOutUsesTexts(t *testing.T) {
+	b := Block{Type: "stats", Payload: payload(t,
+		`{"items":[{"label":"A","value":"1","delta":0.1},{"label":"B","value":"2","delta":-0.1},{"label":"C","value":"3","delta":0}]}`)}
+	out, err := Fragment(WithTexts(context.Background(), German), BlockView(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Gestiegen um ", "Gesunken um ", "Unverändert, "} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stats lack %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Increased by") {
+		t.Errorf("English read-out under German texts:\n%s", out)
+	}
+	if out := render(t, b); !strings.Contains(out, "Increased by ") || !strings.Contains(out, "No change, ") {
+		t.Errorf("English read-out missing by default:\n%s", out)
+	}
+}
+
 // The model's markdown reaches the page unescaped, so the renderer must be
 // the one that removes what a page must not run.
 func TestMarkdownDropsRawHTMLAndScriptLinks(t *testing.T) {

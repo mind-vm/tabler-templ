@@ -178,6 +178,11 @@ type Texts struct {
 	NotFilled     string // fmt with the fields: "Not filled in: %s. Please enter by hand."
 	Unchanged     string // the form already held the values
 	Refused       string // ActionRefused's title, before the action's name
+	// Read-out of a stats block's trend, hidden, before the change: "Increased by", "Decreased by",
+	// "No change,".
+	Up   string
+	Down string
+	Same string
 }
 
 // English are the default texts.
@@ -245,6 +250,9 @@ var English = Texts{
 	NotFilled:     "Not filled in: %s. Please enter by hand.",
 	Unchanged:     "The form already holds these values; nothing changed.",
 	Refused:       "Not allowed",
+	Up:            "Increased by",
+	Down:          "Decreased by",
+	Same:          "No change,",
 }
 
 // German are the texts in German, e.g. for apps whose pages are German (WithTexts(ctx, German)).
@@ -312,6 +320,9 @@ var German = Texts{
 	NotFilled:     "Nicht ausgefüllt: %s. Bitte von Hand eintragen.",
 	Unchanged:     "Das Formular hatte diese Werte schon; nichts geändert.",
 	Refused:       "Nicht erlaubt",
+	Up:            "Gestiegen um",
+	Down:          "Gesunken um",
+	Same:          "Unverändert,",
 }
 
 // ChartOptions choose how chart blocks are drawn.
