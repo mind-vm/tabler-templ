@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## v0.26.0
+
+A new ready-made theme for gamified and community apps, and themes that bring CSS rules of their own.
 
 - **`themes`:** `Arcade`, a gamification look for community and game apps in the style of Discord: dark by default,
   blue-violet on night-blue grays, set in Rubik, with a dotted page ground, glowing primary buttons and progress bars
-  as a blue-to-violet gradient; text in the primary colour keeps AA contrast in dark mode. `Theme.Rules` carries CSS rules of a theme's own beyond the custom properties (`&` is
-  the theme's selector); a theme dark by default shows its dark surfaces in its swatch (Midnight too).
+  as a blue-to-violet gradient; text in the primary colour keeps AA contrast in dark mode (GS-07). `Theme.Rules`
+  carries CSS rules of a theme's own beyond the custom properties (`&` is the theme's selector); a theme dark by
+  default shows its dark surfaces in its swatch (Midnight too) (#103).
 
 ## v0.25.0
 
