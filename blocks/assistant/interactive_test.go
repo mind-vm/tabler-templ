@@ -198,3 +198,18 @@ func TestConversationExtras(t *testing.T) {
 		t.Fatalf("model picker or selection toolbar missing:\n%s", out)
 	}
 }
+
+func TestConversationRunExtra(t *testing.T) {
+	out := frag(t, Conversation(ConversationProps{Run: "/r", Extra: []string{"#connection", "form.ctx, [data-page]"}}))
+	if !strings.Contains(out, `data-extra="[&#34;#connection&#34;,&#34;form.ctx, [data-page]&#34;]"`) {
+		t.Fatalf("data-extra missing or not a JSON array:\n%s", out)
+	}
+	for _, want := range []string{`root.dataset.extra`, `'assistant:send'`, `detail: { body: body`, `for (var k in fixed) body[k] = fixed[k];`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("client script lacks %q", want)
+		}
+	}
+	if plain := frag(t, Conversation(ConversationProps{Run: "/r"})); strings.Contains(plain, "data-extra=") {
+		t.Errorf("data-extra without Extra")
+	}
+}

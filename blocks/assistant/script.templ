@@ -173,11 +173,50 @@ templ Script() {
 
 				// EventSource cannot POST, and a message does not belong in a URL, so the stream is read
 				// from fetch. Only data lines count; an event other than "html" is ignored.
+				// The fields the page adds to a run (ConversationProps.Extra): a form gives its named fields,
+				// a named form control its value (a checkbox or radio only when checked), any other element
+				// its data-* attributes. Read at send time, so they are the current values.
+				var extraSelectors = [];
+				try { extraSelectors = JSON.parse(root.dataset.extra || '[]'); } catch (err) { extraSelectors = []; }
+				function extras() {
+					var out = {};
+					var put = function (k, v) { if (k) out[k] = v; };
+					extraSelectors.forEach(function (sel) {
+						var els;
+						try { els = document.querySelectorAll(sel); } catch (err) { return; }
+						els.forEach(function (el) {
+							if (el.tagName === 'FORM') {
+								new FormData(el).forEach(function (v, k) { if (typeof v === 'string') put(k, v); });
+							} else if (el.name !== undefined && el.name !== '' && 'value' in el) {
+								if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+								put(el.name, el.value);
+							} else {
+								for (var k in el.dataset) put(k, el.dataset[k]);
+							}
+						});
+					});
+					return out;
+				}
+
+				// The body of a run: the extras, then "assistant:send" on the root (bubbles) whose
+				// detail.body listeners may extend, then message, sessionId and model, which nothing
+				// overwrites.
+				function runBody(message) {
+					var body = extras();
+					var fixed = { message: message, sessionId: sessionId, model: model ? model.value : undefined };
+					root.dispatchEvent(new CustomEvent('assistant:send', {
+						bubbles: true,
+						detail: { body: body, message: fixed.message, sessionId: fixed.sessionId, model: fixed.model },
+					}));
+					for (var k in fixed) body[k] = fixed[k];
+					return body;
+				}
+
 				async function run(message) {
 					var res = await fetch(root.dataset.run, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ message: message, sessionId: sessionId, model: model ? model.value : undefined }),
+						body: JSON.stringify(runBody(message)),
 					});
 					if (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));
 					var reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
