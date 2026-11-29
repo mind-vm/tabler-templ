@@ -24,6 +24,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/stats"
 	"github.com/mind-vm/tabler-templ/chart/svg"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/theme"
 )
 
 func render(t *testing.T, ctx context.Context, c templ.Component) string {
@@ -379,6 +380,21 @@ func TestSignin(t *testing.T) {
 	assert.Contains(t, h, `<span class="fw-bold text-truncate">Birgit Büro</span>`)
 	assert.Contains(t, h, "opacity-50")
 	assert.Contains(t, h, " disabled>")
+
+	// Every row is its own form, so hidden fields (CSRF token, target) go into each of them.
+	h = render(t, ctx, signin.Picker(signin.PickerProps{Action: "/anmelden", Field: "user",
+		Hidden: []signin.HiddenField{{Name: "csrf", Value: "t0k"}, {Name: "next", Value: "/orders"}}},
+		[]signin.Choice{{Value: "1", Name: "Ann"}, {Value: "2", Name: "Bob"}}))
+	assert.Equal(t, 2, strings.Count(h, `<input type="hidden" name="csrf" value="t0k">`), h)
+	assert.Equal(t, 2, strings.Count(h, `<input type="hidden" name="next" value="/orders">`), h)
+	assert.Contains(t, h, `<input type="hidden" name="user" value="2">`)
+
+	// The page takes a color mode, Tabler's settings and further attributes on <html>, like auth.Page.
+	h = render(t, ctx, signin.Page(signin.Props{Theme: "dark", Appearance: theme.Settings{Radius: theme.Radius2},
+		HTMLAttributes: templ.Attributes{"data-bs-theme-pack": "graphite"}}))
+	for _, want := range []string{`lang="en"`, `data-bs-theme="dark"`, `data-bs-theme-radius="2"`, `data-bs-theme-pack="graphite"`} {
+		assert.Contains(t, h, want)
+	}
 }
 
 func TestStats(t *testing.T) {
