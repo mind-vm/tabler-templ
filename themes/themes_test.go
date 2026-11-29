@@ -16,6 +16,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/marketing"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/blocks/signin"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/theme"
 )
@@ -114,6 +115,18 @@ func TestApplyShell(t *testing.T) {
 	Midnight.ApplyShell(&p)
 	var b bytes.Buffer
 	require.NoError(t, shell.Page(p).Render(templ.InitializeContext(context.Background()), &b))
+	h := b.String()
+	for _, want := range []string{`data-bs-theme-pack="midnight"`, `data-bs-theme="dark"`, `data-bs-theme-radius="0"`, `data-bs-theme-base="slate"`, `lang="en"`, "tabler-theme-pack"} {
+		assert.Contains(t, h, want)
+	}
+}
+
+// The sign-in page (blocks/signin) takes a theme like auth.Page (asked for in #98).
+func TestApplySignin(t *testing.T) {
+	p := signin.Props{AppName: "x", Appearance: theme.Settings{Radius: theme.Radius0}}
+	Midnight.ApplySignin(&p)
+	var b bytes.Buffer
+	require.NoError(t, signin.Page(p).Render(templ.InitializeContext(context.Background()), &b))
 	h := b.String()
 	for _, want := range []string{`data-bs-theme-pack="midnight"`, `data-bs-theme="dark"`, `data-bs-theme-radius="0"`, `data-bs-theme-base="slate"`, `lang="en"`, "tabler-theme-pack"} {
 		assert.Contains(t, h, want)
