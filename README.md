@@ -260,7 +260,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 | `blocks/detail` | `Section` (card with title, extra and at most one action), `Actions`, `EditButton`, `Fields`/`Field`; `Dialog` (a section's edit dialog: context line, error, `Section` hint, `Large` for lists) and `Script(ScriptConfig)`: hidden fields in its forms, footer with Cancel, focus, reopening with error and values after a failed save, reopening a large dialog after saving a row, values from the opening button; `window.kitDialog.open/matchForm`. `TypedConfirm` (a typed confirmation before an action that cannot be undone: the dialog's submit buttons stay disabled until the word matches) with `TypedMatches` and `TypedError` for the server |
 | `blocks/create` | `Form` (post form of a create page) and `Footer` (hint, Cancel back to the list, primary Create button): creating is a page of its own, not a dialog |
 | `blocks/history` | `Timeline([]Entry)`: when, who, what and the changed fields, newest first; the app phrases the text |
-| `blocks/signin` | `Page` (centered sign-in page without sidebar: brand, heading, intro, flash, footer), `Password` (user name and password with the browser's autocomplete names, error, "stay signed in", hidden fields) and `Picker` (accounts to choose, e.g. for demos); credentials and sessions stay in the app |
+| `blocks/signin` | `Page` (centered sign-in page without sidebar: brand, heading, intro, flash, footer), `Password` (user name and password with the browser's autocomplete names, error, "stay signed in", hidden fields) and `Picker` (accounts to choose, e.g. for demos; `Hidden` fields in every row, e.g. a CSRF token); `Theme`, `Appearance` and `HTMLAttributes` (`themes.Theme.ApplySignin`) as on the other pages; credentials and sessions stay in the app |
 | `blocks/layout` | Tabler's page frame: `Page` (sidebar and/or navbar, page header, footer; layout variants vertical, combined, fluid, boxed, sticky, floating, dark or primary navigation, folded sidebar, floating offcanvas, RTL, theme `Appearance` as props), `ThemeSettings` (Tabler's theme panel), `Navbar` (condensed, dark, transparent), `Sidebar` (end, transparent, folded), `Menu` from `[]Entry` (sections, dropdowns with columns and submenus, badges, active state), `Brand`, `FoldToggle`, `ThemeToggle`, `NavDropdown`, `Notifications`, `Apps`, `UserMenu`, `SidebarUser`, `Search`, `PageHeader`, `Footer` |
 | `blocks/errorpage` | `Page` (404, 500, maintenance: illustration or code, title, text, button home), `LoaderPage` |
 | `blocks/modals` | Ready-made dialogs: `Status` (success, danger …), `Confirm`, `ConfirmDelete` (items, check box before deleting), `ChangePassword` (strength, match check) |
@@ -437,7 +437,7 @@ The kit never hardcodes colors, radii or fonts. All appearance comes from Tabler
        Font: theme.Serif, Radius: theme.Radius2}}
    ```
 
-   `auth.PageProps` takes the same `Theme` and `Appearance`, so sign-in matches the app.
+   `auth.PageProps` and `signin.Props` take the same `Theme` and `Appearance`, so sign-in matches the app.
 2. **Let users choose.** `layout.ThemeSettings` is Tabler's settings panel: a floating button (or
    `ThemeSettingsToggle` on any button, e.g. in the user menu) opens an offcanvas with color scheme, accent
    color, font, base, radius and, optionally, the layout. Choices apply at once and are saved in the browser.
@@ -467,7 +467,7 @@ markup stays Tabler's; a theme only sets Tabler's CSS custom properties.
 
 ```go
 props := layout.PageProps{Title: "Orders", Head: head(), …}
-themes.Rose.Apply(&props)                 // the look, its CSS and fonts; ApplyShell, ApplyAuth, ApplyMarketing for the others
+themes.Rose.Apply(&props)                 // the look, its CSS and fonts; ApplyShell, ApplyAuth, ApplySignin, ApplyMarketing for the others
 themes.Rose.Fixed().ApplyShell(&shellProps) // users do not switch: only Rose's fonts and CSS, no panel script
 ```
 
