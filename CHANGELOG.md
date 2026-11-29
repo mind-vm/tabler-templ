@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.25.0
+
+Charts write German numbers and units on both renderers, and several fixes from the apps: a scatter's x axis, narrow SVG
+labels, icon fonts that broke every icon, and section actions on phones.
+
+- **Breaking, `chart`:** `Props.Format` writes the numbers of ECharts charts in German or another format (`chart.German`:
+  `95.187,26 €`, `100.000 €`) on value axes, tooltips, data labels, the named formatters, pie, funnel and gauge;
+  `svg.Format` is now `chart.Format`, a struct instead of a func (`svg.German(v)` becomes `svg.German.Format(v)`;
+  `Format: svg.German` still compiles), so `assistant.ChartOptions.Format` and `metric.GaugeProps.Format` reach the
+  ECharts charts too (#99).
+- **`blocks/assistant`, `chart`, `chart/svg`:** a chart block's payload takes `"unit": "€"` (`Props.Unit`, written after
+  the numbers on the value axis, in tooltips, data labels and the SVG table: `95.187,26 €`) and `"horizontal": true` for
+  bars (asked by the archive app, #59).
+- **`chart`:** a scatter whose points have numbers as x draws them on a value axis; it was a category axis, which put
+  each point at the index its x named (#89).
+- **`chart/svg`:** on a narrow chart, up to 4 long category labels wrap onto two lines within their bar instead of
+  losing every other one (#58).
+- **`cmd/static`:** an icon subset of 31, 63, 127 … icons (a multiple of 32 glyphs with `.notdef`) no longer breaks the
+  whole font in browsers (tdewolff's woff2 writer; one more empty glyph avoids it), and the generator and `-check` read
+  the fonts back and fail on a broken one (#33, found by Auftragsbutler).
+- **`blocks/detail`, `themes`:** several actions in a section head (`detail.Actions`, e.g. a search field and two
+  buttons) wrap instead of widening the page on phones, and below 480 px they move under the title; `SignalCSS` gives
+  fields 16 px on touch screens and below 1200 px, so iOS does not zoom in on focus (#9, found in auftrag).
+- Not yet covered: month and day names on ECharts time axes stay English (ECharts' `i18n/langDE`), the assistant's table
+  and stats blocks write raw numbers, and `metric`'s gauge footer is always English.
+
 ## v0.24.0
 
 - **`blocks/detail`:** `TypedConfirm` is a typed confirmation in a dialog, for an action that cannot be undone
