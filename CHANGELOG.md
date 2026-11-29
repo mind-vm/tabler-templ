@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.27.0
+
+Fixes and small additions asked for by the apps: the filled icon font from the bundle with kit.css, extra fields for
+the assistant's runs, IDs with underscores, translated trend texts and hidden fields in the sign-in picker.
+
+- **`static`:** with `WithKitCSS` and `WithFilledIcons` together, kit.css loads the filled icon font from the bundle
+  instead of jsDelivr (a strict `font-src 'self'` blocked it). kit.css now names the font relative to itself
+  (`../icons/fonts/tabler-icons-filled.woff2`); code that reads `icon.FilledFontURL` sees that relative address
+  (#105, #112).
+- **`blocks/assistant`:** apps add fields to the run POST without a script of their own: `ConversationProps.Extra`
+  names CSS selectors of forms, fields or `data-*` elements read at send time, and an `assistant:send` listener may
+  extend `event.detail.body`; `message`, `sessionId` and `model` stay as they are (#106, #113).
+- **`blocks/assistant`:** catalog IDs (`Params` values, the last segment of page paths) may contain `_`, e.g.
+  `artikel_kategorie`; `.` stays refused, so no value forms a `..` segment (#107, #109).
+- **`blocks/assistant`, `blocks/metric`:** `Texts.Up`, `Down` and `Same` are the screen-reader texts of a stats
+  block's trend, German in `assistant.German`; a metric's value no longer wraps inside a number and unit, and the
+  trend moves below it in a narrow tile (#108, #111).
+- **`blocks/signin`:** `PickerProps.Hidden` puts hidden fields (a CSRF token, the target) into every row's form;
+  `signin.Page` takes `Theme`, `Appearance` and `HTMLAttributes` like `auth.Page`, and `themes.Theme.ApplySignin`
+  gives it a ready-made theme (#98, #110).
+
 ## v0.26.0
 
 A new ready-made theme for gamified and community apps, and themes that bring CSS rules of their own.
