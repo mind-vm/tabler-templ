@@ -54,7 +54,7 @@ func TestNonceRendered(t *testing.T) {
 		"htmx":       templ.Join(htmx.Library(), htmx.Setup()),
 		"icon":       icon.Styles(),
 		"invoice":    invoice.PrintButton(),
-		"layout":     layout.ThemeSettings(layout.ThemeSettingsProps{}),
+		"layout":     templ.Join(layout.ThemeSettings(layout.ThemeSettingsProps{}), layout.ThemeToggle(layout.ThemeToggleProps{})),
 		"lightbox":   lightbox.Library(),
 		"maps":       maps.Script(),
 		"mapview":    templ.Join(mapview.Library(), mapview.Script()),
