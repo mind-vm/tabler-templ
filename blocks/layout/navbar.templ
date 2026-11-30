@@ -5,7 +5,6 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
-	"github.com/mind-vm/tabler-templ/tooltip"
 )
 
 type NavbarProps struct {
@@ -228,26 +227,6 @@ templ FoldToggle(label string, folded bool) {
 	>
 		@icon.Icon("ti-pin")
 	</button>
-}
-
-type ThemeToggleProps struct {
-	DarkHref   string // default "?theme=dark"
-	LightHref  string // default "?theme=light"
-	DarkLabel  string // default "Enable dark mode"
-	LightLabel string // default "Enable light mode"
-}
-
-// ThemeToggle switches between light and dark mode; the links set ?theme=, which Tabler's theme script
-// reads (or the app handles them itself).
-templ ThemeToggle(p ThemeToggleProps) {
-	<div class="nav-item">
-		<a href={ templ.URL(kit.Or(p.DarkHref, "?theme=dark")) } class="nav-link px-0 hide-theme-dark" { tooltip.Attrs(kit.Or(p.DarkLabel, "Enable dark mode"), tooltip.Bottom)... }>
-			@icon.Icon("ti-moon")
-		</a>
-		<a href={ templ.URL(kit.Or(p.LightHref, "?theme=light")) } class="nav-link px-0 hide-theme-light" { tooltip.Attrs(kit.Or(p.LightLabel, "Enable light mode"), tooltip.Bottom)... }>
-			@icon.Icon("ti-sun")
-		</a>
-	</div>
 }
 
 type NavDropdownProps struct {
