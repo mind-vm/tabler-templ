@@ -98,6 +98,17 @@ page) with Playwright (the only place that
 uses Node; set `CHROMIUM` to use an installed Chromium). `scripts/screenshots/compare.mjs` puts a rebuilt page
 next to the Tabler original to check it by eye.
 
+## Checks before every PR
+
+GitHub Actions only builds (`go build ./...`). Tests and checks run locally before each PR:
+
+```sh
+go tool templ generate
+git diff --exit-code -- '*_templ.go'   # generated files are committed and up to date
+go vet ./...
+go test ./...
+```
+
 ## Start a new app
 
 ```sh
