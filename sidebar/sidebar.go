@@ -21,6 +21,10 @@ func Collapsed(r *http.Request) bool {
 //	--kit-sidebar-hover            background of a hovered link
 //	--kit-sidebar-active-bg        background of the current page's link
 //	--kit-sidebar-active-color     text of the current page's link
+//
+// The neutral and primary counts (CountVariant) take a darker text than Tabler's light badges, so they keep
+// 4.5:1 in every theme: gray-600 (dark mode gray-300) and the primary colour mixed with black (with white).
+// A theme's own rule for .bg-primary-lt wins (Arcade: its accent).
 const css = `:root{--kit-sidebar-width:15rem;--kit-sidebar-width-collapsed:3.75rem}
 .kit-sidebar-inner{display:flex;flex-direction:column;height:100%;min-height:0;width:100%;padding:.75rem;background:var(--kit-sidebar-bg,var(--tblr-bg-surface));border-right:var(--tblr-border-width) solid var(--tblr-border-color)}
 .kit-sidebar-header{display:flex;align-items:center;gap:.5rem;min-width:0;margin-bottom:1rem}
@@ -40,6 +44,8 @@ const css = `:root{--kit-sidebar-width:15rem;--kit-sidebar-width-collapsed:3.75r
 .kit-sidebar-link>.ti{flex:0 0 auto}
 .kit-sidebar-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .kit-sidebar-badge{margin-left:auto}
+.kit-sidebar-badge.bg-secondary-lt{color:light-dark(var(--tblr-gray-600),var(--tblr-gray-300))!important}
+.kit-sidebar-badge.bg-primary-lt{color:light-dark(color-mix(in oklab,var(--tblr-primary) 65%,#000),color-mix(in oklab,var(--tblr-primary) 45%,#fff))!important}
 .kit-sidebar-separator{height:var(--tblr-border-width);margin:.75rem .625rem;background:var(--tblr-border-color)}
 .kit-sidebar-footer{margin-top:.5rem;padding-top:.625rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}
 .kit-sidebar-user{display:flex;align-items:center;gap:.625rem;width:100%;padding:.5rem .625rem;border:0;border-radius:var(--tblr-border-radius);background:none;color:inherit;text-align:left}
@@ -72,6 +78,7 @@ const css = `:root{--kit-sidebar-width:15rem;--kit-sidebar-width-collapsed:3.75r
 .kit-sidebar[data-collapsed] .kit-sidebar-group[data-closed]>.kit-sidebar-menu{display:flex}
 .kit-sidebar[data-collapsed] .kit-sidebar-switcher-button{justify-content:center;padding-left:0;padding-right:0}
 .kit-sidebar[data-collapsed] .kit-sidebar-badge{position:absolute;top:.25rem;right:.25rem;min-width:0;width:.5rem;height:.5rem;padding:0;font-size:0;background:var(--tblr-red)!important}
+.kit-sidebar[data-collapsed] .kit-sidebar-badge:not(.bg-red-lt){background:currentColor!important}
 }
 @media (max-width:991.98px){.kit-sidebar.offcanvas-lg{--tblr-offcanvas-width:17rem}.kit-sidebar-inner{border-right:0}}
 @media print{.kit-sidebar{display:none!important}.kit-sidebar~.page-wrapper{margin-left:0!important}}`
