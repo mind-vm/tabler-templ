@@ -573,6 +573,7 @@ var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.With
 **Plugins, charts and theme fonts.** Everything else the packages load in the browser comes from
 `cdn.Base` (default jsDelivr):
 - ECharts;
+- htmx (`htmx.Library`) and Motion;
 - the plugins (date picker, select, editor, maps …);
 - the theme fonts;
 - the filled icon font;
@@ -582,6 +583,7 @@ var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.With
 
 ```sh
 go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm chart theme:graphite   # -list shows the groups
+go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm htmx motion            # htmx.org@<htmx.Version>, motion
 ```
 
 ```go
