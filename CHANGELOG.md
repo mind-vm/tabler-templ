@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.28.0
+
+Tabler 1.7.5, a light/dark switch without a reload, neutral counts in the sidebar, htmx in the bundle and charts
+whose axis labels fit.
+
+- **Tabler 1.7.5:** Tabler 1.7.3 → 1.7.5 (fixes in its CSS and JS: Datepicker, NumberInput, nav-overflow, toasts,
+  the sidebar's icon, card-table borders, dark borders), icons 3.49.0 → 3.51.0, MapLibre 6.17.0, Tom Select 2.7.0,
+  HugeRTE 1.0.15, Coloris 0.25.1, Driver 1.11.0. No markup changes for the components here; an app that bundles
+  its files (`cmd/static`, `cmd/vendor`) runs them again (#125).
+- **`blocks/layout`:** `ThemeToggle` switches light and dark in the browser without a reload (sets `data-bs-theme`,
+  stores the choice under Tabler's `tabler-theme`), also for toggles swapped in by htmx; the `?theme=` links stay
+  as the fallback without JavaScript and keep the page's other query parameters when `ThemeToggleProps.URL` is set
+  (`layout.ThemeHref`). The toggle moved to its own file; `layout.ThemeToggleScript` (#118, #124).
+- **`sidebar`:** `ItemProps.CountVariant`: `CountDanger` (the red default), `CountSecondary` (neutral) and
+  `CountPrimary`, with text at 4.5:1 in every theme and every primary colour of the panel, light and dark (#117,
+  #123).
+- **`cmd/vendor`:** groups `htmx` and `motion`, also in `all`, so `htmx.Library()` loads from the app's own bundle;
+  a test fails when a package registers files that `cmd/vendor` does not know (#116, #122).
+- **`chart`:** axis labels are measured in the page's font, and a horizontal value axis gets room for its last
+  label: "50 orders" in a horizontal bar chart was cut to "50 ord", category labels on the left lost their first
+  letter (#114, #121).
+
 ## v0.27.0
 
 Fixes and small additions asked for by the apps: the filled icon font from the bundle with kit.css, extra fields for
