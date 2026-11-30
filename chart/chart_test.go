@@ -208,3 +208,16 @@ func TestFormatWrites(t *testing.T) {
 		t.Error("IsZero")
 	}
 }
+
+// #114: the client script gives axis labels the page's font (ECharts measures in its own default otherwise) and
+// makes room right of a horizontal value axis for its last label, centered on the tick. Checked in a browser:
+// "50 orders" of a horizontal bar chart in a 480 px card was cut to "50 ord" and the category labels on the left
+// lost their first letter.
+func TestScriptFitsAxisLabels(t *testing.T) {
+	out := render(t, Chart(Props{ID: "h", Type: Bar, Horizontal: true, Unit: "orders", Categories: []string{"a"}, Series: []Serie{{Name: "o", Data: []float64{41}}}}))
+	for _, want := range []string{"function fitLabels(o)", "ax.axisLabel.fontFamily = font", "echarts.number.nice(max, false)", "grid.right = Math.max("} {
+		if !strings.Contains(out, want) {
+			t.Errorf("script misses %s", want)
+		}
+	}
+}
