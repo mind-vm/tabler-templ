@@ -33,6 +33,9 @@ type client struct {
 
 func newClient(t *testing.T) *client {
 	t.Helper()
+	if testing.Short() {
+		t.Skip("reference app suite (~16s): skipped with -short, CI runs it locally before merge")
+	}
 	pause = 0
 	mux := http.NewServeMux()
 	app := Register(mux)
