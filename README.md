@@ -100,7 +100,8 @@ next to the Tabler original to check it by eye.
 
 ## Checks before every PR
 
-GitHub Actions only builds (`go build ./...`). Tests and checks run locally before each PR:
+GitHub Actions builds, vets, checks the generated templ files and runs `go test -short ./...` (a few seconds).
+`-short` skips the slow `examples/reference` suite (~16 s); the full suite runs locally before each PR:
 
 ```sh
 go tool templ generate
@@ -601,7 +602,7 @@ come from their providers.
 ```sh
 go tool templ generate             # after editing .templ files (templ is a Go tool dependency)
 go run ./internal/catalog/roadmap  # after changing a status in internal/catalog
-go test ./...
+go test ./...          # full suite; CI runs `go test -short ./...`
 ```
 
 `internal/catalog` holds the checklist (every Tabler component, block and preview page with its status);
