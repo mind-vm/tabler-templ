@@ -443,8 +443,41 @@ templ Script() {
 						var f = get(o, path);
 						if (f == null || typeof f === 'function') set(o, path, withUnit(f, d.unit.text, d.number));
 					});
+					fitLabels(o);
 					if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) o.animation = false;
 					return o;
+				}
+				// fitLabels gives the axis labels the page's font: ECharts measures a label for containLabel in
+				// its own default font unless the label names one, and a wider page font was cut off at the
+				// card's edge (#114). The last label of a horizontal value axis (horizontal bars, a scatter's
+				// numbers) is centered on its tick, half of it past the grid, which containLabel does not make
+				// room for: the grid's right margin takes half its width.
+				function fitLabels(o) {
+					var font = o.textStyle.fontFamily;
+					['xAxis', 'yAxis'].forEach(function (k) {
+						[].concat(o[k] || []).forEach(function (ax) {
+							if (!ax) return;
+							ax.axisLabel = ax.axisLabel || {};
+							if (ax.axisLabel.fontFamily == null) ax.axisLabel.fontFamily = font;
+						});
+					});
+					var x = [].concat(o.xAxis || [])[0], grid = o.grid;
+					if (!x || x.type !== 'value' || x.show === false || !grid || Array.isArray(grid) || !grid.containLabel) return;
+					var max = -Infinity;
+					[].concat(o.series || []).forEach(function (s) {
+						(s && s.data || []).forEach(function (d) {
+							var v = d && typeof d === 'object' && !Array.isArray(d) ? d.value : d;
+							if (Array.isArray(v)) v = v[0];
+							if (typeof v === 'number' && isFinite(v)) max = Math.max(max, v);
+						});
+					});
+					if (!isFinite(max)) return;
+					var top = typeof x.max === 'number' ? x.max : max > 0 ? echarts.number.nice(max, false) : max;
+					var f = x.axisLabel.formatter;
+					var text = typeof f === 'function' ? f(top, 0) : typeof f === 'string' ? f.replace('{value}', top) : String(top);
+					var ctx = (fitLabels.canvas = fitLabels.canvas || document.createElement('canvas')).getContext('2d');
+					ctx.font = (x.axisLabel.fontSize || 12) + 'px ' + font;
+					grid.right = Math.max(grid.right || 0, Math.ceil(ctx.measureText(String(text)).width / 2) + 2);
 				}
 				// draw starts one chart; a brush draws its target first.
 				function draw(el) {
