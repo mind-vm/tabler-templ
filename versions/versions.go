@@ -7,25 +7,25 @@
 package versions
 
 const (
-	Tabler = "1.7.3" // npm: @tabler/core
+	Tabler = "1.7.5" // npm: @tabler/core
 	// TablerCommit is the commit of the Tabler release; the demo reads Tabler's images and data at it.
-	TablerCommit = "096491dea4886f78891c2e29310351d5aee6c460"
-	Icons        = "3.49.0" // npm: @tabler/icons
+	TablerCommit = "4257ebcd1cd5494f71b84c485fd15749fc6d5f92"
+	Icons        = "3.51.0" // npm: @tabler/icons
 
-	MapLibre        = "6.11.2" // npm: maplibre-gl
+	MapLibre        = "6.17.0" // npm: maplibre-gl
 	VanillaCalendar = "3.4.0"  // npm: vanilla-calendar-pro
-	TomSelect       = "2.6.2"  // npm: tom-select
+	TomSelect       = "2.7.0"  // npm: tom-select
 	IMask           = "7.6.1"  // npm: imask
 	NoUiSlider      = "15.8.1" // npm: nouislider
-	HugeRTE         = "1.0.14" // npm: hugerte
+	HugeRTE         = "1.0.15" // npm: hugerte
 	Dropzone        = "6.3.5"  // npm: dropzone
-	Coloris         = "0.25.0" // npm: @melloware/coloris
+	Coloris         = "0.25.1" // npm: @melloware/coloris
 	SignaturePad    = "5.1.4"  // npm: signature_pad
 	StarRating      = "4.3.1"  // npm: star-rating.js
 	FullCalendar    = "6.1.22" // npm: fullcalendar
 	ListJS          = "2.3.1"  // npm: list.js
 	SortableJS      = "1.15.7" // npm: sortablejs
-	Driver          = "1.10.2" // npm: driver.js
+	Driver          = "1.11.0" // npm: driver.js
 	Fslightbox      = "3.8.0"  // npm: fslightbox
 	Plyr            = "3.8.5"  // npm: plyr
 	Typed           = "3.0.0"  // npm: typed.js
