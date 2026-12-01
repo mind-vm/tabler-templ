@@ -186,7 +186,7 @@ func TestFormat(t *testing.T) {
 	if n, _ := raw["number"].(map[string]any); n["decimals"] != 0.0 || n["group"] != " " {
 		t.Errorf("raw number = %v", raw["number"])
 	}
-	if out := render(t, Chart(Props{ID: "x", Series: bars, Format: German})); !strings.Contains(out, "function localize(o, n)") {
+	if out := render(t, Chart(Props{ID: "x", Series: bars, Format: German})); !strings.Contains(out, "function localize(o, n, pc)") {
 		t.Error("the script does not localize")
 	}
 }
