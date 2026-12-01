@@ -11,13 +11,16 @@
 package auth
 
 import (
+	"context"
+
 	"github.com/mind-vm/tabler-templ/theme"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 type PageProps struct {
-	Lang    string // <html lang>, default "en"
+	Lang    string // <html lang>, default the locale's tag ("en" without one)
 	Title   string // <title>
 	Head    templ.Component // the app's stylesheets (Tabler, icons)
 	Scripts templ.Component // end of <body>: Tabler's script
@@ -34,9 +37,9 @@ type PageProps struct {
 	HTMLAttributes templ.Attributes
 }
 
-func htmlAttrs(p PageProps) templ.Attributes {
+func htmlAttrs(ctx context.Context, p PageProps) templ.Attributes {
 	a := p.Appearance.Attrs()
-	a["lang"] = kit.Or(p.Lang, "en")
+	a["lang"] = kit.Or(p.Lang, locale.From(ctx).Tag)
 	if p.Theme != "" {
 		a["data-bs-theme"] = p.Theme
 	}
@@ -48,7 +51,7 @@ func htmlAttrs(p PageProps) templ.Attributes {
 
 templ document(p PageProps, bodyClass string) {
 	<!DOCTYPE html>
-	<html { htmlAttrs(p)... }>
+	<html { htmlAttrs(ctx, p)... }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>

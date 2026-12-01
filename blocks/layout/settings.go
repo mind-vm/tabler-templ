@@ -1,11 +1,13 @@
 package layout
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/theme"
 )
 
@@ -65,20 +67,48 @@ func options[T ~string](values []T) []ThemeOption {
 	return os
 }
 
-// AppearanceSection is the panel's first section: color scheme, accent color, font, base and radius.
-func AppearanceSection() ThemeSection {
-	return ThemeSection{Title: "Appearance", Settings: []ThemeSetting{
-		{Key: "scheme", Legend: "Color scheme", Hint: "The page and its navigation, in one pick.", Control: ControlPreset, Options: []ThemeOption{
-			{Value: "auto", Label: "Auto", Values: map[string]string{"theme": "auto", "navbar-theme": "default"}},
-			{Value: "light", Label: "Light", Values: map[string]string{"theme": "light", "navbar-theme": "default"}},
-			{Value: "dark", Label: "Dark", Values: map[string]string{"theme": "dark", "navbar-theme": "default"}},
-			{Value: "dark-nav", Label: "Dark nav", Values: map[string]string{"theme": "light", "navbar-theme": "dark"}},
-			{Value: "colored", Label: "Colored", Values: map[string]string{"theme": "light", "navbar-theme": "primary"}},
+// labeled is options with the color and base names in the language of t; other values (fonts) are
+// titled as they are.
+func labeled[T ~string](t kit.SettingsTexts, values []T) []ThemeOption {
+	os := options(values)
+	for i, v := range values {
+		if l := themeName(t, string(v)); l != "" {
+			os[i].Label = l
+		}
+	}
+	return os
+}
+
+func themeName(t kit.SettingsTexts, v string) string {
+	m := map[string]string{"blue": t.Blue, "azure": t.Azure, "indigo": t.Indigo, "purple": t.Purple, "pink": t.Pink, "red": t.Red,
+		"orange": t.Orange, "yellow": t.Yellow, "lime": t.Lime, "green": t.Green, "teal": t.Teal, "cyan": t.Cyan, "inverted": t.Inverted,
+		"slate": t.Slate, "gray": t.Gray, "zinc": t.Zinc, "neutral": t.Neutral, "stone": t.Stone, "mist": t.Mist,
+		"default": t.Default, "fluid": t.Fluid, "boxed": t.Boxed}
+	return m[v]
+}
+
+// AppearanceSection is the panel's first section: color scheme, accent color, font, base and radius,
+// in English. AppearanceSectionIn writes it in the language of ctx.
+func AppearanceSection() ThemeSection { return appearanceSection(kit.English.Settings) }
+
+// AppearanceSectionIn is AppearanceSection with the texts of the context's language (kit.T).
+func AppearanceSectionIn(ctx context.Context) ThemeSection {
+	return appearanceSection(kit.T(ctx).Settings)
+}
+
+func appearanceSection(t kit.SettingsTexts) ThemeSection {
+	return ThemeSection{Title: t.Appearance, Settings: []ThemeSetting{
+		{Key: "scheme", Legend: t.ColorScheme, Hint: t.SchemeHint, Control: ControlPreset, Options: []ThemeOption{
+			{Value: "auto", Label: t.Auto, Values: map[string]string{"theme": "auto", "navbar-theme": "default"}},
+			{Value: "light", Label: t.Light, Values: map[string]string{"theme": "light", "navbar-theme": "default"}},
+			{Value: "dark", Label: t.Dark, Values: map[string]string{"theme": "dark", "navbar-theme": "default"}},
+			{Value: "dark-nav", Label: t.DarkNav, Values: map[string]string{"theme": "light", "navbar-theme": "dark"}},
+			{Value: "colored", Label: t.Colored, Values: map[string]string{"theme": "light", "navbar-theme": "primary"}},
 		}},
-		{Key: "theme-primary", Legend: "Accent color", Hint: "The accent color used across the app.", Control: ControlColor, Options: options(theme.Colors)},
-		{Key: "theme-font", Legend: "Font family", Hint: "The typeface used across the app.", Control: ControlFont, Options: options(theme.Fonts)},
-		{Key: "theme-base", Legend: "Theme base", Hint: "The gray palette behind every surface.", Control: ControlTile, Options: options(theme.Bases)},
-		{Key: "theme-radius", Legend: "Corner radius", Hint: "How round corners are drawn.", Control: ControlTile, Options: func() []ThemeOption {
+		{Key: "theme-primary", Legend: t.Accent, Hint: t.AccentHint, Control: ControlColor, Options: labeled(t, theme.Colors)},
+		{Key: "theme-font", Legend: t.Font, Hint: t.FontHint, Control: ControlFont, Options: options(theme.Fonts)},
+		{Key: "theme-base", Legend: t.Base, Hint: t.BaseHint, Control: ControlTile, Options: labeled(t, theme.Bases)},
+		{Key: "theme-radius", Legend: t.Radius, Hint: t.RadiusHint, Control: ControlTile, Options: func() []ThemeOption {
 			os := make([]ThemeOption, len(theme.Radii))
 			for i, r := range theme.Radii {
 				os[i] = ThemeOption{Value: string(r), Label: string(r)}
@@ -88,21 +118,27 @@ func AppearanceSection() ThemeSection {
 	}}
 }
 
-// LayoutSection is the panel's second section: navigation, width, navbar, offcanvas and sidebar.
-func LayoutSection() ThemeSection {
-	return ThemeSection{Title: "Layout", Settings: []ThemeSetting{
-		{Key: "navbar-position", Legend: "Navigation", Hint: "Where the main menu lives.", Control: ControlTile,
-			Options: []ThemeOption{{Value: "horizontal", Label: "Navbar"}, {Value: "vertical", Label: "Sidebar"}}},
-		{Key: "layout", Legend: "Container width", Hint: "How wide the page content runs.", Control: ControlTile,
-			Options: options([]string{"default", "fluid", "boxed"})},
-		{Key: "navbar", Legend: "Navbar behavior", Hint: "Keep the navbar visible while scrolling.", Control: ControlTile, NavbarOnly: true,
-			Options: []ThemeOption{{Value: "default", Label: "Default"}, {Value: "sticky", Label: "Sticky"}}},
-		{Key: "navbar-style", Legend: "Navigation style", Hint: "Attach the navigation to the edges, or let it float.", Control: ControlTile,
-			Options: []ThemeOption{{Value: "default", Label: "Attached"}, {Value: "floating", Label: "Floating"}}},
-		{Key: "offcanvas-style", Legend: "Offcanvas style", Hint: "Attach side panels to the edges, or let them float.", Control: ControlTile,
-			Options: []ThemeOption{{Value: "default", Label: "Attached"}, {Value: "floating", Label: "Floating"}}},
-		{Key: "sidebar", Legend: "Sidebar", Hint: "How the sidebar behaves.", Control: ControlTile, SidebarOnly: true,
-			Options: []ThemeOption{{Value: "default", Label: "Expanded"}, {Value: "folded", Label: "Folded"}, {Value: "folded-hover", Label: "On hover"}}},
+// LayoutSection is the panel's second section: navigation, width, navbar, offcanvas and sidebar, in
+// English. LayoutSectionIn writes it in the language of ctx.
+func LayoutSection() ThemeSection { return layoutSection(kit.English.Settings) }
+
+// LayoutSectionIn is LayoutSection with the texts of the context's language (kit.T).
+func LayoutSectionIn(ctx context.Context) ThemeSection { return layoutSection(kit.T(ctx).Settings) }
+
+func layoutSection(t kit.SettingsTexts) ThemeSection {
+	return ThemeSection{Title: t.Layout, Settings: []ThemeSetting{
+		{Key: "navbar-position", Legend: t.Navigation, Hint: t.NavigationHint, Control: ControlTile,
+			Options: []ThemeOption{{Value: "horizontal", Label: t.Navbar}, {Value: "vertical", Label: t.Sidebar}}},
+		{Key: "layout", Legend: t.Width, Hint: t.WidthHint, Control: ControlTile,
+			Options: labeled(t, []string{"default", "fluid", "boxed"})},
+		{Key: "navbar", Legend: t.NavbarBehavior, Hint: t.NavbarHint, Control: ControlTile, NavbarOnly: true,
+			Options: []ThemeOption{{Value: "default", Label: t.Default}, {Value: "sticky", Label: t.Sticky}}},
+		{Key: "navbar-style", Legend: t.NavStyle, Hint: t.NavStyleHint, Control: ControlTile,
+			Options: []ThemeOption{{Value: "default", Label: t.Attached}, {Value: "floating", Label: t.Floating}}},
+		{Key: "offcanvas-style", Legend: t.Offcanvas, Hint: t.OffcanvasHint, Control: ControlTile,
+			Options: []ThemeOption{{Value: "default", Label: t.Attached}, {Value: "floating", Label: t.Floating}}},
+		{Key: "sidebar", Legend: t.Sidebar, Hint: t.SidebarHint, Control: ControlTile, SidebarOnly: true,
+			Options: []ThemeOption{{Value: "default", Label: t.Expanded}, {Value: "folded", Label: t.Folded}, {Value: "folded-hover", Label: t.OnHover}}},
 	}}
 }
 

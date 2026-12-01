@@ -3,7 +3,6 @@ package listpage
 import (
 	"context"
 	"encoding/json"
-	"strconv"
 	"strings"
 
 	"github.com/mind-vm/tabler-templ/blocks/rowedit"
@@ -154,7 +153,7 @@ func selectedTexts(ctx context.Context, n int) string {
 	loc, m := locale.From(ctx), kit.T(ctx)
 	out := make([]string, n+1)
 	for i := range out {
-		out[i] = strings.ReplaceAll(loc.N(m.SelectedOf, i), "{total}", strconv.Itoa(n))
+		out[i] = strings.ReplaceAll(loc.N(m.SelectedOf, i), "{total}", count(ctx, n))
 	}
 	b, _ := json.Marshal(out)
 	return string(b)

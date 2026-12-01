@@ -37,10 +37,10 @@ func ThemeHref(u *url.URL, theme string) string {
 // parameters when URL is set) are the fallback, read by Tabler's theme script or handled by the app.
 templ ThemeToggle(p ThemeToggleProps) {
 	<div class="nav-item">
-		<a href={ templ.URL(kit.Or(p.DarkHref, ThemeHref(p.URL, "dark"))) } class="nav-link px-0 hide-theme-dark" data-kit-theme="dark" { tooltip.Attrs(kit.Or(p.DarkLabel, "Enable dark mode"), tooltip.Bottom)... }>
+		<a href={ templ.URL(kit.Or(p.DarkHref, ThemeHref(p.URL, "dark"))) } class="nav-link px-0 hide-theme-dark" data-kit-theme="dark" { tooltip.Attrs(kit.Or(p.DarkLabel, kit.T(ctx).Layout.EnableDark), tooltip.Bottom)... }>
 			@icon.Icon("ti-moon")
 		</a>
-		<a href={ templ.URL(kit.Or(p.LightHref, ThemeHref(p.URL, "light"))) } class="nav-link px-0 hide-theme-light" data-kit-theme="light" { tooltip.Attrs(kit.Or(p.LightLabel, "Enable light mode"), tooltip.Bottom)... }>
+		<a href={ templ.URL(kit.Or(p.LightHref, ThemeHref(p.URL, "light"))) } class="nav-link px-0 hide-theme-light" data-kit-theme="light" { tooltip.Attrs(kit.Or(p.LightLabel, kit.T(ctx).Layout.EnableLight), tooltip.Bottom)... }>
 			@icon.Icon("ti-sun")
 		</a>
 	</div>

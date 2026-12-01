@@ -101,11 +101,11 @@ templ Range(p RangeProps) {
 	}
 	<div class="row g-2 align-items-center mb-3">
 		<div class="col">
-			@rangeField(p.Prefix, p.FromName, kit.Or(p.FromHint, "from"), p.From)
+			@rangeField(p.Prefix, p.FromName, kit.Or(p.FromHint, kit.T(ctx).Filter.From), p.From)
 		</div>
 		<div class="col-auto">{ kit.Or(p.Separator, "—") }</div>
 		<div class="col">
-			@rangeField(p.Prefix, p.ToName, kit.Or(p.ToHint, "to"), p.To)
+			@rangeField(p.Prefix, p.ToName, kit.Or(p.ToHint, kit.T(ctx).Filter.To), p.To)
 		</div>
 	</div>
 }
@@ -152,15 +152,15 @@ type ButtonsProps struct {
 templ Buttons(p ButtonsProps) {
 	<div class="mt-5">
 		@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true}) {
-			{ kit.Or(p.Submit, "Confirm changes") }
+			{ kit.Or(p.Submit, kit.T(ctx).Filter.Confirm) }
 		}
 		if p.ResetHref != "" {
 			@button.Button(button.Props{Href: p.ResetHref, Variant: button.VariantLink, Block: true}) {
-				{ kit.Or(p.Reset, "Reset to defaults") }
+				{ kit.Or(p.Reset, kit.T(ctx).Filter.ResetDefault) }
 			}
 		} else {
 			@button.Button(button.Props{Type: "button", Variant: button.VariantLink, Block: true}) {
-				{ kit.Or(p.Reset, "Reset to defaults") }
+				{ kit.Or(p.Reset, kit.T(ctx).Filter.ResetDefault) }
 			}
 		}
 	</div>

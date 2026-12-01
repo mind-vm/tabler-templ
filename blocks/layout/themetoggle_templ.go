@@ -86,7 +86,7 @@ func ThemeToggle(p ThemeToggleProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", tooltip.Attrs(kit.Or(p.DarkLabel, "Enable dark mode"), tooltip.Bottom))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", tooltip.Attrs(kit.Or(p.DarkLabel, kit.T(ctx).Layout.EnableDark), tooltip.Bottom))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -133,7 +133,7 @@ func ThemeToggle(p ThemeToggleProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", tooltip.Attrs(kit.Or(p.LightLabel, "Enable light mode"), tooltip.Bottom))
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "a", tooltip.Attrs(kit.Or(p.LightLabel, kit.T(ctx).Layout.EnableLight), tooltip.Bottom))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

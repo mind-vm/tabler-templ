@@ -313,7 +313,7 @@ templ Compose(p ComposeProps) {
 			>
 				<div class="modal-header">
 					<h2 class="modal-title" id={ id + "-title" }>{ kit.Or(p.Title, "New Message") }</h2>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label={ kit.T(ctx).Close }></button>
 				</div>
 				<div class="modal-body">
 					@form.Field(form.FieldProps{Label: "To", For: id + "-to"}) {

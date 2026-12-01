@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
@@ -12,7 +13,7 @@ type ThemeSettingsProps struct {
 	// saved in this browser.
 	Title, Text string
 	Media       templ.Component // above the title, e.g. an illustration
-	// Sections default to AppearanceSection and LayoutSection; pass your own to translate them, or only
+	// Sections default to AppearanceSectionIn and LayoutSectionIn (the language of the page); pass your own to translate them, or only
 	// AppearanceSection() for an app with one fixed layout.
 	Sections []ThemeSection
 	// NoButton leaves out the floating button; open the panel with ThemeSettingsToggle on any button.
@@ -24,11 +25,11 @@ type ThemeSettingsProps struct {
 
 func (p ThemeSettingsProps) id() string { return kit.Or(p.ID, "offcanvas-settings") }
 
-func (p ThemeSettingsProps) sections() []ThemeSection {
+func (p ThemeSettingsProps) sections(ctx context.Context) []ThemeSection {
 	if p.Sections != nil {
 		return p.Sections
 	}
-	return []ThemeSection{AppearanceSection(), LayoutSection()}
+	return []ThemeSection{AppearanceSectionIn(ctx), LayoutSectionIn(ctx)}
 }
 
 // ThemeSettingsToggle opens the panel from any button or link, e.g. an item of the user menu.
@@ -41,22 +42,22 @@ func ThemeSettingsToggle(id string) templ.Attributes {
 // are saved in the browser; Tabler's theme script (assets.Theme) applies them on every page before it
 // paints. The theme settings need tabler-themes.css (assets.Props{Themes: true}).
 templ ThemeSettings(p ThemeSettingsProps) {
-	{{ sections := p.sections() }}
+	{{ sections := p.sections(ctx) }}
 	<div class="settings">
 		if !p.NoButton {
-			<button type="button" class="btn btn-floating btn-icon btn-primary" { ThemeSettingsToggle(p.id())... } aria-label={ kit.Or(p.ButtonLabel, "Customize") }>
+			<button type="button" class="btn btn-floating btn-icon btn-primary" { ThemeSettingsToggle(p.id())... } aria-label={ kit.Or(p.ButtonLabel, kit.T(ctx).Layout.Customize) }>
 				@icon.Icon("ti-brush")
 			</button>
 		}
 		<form class="offcanvas offcanvas-start offcanvas-floating" tabindex="-1" id={ p.id() } role="dialog" aria-modal="true" aria-labelledby={ p.id() + "-title" } data-theme-settings={ themeConfig(sections) }>
-			<button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-1" data-bs-dismiss="offcanvas" aria-label={ kit.Or(p.CloseLabel, "Close") }></button>
+			<button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-1" data-bs-dismiss="offcanvas" aria-label={ kit.Or(p.CloseLabel, kit.T(ctx).Close) }></button>
 			<div class="offcanvas-body p-0">
 				<section class="p-4 text-center border-bottom">
 					if p.Media != nil {
 						@p.Media
 					}
-					<h2 class="offcanvas-title mb-1" id={ p.id() + "-title" }>{ kit.Or(p.Title, "Make it your own") }</h2>
-					<p class="text-secondary m-0">{ kit.Or(p.Text, "Pick the look and layout. Your choices are saved in this browser.") }</p>
+					<h2 class="offcanvas-title mb-1" id={ p.id() + "-title" }>{ kit.Or(p.Title, kit.T(ctx).Layout.SettingsTitle) }</h2>
+					<p class="text-secondary m-0">{ kit.Or(p.Text, kit.T(ctx).Layout.SettingsText) }</p>
 				</section>
 				for i, sec := range sections {
 					<section class={ "p-4", kit.If(i < len(sections)-1, "border-bottom") }>
@@ -72,9 +73,9 @@ templ ThemeSettings(p ThemeSettingsProps) {
 			<div class="offcanvas-footer border-top space-y-2">
 				<button type="button" class="btn w-100" data-theme-reset>
 					@icon.Icon("ti-rotate")
-					{ kit.Or(p.Reset, "Reset changes") }
+					{ kit.Or(p.Reset, kit.T(ctx).Layout.ResetChanges) }
 				</button>
-				<button type="button" class="btn btn-primary w-100" data-bs-dismiss="offcanvas">{ kit.Or(p.Save, "Save") }</button>
+				<button type="button" class="btn btn-primary w-100" data-bs-dismiss="offcanvas">{ kit.Or(p.Save, kit.T(ctx).Layout.Save) }</button>
 			</div>
 		</form>
 	</div>
