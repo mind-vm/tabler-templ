@@ -189,6 +189,12 @@ func TestGermanIsComplete(t *testing.T) {
 				t.Errorf("German has no %s", path)
 			}
 		case reflect.Struct:
+			if v.Type() == reflect.TypeOf(kit.Plural{}) { // a Plural is complete with one form set
+				if v.Interface().(kit.Plural) == (kit.Plural{}) && !optional[path] {
+					t.Errorf("%s has no %s", "German", path)
+				}
+				return
+			}
 			for i := range v.NumField() {
 				walk(path+"."+v.Type().Field(i).Name, v.Field(i))
 			}
@@ -212,6 +218,12 @@ func TestEnglishIsComplete(t *testing.T) {
 				t.Errorf("English has no %s", path)
 			}
 		case reflect.Struct:
+			if v.Type() == reflect.TypeOf(kit.Plural{}) { // a Plural is complete with one form set
+				if v.Interface().(kit.Plural) == (kit.Plural{}) && !optional[path] {
+					t.Errorf("%s has no %s", "English", path)
+				}
+				return
+			}
 			for i := range v.NumField() {
 				p := v.Type().Field(i).Name
 				if path != "" {

@@ -324,7 +324,10 @@ func BulkAction(p BulkActionProps) templ.Component {
 }
 
 func bulkButton(p BulkActionProps) button.Props {
-	a := templ.Attributes{"name": kit.Or(p.Name, "action"), "value": p.Value}
+	a := templ.Attributes{"name": "action", "value": p.Value}
+	if p.Name != "" {
+		a["name"] = p.Name
+	}
 	if p.Confirm != "" {
 		a[rowedit.ConfirmAttribute] = p.Confirm
 	}
