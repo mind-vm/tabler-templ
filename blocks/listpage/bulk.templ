@@ -1,0 +1,158 @@
+package listpage
+
+import (
+	"context"
+	"encoding/json"
+	"strconv"
+	"strings"
+
+	"github.com/mind-vm/tabler-templ/blocks/rowedit"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
+)
+
+// BulkProps describe the bar of bulk actions above a table.
+type BulkProps struct {
+	// ID is the id of the form; give the same to TableProps.BulkForm.
+	ID string
+	// Action is where the form posts to. The handler reads Selected and the button's name/value, does
+	// its work and calls Return.
+	Action string
+	// Rows is the number of rows on this page, the "y" of "x of y selected"; 0 takes it from Paginate.
+	Rows int
+	// Class is added to the bar.
+	Class string
+}
+
+// BulkBar is the form the row checkboxes belong to: the count ("2 of 25 selected"), the actions given as
+// children (BulkAction) and "Clear selection". It goes above the table, inside Card. Selection covers
+// the current page only. It works without JavaScript (tick, press an action); the script adds the
+// select-all box, the count and keeps the actions disabled while nothing is ticked. A destructive action
+// asks first (BulkActionProps.Confirm, the data-kit-confirm of rowedit.Script).
+//
+//	@listpage.BulkBar(l, listpage.BulkProps{ID: "bulk", Action: "/customers/bulk"}) {
+//		@listpage.BulkAction(listpage.BulkActionProps{Value: "archive", Label: "Archive"})
+//		@listpage.BulkAction(listpage.BulkActionProps{Value: "delete", Label: "Delete", Danger: true, Confirm: "Delete the selected customers?"})
+//	}
+//
+// and in the handler: ids := listpage.Selected(r); …; listpage.Return(w, r, "/customers").
+templ BulkBar(l *List, p BulkProps) {
+	@Styles()
+	@rowedit.Script()
+	{{ m := kit.T(ctx) }}
+	{{ n := p.Rows }}
+	if n == 0 && l.Total > 0 {
+		{{ n = l.To - l.From + 1 }}
+	}
+	<form
+		id={ p.ID }
+		method="post"
+		action={ templ.URL(p.Action) }
+		class={ kit.Classes("kit-list-bulk", p.Class) }
+		data-kit-bulk
+	>
+		<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>
+		<span class="kit-list-bulk-count text-secondary" aria-live="polite" data-kit-bulk-count data-texts={ selectedTexts(ctx, n) } hidden></span>
+		{ children... }
+		<button type="reset" class="btn btn-ghost-secondary ms-auto" data-kit-bulk-clear>
+			@icon.Icon("ti-x")
+			{ m.ClearSelection }
+		</button>
+	</form>
+	@bulkOnce.Once() {
+		<script { csp.Nonce(ctx)... }>
+			(function () {
+				"use strict";
+				var Q = function (id, sel) { return document.querySelectorAll(sel + '[form="' + id + '"]'); };
+				function update(id) {
+					var rows = Q(id, "input[data-kit-select-row]"), n = 0;
+					rows.forEach(function (c) {
+						if (c.checked) n++;
+						var tr = c.closest("tr");
+						if (tr) tr.classList.toggle("table-active", c.checked);
+					});
+					Q(id, "input[data-kit-select-all]").forEach(function (a) {
+						a.hidden = false;
+						a.checked = rows.length > 0 && n === rows.length;
+						a.indeterminate = n > 0 && n < rows.length;
+					});
+					var bar = document.getElementById(id);
+					if (!bar) return;
+					var count = bar.querySelector("[data-kit-bulk-count]");
+					if (count) {
+						try { count.textContent = JSON.parse(count.getAttribute("data-texts"))[n] || ""; } catch (e) {}
+						count.hidden = false;
+					}
+					bar.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = n === 0; });
+					var clear = bar.querySelector("[data-kit-bulk-clear]");
+					if (clear) clear.hidden = n === 0;
+				}
+				function all() {
+					document.querySelectorAll("form[data-kit-bulk]").forEach(function (f) { update(f.getAttribute("id")); });
+				}
+				document.addEventListener("change", function (e) {
+					var t = e.target, id = t.getAttribute && t.getAttribute("form");
+					if (!id) return;
+					if (t.matches("input[data-kit-select-all]")) {
+						Q(id, "input[data-kit-select-row]").forEach(function (c) { c.checked = t.checked; });
+						update(id);
+					} else if (t.matches("input[data-kit-select-row]")) {
+						update(id);
+					}
+				});
+				document.addEventListener("reset", function (e) {
+					if (e.target.matches && e.target.matches("form[data-kit-bulk]")) setTimeout(function () { update(e.target.getAttribute("id")); }, 0);
+				});
+				window.addEventListener("pageshow", all);
+				if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", all); else all();
+			})();
+		</script>
+	}
+}
+
+var bulkOnce = templ.NewOnceHandle()
+
+// BulkActionProps describe one action of the bar.
+type BulkActionProps struct {
+	// Name is the name of the submit button, "action" by default; Value tells the handler which action.
+	Name, Value string
+	Label       string
+	Icon        string // e.g. "ti-trash"
+	Danger      bool   // a red outline button
+	// Confirm is the question asked before the form is sent, e.g. "Delete the selected customers?".
+	Confirm string
+}
+
+// BulkAction is a submit button of the bar.
+templ BulkAction(p BulkActionProps) {
+	@button.Button(bulkButton(p)) {
+		{ p.Label }
+	}
+}
+
+func bulkButton(p BulkActionProps) button.Props {
+	a := templ.Attributes{"name": kit.Or(p.Name, "action"), "value": p.Value}
+	if p.Confirm != "" {
+		a[rowedit.ConfirmAttribute] = p.Confirm
+	}
+	bp := button.Props{Icon: p.Icon, Type: "submit", Attributes: a}
+	if p.Danger {
+		bp.Variant, bp.Outline = button.VariantDanger, true
+	}
+	return bp
+}
+
+// selectedTexts is the count text for every number of ticked rows from 0 to n, as JSON for the script:
+// the plural form of each is picked here, by the language of the page.
+func selectedTexts(ctx context.Context, n int) string {
+	loc, m := locale.From(ctx), kit.T(ctx)
+	out := make([]string, n+1)
+	for i := range out {
+		out[i] = strings.ReplaceAll(loc.N(m.SelectedOf, i), "{total}", strconv.Itoa(n))
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
+}

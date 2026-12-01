@@ -93,6 +93,12 @@ type Messages struct {
 	SortedAsc   string
 	SortedDesc  string
 	RowsPerPage string
+	// Tables: row selection and bulk actions. SelectedOf is a Plural for the ticked rows ("%d" is their
+	// number, "{total}" the rows of the page): "2 of 25 selected".
+	SelectAllPage  string
+	SelectRow      string
+	SelectedOf     Plural
+	ClearSelection string
 }
 
 // PluralForm is the grammatical number a count takes, after the CLDR plural categories.
@@ -154,7 +160,9 @@ var (
 		Back:     "Back", ToggleDetails: "Show or hide details", UnsavedChanges: "Unsaved changes",
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
-		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page"}
+		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
+		SelectAllPage: "Select all rows on this page", SelectRow: "Select row", ClearSelection: "Clear selection",
+		SelectedOf: Plural{Zero: "None of {total} selected", One: "%d of {total} selected", Other: "%d of {total} selected"}}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -172,7 +180,9 @@ var (
 		Back:     "Zurück", ToggleDetails: "Details ein- oder ausblenden", UnsavedChanges: "Ungespeicherte Änderungen",
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
-		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite"}
+		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
+		SelectAllPage: "Alle Zeilen dieser Seite auswählen", SelectRow: "Zeile auswählen", ClearSelection: "Auswahl aufheben",
+		SelectedOf: Plural{Zero: "Keine von {total} ausgewählt", One: "%d von {total} ausgewählt", Other: "%d von {total} ausgewählt"}}
 )
 
 type messagesKey struct{}

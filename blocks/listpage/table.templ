@@ -9,7 +9,10 @@ import (
 
 // Row is one row of the table: a component per column, in the order of Config.Columns.
 type Row struct {
-	Cells      []templ.Component
+	Cells []templ.Component
+	// ID is the value posted for the row when it is selected (TableProps.BulkForm); a row without one has
+	// no checkbox. Label names the row for screen readers: "Select row: Ada".
+	ID, Label  string
 	Class      string
 	Attributes templ.Attributes
 }
@@ -30,6 +33,10 @@ type TableProps struct {
 	Caption     string
 	ShowCaption bool
 	Rows        []Row
+	// BulkForm is the id of the form BulkBar renders: it adds a checkbox column (and a select-all checkbox
+	// in the header, for the rows of this page only) whose boxes belong to that form through the form
+	// attribute, so a row may hold forms of its own. Empty: no selection.
+	BulkForm string
 	// Empty replaces the default empty row (NoEntries, or NoResults with a Reset link while search or
 	// filters narrow the list).
 	Empty templ.Component
@@ -54,6 +61,21 @@ templ Table(l *List, p TableProps) {
 		<tbody>
 			for _, r := range p.Rows {
 				<tr { kit.Attrs(classAttr(r.Class), r.Attributes)... }>
+					if p.BulkForm != "" {
+						<td class="kit-list-select">
+							if r.ID != "" {
+								<input
+									type="checkbox"
+									class="form-check-input m-0 align-middle"
+									name={ SelectParam }
+									value={ r.ID }
+									form={ p.BulkForm }
+									data-kit-select-row
+									aria-label={ selectLabel(ctx, r.Label) }
+								/>
+							}
+						</td>
+					}
 					for i, c := range l.Columns {
 						<td { cellAttrs(c, p.Mobile)... }>
 							if i < len(r.Cells) && r.Cells[i] != nil {
@@ -67,7 +89,7 @@ templ Table(l *List, p TableProps) {
 				if p.Empty != nil {
 					@p.Empty
 				} else {
-					@emptyRow(l)
+					@emptyRow(l, p.BulkForm != "")
 				}
 			}
 		</tbody>
@@ -79,6 +101,18 @@ templ Head(l *List, p TableProps) {
 	@Styles()
 	<thead>
 		<tr>
+			if p.BulkForm != "" {
+				<th class="kit-list-select w-1">
+					<input
+						type="checkbox"
+						class="form-check-input m-0 align-middle"
+						form={ p.BulkForm }
+						data-kit-select-all
+						hidden
+						aria-label={ kit.T(ctx).SelectAllPage }
+					/>
+				</th>
+			}
 			for _, c := range l.Columns {
 				<th { headAttrs(l, c)... }>
 					if c.Sort {
@@ -96,10 +130,10 @@ templ Head(l *List, p TableProps) {
 	</thead>
 }
 
-templ emptyRow(l *List) {
+templ emptyRow(l *List, selectable bool) {
 	{{ m := kit.T(ctx) }}
 	<tr>
-		<td colspan={ strconv.Itoa(max(len(l.Columns), 1)) } class="text-secondary">
+		<td colspan={ strconv.Itoa(max(len(l.Columns), 1) + boolInt(selectable)) } class="text-secondary">
 			{ l.Empty(m.NoEntries, m.NoResults) }
 			if l.Active() {
 				<a href={ templ.SafeURL(l.ResetLink()) }>{ m.Reset }</a>
