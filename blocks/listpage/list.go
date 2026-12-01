@@ -42,6 +42,17 @@ type Config struct {
 	SortParam   string   // URL parameter of the sort, default "sort"
 	SizeParam   string   // URL parameter of the page size, default "size"
 	PageSizes   []int    // sizes a visitor may pick with ?size=; empty: PageSize is fixed (GS-50)
+
+	// ID is the id of the card, "list" by default; htmx finds the list by it, and several lists on a page
+	// need one each.
+	ID string
+	// HTMX turns on partial updates (partial.go): the list's own links and forms swap only the list and
+	// push the address. Without it, and without htmx on the page, they are plain links and forms.
+	HTMX bool
+	// Live searches while typing (HTMX only).
+	Live bool
+	// Lazy makes the card fetch itself once the page is loaded (HTMX only); put Loading inside it.
+	Lazy bool
 }
 
 // List is the state of one list page.
@@ -59,7 +70,8 @@ type List struct {
 	Page, Pages     int
 	Total, From, To int
 
-	defSize int // page size without ?size=
+	defSize int  // page size without ?size=
+	ownID   bool // Config.ID was set
 }
 
 // New reads search, filters and page from the request. Unknown filter values count as "all".
@@ -80,7 +92,11 @@ func New(r *http.Request, c Config, filters ...Filter) *List {
 		c.SizeParam = "size"
 	}
 	q := r.URL.Query()
-	l := &List{Config: c, Path: r.URL.Path, Query: strings.TrimSpace(q.Get(c.QueryParam)), Filters: filters}
+	ownID := c.ID != ""
+	if c.ID == "" {
+		c.ID = "list"
+	}
+	l := &List{Config: c, ownID: ownID, Path: r.URL.Path, Query: strings.TrimSpace(q.Get(c.QueryParam)), Filters: filters}
 	for i, f := range l.Filters {
 		l.Filters[i].Value = ""
 		for _, o := range f.Options {

@@ -99,7 +99,7 @@ templ Table(l *List, p TableProps) {
 // Head is the <thead> alone, for apps that write their own <tbody>.
 templ Head(l *List, p TableProps) {
 	@Styles()
-	<thead>
+	<thead { l.boost()... }>
 		<tr>
 			if p.BulkForm != "" {
 				<th class="kit-list-select w-1">
@@ -136,10 +136,43 @@ templ emptyRow(l *List, selectable bool) {
 		<td colspan={ strconv.Itoa(max(len(l.Columns), 1) + boolInt(selectable)) } class="text-secondary">
 			{ l.Empty(m.NoEntries, m.NoResults) }
 			if l.Active() {
-				<a href={ templ.SafeURL(l.ResetLink()) }>{ m.Reset }</a>
+				<a href={ templ.SafeURL(l.ResetLink()) } { l.boost()... }>{ m.Reset }</a>
 			}
 		</td>
 	</tr>
+}
+
+// Loading is the table with placeholder rows instead of data (n of them, 5 by default), for a list that
+// fetches itself after the page is shown (Config.Lazy): the card is rendered with Loading inside, and the
+// request swaps in the real one. Screen readers get the status "Loading …".
+templ Loading(l *List, p TableProps, n int) {
+	@Styles()
+	if n <= 0 {
+		{{ n = 5 }}
+	}
+	<span class="visually-hidden" role="status">{ kit.T(ctx).Loading }</span>
+	@table.Table(p.Props) {
+		@Head(l, p)
+		<tbody class="placeholder-glow" aria-hidden="true">
+			for i := 0; i < n; i++ {
+				<tr>
+					if p.BulkForm != "" {
+						<td class="kit-list-select"></td>
+					}
+					for j, c := range l.Columns {
+						<td { cellAttrs(c, p.Mobile)... }>
+							<span class={ "placeholder col-" + placeholderWidth(i+j) }></span>
+						</td>
+					}
+				</tr>
+			}
+		</tbody>
+	}
+}
+
+// placeholderWidth varies the bars from cell to cell, out of the Bootstrap column widths.
+func placeholderWidth(i int) string {
+	return []string{"8", "6", "10", "5", "7"}[i%5]
 }
 
 // colClass are the classes of a column's th and td.
