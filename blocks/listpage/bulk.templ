@@ -52,6 +52,7 @@ templ BulkBar(l *List, p BulkProps) {
 		action={ templ.URL(p.Action) }
 		class={ kit.Classes("kit-list-bulk", p.Class) }
 		data-kit-bulk
+		{ l.bulkAttrs(p)... }
 	>
 		<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>
 		<span class="kit-list-bulk-count text-secondary" aria-live="polite" data-kit-bulk-count data-texts={ selectedTexts(ctx, n) } hidden></span>
@@ -61,10 +62,19 @@ templ BulkBar(l *List, p BulkProps) {
 			{ m.ClearSelection }
 		</button>
 	</form>
+	@bulkScript()
+}
+
+// bulkScript is the selection script, once per page. With HTMX, Card renders it before the card, so a swap
+// of the card never brings (and never runs) a second copy.
+templ bulkScript() {
 	@bulkOnce.Once() {
 		<script { csp.Nonce(ctx)... }>
 			(function () {
 				"use strict";
+				// htmx may run this script again (a history restore): once is enough.
+				if (window.kitBulkInit) return;
+				window.kitBulkInit = true;
 				var Q = function (id, sel) { return document.querySelectorAll(sel + '[form="' + id + '"]'); };
 				function update(id) {
 					var rows = Q(id, "input[data-kit-select-row]"), n = 0;
@@ -106,6 +116,8 @@ templ BulkBar(l *List, p BulkProps) {
 					if (e.target.matches && e.target.matches("form[data-kit-bulk]")) setTimeout(function () { update(e.target.getAttribute("id")); }, 0);
 				});
 				window.addEventListener("pageshow", all);
+				document.addEventListener("htmx:afterSettle", all);
+				document.addEventListener("htmx:historyRestore", all);
 				if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", all); else all();
 			})();
 		</script>

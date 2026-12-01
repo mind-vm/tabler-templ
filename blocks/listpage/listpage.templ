@@ -7,6 +7,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
@@ -25,10 +26,18 @@ func count(ctx context.Context, n int) string {
 	return loc.Int(int64(n))
 }
 
-// Card is the whole block: search and filters, the children (usually a table) and the footer.
+// Card is the whole block: search and filters, the children (usually a table) and the footer. With
+// Config.HTMX it is the region htmx swaps (its id is Config.ID), dimmed with a progress bar while a request
+// runs; the scripts and the CSS it needs are rendered before it, outside the swapped part.
 templ Card(l *List) {
 	@Styles()
-	@card.Card(card.Props{Class: "kit-list"}) {
+	if l.HTMX {
+		@htmxScripts()
+	}
+	@card.Card(card.Props{ID: l.cardID(), Class: "kit-list", Attributes: l.rootAttrs()}) {
+		if l.HTMX {
+			<div class="kit-list-progress" aria-hidden="true"></div>
+		}
 		@Search(l)
 		{ children... }
 		@Footer(l)
@@ -40,13 +49,13 @@ templ Card(l *List) {
 templ Search(l *List) {
 	@Styles()
 	{{ m := kit.T(ctx) }}
-	<form method="get" action={ templ.URL(l.Path) } class="kit-list-search" role="search">
+	<form method="get" action={ templ.URL(l.Path) } class="kit-list-search" role="search" { l.boost()... }>
 		<div class="input-icon kit-list-query">
 			<span class="input-icon-addon">
 				@icon.Icon("ti-search")
 			</span>
 			@form.Input(form.InputProps{Type: "search", Name: l.QueryParam, Value: l.Query, Placeholder: l.Placeholder,
-				Attributes: templ.Attributes{"aria-label": m.SearchLabel}})
+				Attributes: kit.Attrs(templ.Attributes{"aria-label": m.SearchLabel}, l.liveAttrs())})
 		</div>
 		{{ sorts := l.sortOptions(m) }}
 		for _, h := range l.hidden() {
@@ -76,14 +85,110 @@ templ Search(l *List) {
 		}
 	</form>
 	if len(l.Filters) > 0 || len(sorts) > 0 {
-		@submitOnce.Once() {
-			<script { csp.Nonce(ctx)... }>
+		@submitScript()
+	}
+}
+
+// submitScript submits the search form when a filter changes, once per page.
+templ submitScript() {
+	@submitOnce.Once() {
+		<script { csp.Nonce(ctx)... }>
+			if (!window.kitListSubmitInit) {
+				window.kitListSubmitInit = true;
 				document.addEventListener('change', function (e) {
 					if (e.target.matches('[data-kit-list-submit]')) e.target.form.requestSubmit();
 				});
-			</script>
-		}
+			}
+		</script>
 	}
+}
+
+// htmxScripts are everything a swapped card relies on, rendered before the card: htmx runs the scripts
+// inside swapped content with the nonce of the response, which is not the page's, so none may sit inside
+// the card (the swap takes the card only, hx-select). The scripts of the controls inside it (filters,
+// bulk selection, confirmations) are therefore put here too, each still once per page.
+templ htmxScripts() {
+	@submitScript()
+	@bulkScript()
+	@rowedit.Script()
+	@htmxOnce.Once() {
+		<script { csp.Nonce(ctx)... }>
+			(function () {
+				"use strict";
+				// htmx may run this script again (a history restore): once is enough.
+				if (window.kitListInit) return;
+				window.kitListInit = true;
+				var last = null, kept = null;
+				function lists() { return document.querySelectorAll("[data-kit-list]"); }
+				function idle() { lists().forEach(function (r) { r.removeAttribute("aria-busy"); }); }
+				function listOf(el) { return el && el.closest ? el.closest("[data-kit-list]") : null; }
+				document.addEventListener("htmx:beforeRequest", function (e) {
+					var el = e.detail.elt, r = listOf(el);
+					if (!r) return;
+					r.setAttribute("aria-busy", "true");
+					last = { id: r.id };
+					var th = el.closest("thead th"), a = document.activeElement;
+					if (th) {
+						last.th = Array.prototype.indexOf.call(th.parentNode.children, th);
+					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.name) {
+						last.name = a.name;
+					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.type === "submit") {
+						last.submit = true;
+					} else if (el.name && el.form) {
+						last.name = el.name;
+					}
+				});
+				document.addEventListener("htmx:beforeSwap", function (e) {
+					// A search that is still being typed keeps what was typed after the request left.
+					var a = document.activeElement;
+					kept = null;
+					if (last && last.name && a && a.name === last.name && listOf(a) && typeof a.value === "string") {
+						kept = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
+					}
+				});
+				document.addEventListener("htmx:afterSettle", function () {
+					var f = last, k = kept;
+					last = kept = null;
+					idle();
+					if (!f) return;
+					var r = document.getElementById(f.id);
+					if (!r) return;
+					var t = null;
+					if (f.th != null) {
+						t = r.querySelector("thead th:nth-child(" + (f.th + 1) + ") a");
+					} else if (f.name) {
+						t = r.querySelector('form [name="' + f.name.replace(/["\\]/g, "\\$&") + '"]');
+						if (t && k && "value" in t) {
+							if (t.value !== k.value) t.value = k.value;
+							try { t.setSelectionRange(k.start, k.end); } catch (err) {}
+						}
+					} else if (f.submit) {
+						t = r.querySelector("form button[type=submit], form button:not([type])");
+					}
+					if (!t) {
+						// After a page change: the table, which announces its caption.
+						t = r.querySelector("table");
+						if (t) t.setAttribute("tabindex", "-1");
+					}
+					if (t) t.focus();
+				});
+				document.addEventListener("htmx:afterRequest", function (e) {
+					if (!e.detail.successful && listOf(e.detail.elt)) { last = kept = null; idle(); }
+				});
+				document.addEventListener("htmx:historyRestore", idle);
+			})();
+		</script>
+	}
+}
+
+var htmxOnce = templ.NewOnceHandle()
+
+// cardID is the id of the card: set for htmx, or when the app named it; otherwise none, as before.
+func (l *List) cardID() string {
+	if l.HTMX || l.ownID {
+		return l.ID
+	}
+	return ""
 }
 
 // submitOnce renders the script that submits the search form when a filter changes, once per page.
@@ -101,7 +206,7 @@ func options(os []Option) []form.Option {
 templ Footer(l *List) {
 	@Styles()
 	if l.Total > 0 {
-		<div class="kit-list-footer">
+		<div class="kit-list-footer" { l.boost()... }>
 			<span class="text-secondary" aria-live="polite">{ count(ctx, l.From) }–{ count(ctx, l.To) } { kit.T(ctx).Of } { count(ctx, l.Total) }</span>
 			if len(l.PageSizes) > 1 {
 				<nav class="kit-list-sizes text-secondary" aria-label={ kit.T(ctx).RowsPerPage }>
@@ -139,4 +244,13 @@ const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap
 .kit-list-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem 1rem;border-bottom:var(--tblr-border-width) solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary)}
 .kit-list-select{width:1%;white-space:nowrap}
 .kit-list-sizes{display:flex;gap:.5rem;align-items:center}
-.kit-list-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}`
+.kit-list-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}
+.kit-list[data-kit-list]{position:relative}
+.kit-list table:focus{outline:none}
+.kit-list tbody{transition:opacity .15s ease .1s}
+.kit-list.htmx-request tbody{opacity:.45}
+.kit-list-progress{position:absolute;top:0;left:0;right:0;height:3px;overflow:hidden;opacity:0;pointer-events:none;border-radius:var(--tblr-card-border-radius) var(--tblr-card-border-radius) 0 0;transition:opacity .15s ease .1s}
+.kit-list-progress::before{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:var(--tblr-primary);animation:kit-list-progress 1.1s ease-in-out infinite}
+.kit-list.htmx-request .kit-list-progress{opacity:1}
+@keyframes kit-list-progress{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){.kit-list tbody{transition:none}.kit-list-progress::before{animation:none;width:100%;opacity:.6}}`

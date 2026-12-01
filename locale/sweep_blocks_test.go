@@ -53,6 +53,7 @@ func init() {
 		"errorpage":            children(errorpage.Page(errorpage.Props{Title: "T"}, errorpage.Error{Code: "404"}), ""),
 		"errorpage loader":     errorpage.LoaderPage(errorpage.Props{Title: "T"}, errorpage.LoaderProps{}),
 		"landing":              children(landing.Page(landing.Props{AppName: "Acme"}), "<p>x</p>"),
+		"listpage loading":     listpage.Loading(sweepList("/x"), listpage.TableProps{Caption: "Kunden"}, 3),
 		"checkout":             billing.CheckoutPage(billing.CheckoutProps{Title: "T"}),
 	} {
 		sweepCases[name] = c
