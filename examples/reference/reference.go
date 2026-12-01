@@ -47,7 +47,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/blocks/sidepanel"
-	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/static"
 )
 
@@ -153,9 +153,10 @@ func RegisterWith(mux *http.ServeMux, store *Store) *App {
 
 // --- rendering -----------------------------------------------------------------------------------
 
-// context sets the German texts of the kit and the assistant (GS-70).
+// germanContext makes the request's context German: the kit's and the assistant's texts and the number
+// and date formats all come from locale.German (GS-70).
 func germanContext(ctx context.Context) context.Context {
-	return assistant.WithTexts(kit.WithMessages(ctx, kit.German), assistant.German)
+	return locale.With(ctx, locale.German)
 }
 
 func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p page, body templ.Component) {

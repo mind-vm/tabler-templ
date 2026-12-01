@@ -39,3 +39,22 @@ func TestServe(t *testing.T) {
 	}
 	assert.Equal(t, http.StatusNotFound, get(t, "/no-such-page").Code)
 }
+
+// ?lang=de shows every page in German and is remembered in a cookie; without either it is English.
+func TestLanguageSwitch(t *testing.T) {
+	assert.Contains(t, get(t, "/buttons").Body.String(), `lang="en"`)
+	w := get(t, "/buttons?lang=de")
+	assert.Contains(t, w.Body.String(), `lang="de-DE"`)
+	cookies := w.Result().Cookies()
+	if assert.Len(t, cookies, 1) {
+		assert.Equal(t, "de", cookies[0].Value)
+		r := httptest.NewRequest(http.MethodGet, "/buttons", nil)
+		r.AddCookie(cookies[0])
+		w2 := httptest.NewRecorder()
+		handler().ServeHTTP(w2, r)
+		assert.Contains(t, w2.Body.String(), `lang="de-DE"`)
+	}
+	for name := range pages {
+		assert.Equal(t, http.StatusOK, get(t, "/"+name+"?lang=de").Code, name)
+	}
+}

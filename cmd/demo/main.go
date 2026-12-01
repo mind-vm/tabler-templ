@@ -112,7 +112,7 @@ func handler() http.Handler {
 		}
 		templ.Handler(c).ServeHTTP(w, r)
 	})
-	return compress.Handler(mux)
+	return compress.Handler(withLocale(mux))
 }
 
 func main() {

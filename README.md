@@ -499,26 +499,83 @@ over the theme's. A theme of your own is a `themes.Theme` value (e.g. `Primary: 
 
 ## Texts and languages
 
-The kit renders only a few texts itself (aria-labels such as "Close", "Previous page"). Package `locale`
-bundles them with what else a language needs (the `<html lang>` tag, number, percent, money and date
-formats, month and weekday names, plural forms). Set it once per request; props still override it per call:
+The kit renders only a few texts itself (aria-labels such as "Close", "Previous page", the buttons and
+messages of its blocks). Package `locale` bundles them with what else a language needs: the `<html lang>`
+tag, number, percent, money and date formats, month and weekday names, plural forms. English is the default
+and renders exactly as before; `locale.German` is the second built-in language. German writes `1.234,5`,
+`12,5 %`, `1.234,56 €`, `02.01.2026` and addresses the reader with "Sie".
+
+### Setting the language per request
 
 ```go
-ctx = locale.With(r.Context(), locale.German) // or locale.Middleware(pick) around your handler
+// once per request, in a handler ...
+ctx := locale.With(r.Context(), locale.German)
+
+// ... or for every request, with the language picked from the request
+mux := locale.Middleware(func(r *http.Request) locale.Locale {
+	return locale.Match(r.Header.Get("Accept-Language"), locale.English, locale.German) // the first one is the fallback
+})(appMux)
 ```
 
-English is the default and renders exactly as before. German writes `1.234,5`, `12,5 %`, `1.234,56 €`,
-`02.01.2026` and addresses the reader with "Sie". `locale.Match(r.Header.Get("Accept-Language"), locale.English,
-locale.German)` picks one from the request. `trending`, the SVG and ECharts charts (`chart`, `chart/svg`), the shell's `<html lang>` and the assistant
-(`blocks/assistant`: its texts, `kit.Messages.Assistant`, and the numbers in its tables, stats and charts) follow it so far; more components move over in later releases, and until then
-`kit.WithMessages(ctx, kit.German)` (texts only) and `Format: chart.German` keep working. Another language is a copy of
-`locale.German` with its own `Tag` and texts: a field left empty shows English, so new kit texts never break it.
-`assistant.WithTexts` still works but is deprecated: `assistant.Texts` is now `kit.AssistantTexts`, `assistant.German`
-is `kit.German.Assistant`, and a field `WithTexts` leaves empty follows the locale. An explicit
-`ChartOptions.Format` still wins over the locale's. Texts with a count use `kit.Plural` and `locale.Locale.N(p, n)`.
+`locale.From(ctx)` returns the locale in components and handlers (English when none was set), and has the
+formatting methods for your own code: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`,
+`Time`, `MonthYear` and `N(plural, n)` for texts with a count. `cmd/demo` is a working example: `?lang=de` (or
+the switch in the navbar) shows every page with German kit texts, formats and `<html lang>`; it keeps the
+choice in a cookie.
+
+### What wins
+
+Highest first:
+
+1. a component's own prop (`Placeholder`, `Label`, `Format:` ...);
+2. an older override: `kit.WithMessages`, `assistant.WithTexts`, `ChartOptions.Format`;
+3. the locale in the context (`locale.With`);
+4. English, for any field that is still empty.
+
+A field a language leaves empty shows English, so a new kit text never breaks an app with its own language.
+
+### Another language
+
+Copy `locale.German`, change `Tag` and the texts, and pass it to `locale.With` (and to `locale.Match`):
+
+```go
+var French = locale.German // a copy; Messages is a struct value
+func init() {
+	French.Tag = "fr-FR"
+	French.Messages.Close = "Fermer"
+	French.Number = locale.NumberOf(2, ",", "\u202f")
+	// Months, Weekdays, Dates, ... as in locale.German; a language with more plural forms sets PluralRule
+}
+```
 
 There are no translation files in the kit. An app translates its own texts with whatever it uses, e.g.
 go-i18n, and formats numbers and dates with `locale.From(ctx)`.
+
+### Migrating a German app
+
+Before, a German page needed three settings: `kit.WithMessages(ctx, kit.German)`, `assistant.WithTexts(ctx,
+assistant.German)` and `Format: chart.German` on every chart and gauge. Now it is one:
+`locale.With(ctx, locale.German)` (or `locale.Middleware` around the handler). What changes on a German page
+that adds it:
+
+- numbers in trends, charts, gauges, sparklines, progress and the assistant's tables are written `1.234,5`
+  instead of `1234.5`; percentages `12,5 %`;
+- dates and months (calendar, date picker, deadlines, chart time axes) are German, weeks start on Monday;
+- `<html lang>` is `de-DE` unless the page sets `Lang`; screen readers and `Intl` in scripts follow;
+- every text the kit renders is German and uses "Sie". `kit.German` used "du" before this release.
+
+The old calls keep working, and a prop still wins. They are deprecated and go away at v1 at the earliest:
+`kit.WithMessages` (use `locale.With`), `assistant.WithTexts` (`assistant.Texts` is now `kit.AssistantTexts`,
+`assistant.German` is `kit.German.Assistant`), `Format: chart.German` (a zero `Format` now means the
+locale's). `kit.WithMessages` alone still changes only the texts, never the number format.
+
+### What stays English
+
+The English-fallback ratchet (`locale/testdata/kit_or_literals.txt`) lists the `kit.Or(prop, "literal")`
+calls that remain, 316 in 76 files, for two reasons: the blocks that rebuild a Tabler preview page (maps,
+mail, crypto, dashboard, marketing, uptime, plans, messenger, ...) use the preview's sample content as the
+default, content the caller replaces and not a text of the kit; and the rest is not text at all (HTML ids,
+form field names, CSS classes, icon names, colors, hrefs such as `kit.Or(p.Name, "q")`).
 
 ## Serve Tabler yourself
 

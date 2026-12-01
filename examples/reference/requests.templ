@@ -146,7 +146,7 @@ templ requestView(r Request, c Customer, open []Offer, canDecide bool, st dialog
 // proposalIsland: the AI's proposal with how sure it is, what it read and why; the person checks, may change
 // the reply and decides. It never sends by itself (Assistent KA-01, KA-02).
 templ proposalIsland(r Request, canDecide bool, st dialogState) {
-	{{ word, color := assistant.Level(r.Proposal.Confidence, assistant.German) }}
+	{{ word, color := assistant.Level(r.Proposal.Confidence, assistant.T(ctx)) }}
 	@detail.Section(detail.SectionProps{Title: "Vorschlag der KI", Extra: "Sicherheit: " + word, Attributes: templ.Attributes{"data-work": true, "data-proposal": true, "data-confidence": color}}) {
 		@card.Body() {
 			<p class="ref-ai-note">

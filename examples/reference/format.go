@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Formats of GS-73: 1.234,50 €, TT.MM.JJJJ, 07:30, ranges with an en dash.
@@ -107,7 +108,7 @@ func Date(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return t.Format("02.01.2006")
+	return locale.German.Date(t)
 }
 
 // DateTime is „TT.MM.JJJJ, HH:MM Uhr“, for deadlines with legal effect (GS-73).
@@ -115,7 +116,7 @@ func DateTime(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return t.Format("02.01.2006, 15:04 Uhr")
+	return locale.German.DateTime(t)
 }
 
 // Period is „01.04.2026 – 31.03.2028“.
