@@ -480,9 +480,9 @@ func tableBlock(p map[string]any) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var21 string
-					templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"])))
+					templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"], true)))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 110, Col: 111}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 110, Col: 117}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 					if templ_7745c5c3_Err != nil {
@@ -705,7 +705,7 @@ func statsBlock(p map[string]any) templ.Component {
 }
 
 func valueWithUnit(ctx context.Context, it map[string]any) string {
-	v := localCell(ctx, it["value"])
+	v := localCell(ctx, it["value"], true)
 	if u := str(it, "unit"); u != "" {
 		return v + " " + u
 	}

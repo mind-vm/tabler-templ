@@ -60,10 +60,10 @@ func TestGermanLocaleStatsAndTable(t *testing.T) {
 	tbl := Block{Type: "table", Payload: payload(t,
 		`{"columns":["a","b"],"rows":[{"a":"x","b":12345.25},{"a":"y","b":-0.5}],"truncated":true,"totalRows":10000}`)}
 	out = renderIn(t, ctx, tbl)
-	assert.Contains(t, out, "12.345,25")
+	assert.Contains(t, out, "12345,25")
 	assert.Contains(t, out, "-0,5")
 	assert.Contains(t, out, "10.000 Zeilen")
-	assert.NotContains(t, out, "12,345.25")
+	assert.NotContains(t, out, "12.345,25")
 	assert.Contains(t, renderIn(t, context.Background(), tbl), "12345.25")
 }
 
@@ -88,10 +88,19 @@ func TestChartFormatFollowsLocale(t *testing.T) {
 func TestLocalCellEnglishIsCell(t *testing.T) {
 	ctx := context.Background()
 	for _, v := range []any{1234567.5, -3.0, 0.1, "12", nil, true, 1e21} {
-		assert.Equal(t, cell(v), localCell(ctx, v))
+		assert.Equal(t, cell(v), localCell(ctx, v, true))
 	}
 	de := locale.With(ctx, locale.German)
-	assert.Equal(t, "-1.234", localCell(de, -1234.0))
-	assert.Equal(t, "999", localCell(de, 999.0))
-	assert.True(t, strings.HasPrefix(localCell(de, 1.5), "1,5"))
+	assert.Equal(t, "-1.234", localCell(de, -1234.0, true))
+	assert.Equal(t, "999", localCell(de, 999.0, true))
+	assert.True(t, strings.HasPrefix(localCell(de, 1.5, true), "1,5"))
+}
+
+// A table cell has the decimal separator but no grouping: years, IDs and order numbers arrive as numbers.
+func TestGermanCellsAreNotGrouped(t *testing.T) {
+	ctx := locale.With(context.Background(), locale.German)
+	assert.Equal(t, "2024", cellText(ctx, 2024.0))
+	assert.Equal(t, "1234,5", cellText(ctx, 1234.5))
+	assert.Equal(t, "95187,26", cellText(ctx, 95187.26))
+	assert.Equal(t, "1.234", localCell(ctx, 1234.0, true), "a stat value is grouped")
 }

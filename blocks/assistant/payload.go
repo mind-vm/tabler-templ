@@ -88,13 +88,14 @@ func cellText(ctx context.Context, v any) string {
 		b, _ := json.Marshal(v)
 		return string(b)
 	}
-	return localCell(ctx, v)
+	return localCell(ctx, v, false)
 }
 
 // localCell is cell for what the reader sees: a number is written in the page's locale (grouping and
 // decimal separator, all the digits it has), 1234567.5 as "1.234.567,5" in German. English, the default,
-// is cell's own output, byte for byte. Text, including a numeric string, is left as it is.
-func localCell(ctx context.Context, v any) string {
+// is cell's own output, byte for byte. group adds the thousands grouping (stat values, counts); a table
+// cell has none, as in English, because a year, an ID or an order number sent as a number must not read "2.024". Text, including a numeric string, is left as it is.
+func localCell(ctx context.Context, v any, group bool) string {
 	n, ok := v.(float64)
 	if !ok {
 		return cell(v)
@@ -109,7 +110,7 @@ func localCell(ctx context.Context, v any) string {
 	if strings.ContainsAny(whole+frac, "eEIN") { // 1e+21, +Inf, NaN: no grouping
 		return s
 	}
-	if f.Group != "" {
+	if group && f.Group != "" {
 		for i := len(whole) - 3; i > 0; i -= 3 {
 			whole = whole[:i] + f.Group + whole[i:]
 		}

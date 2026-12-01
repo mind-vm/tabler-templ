@@ -107,7 +107,7 @@ templ tableBlock(p map[string]any) {
 		}
 		if p["truncated"] == true {
 			@card.Footer() {
-				<span class="text-secondary small">{ fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"])) }</span>
+				<span class="text-secondary small">{ fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"], true)) }</span>
 			}
 		}
 	}
@@ -162,7 +162,7 @@ templ statsBlock(p map[string]any) {
 }
 
 func valueWithUnit(ctx context.Context, it map[string]any) string {
-	v := localCell(ctx, it["value"])
+	v := localCell(ctx, it["value"], true)
 	if u := str(it, "unit"); u != "" {
 		return v + " " + u
 	}
