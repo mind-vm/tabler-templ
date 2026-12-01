@@ -99,6 +99,8 @@ type Messages struct {
 	SelectRow      string
 	SelectedOf     Plural
 	ClearSelection string
+	// Package blocks/assistant: the assistant's own texts, a group of their own for their number.
+	Assistant AssistantTexts
 }
 
 // PluralForm is the grammatical number a count takes, after the CLDR plural categories.
@@ -162,7 +164,8 @@ var (
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
 		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
 		SelectAllPage: "Select all rows on this page", SelectRow: "Select row", ClearSelection: "Clear selection",
-		SelectedOf: Plural{Zero: "None of {total} selected", One: "%d of {total} selected", Other: "%d of {total} selected"}}
+		SelectedOf: Plural{Zero: "None of {total} selected", One: "%d of {total} selected", Other: "%d of {total} selected"},
+		Assistant:  assistantEnglish}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -182,7 +185,8 @@ var (
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
 		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
 		SelectAllPage: "Alle Zeilen dieser Seite auswählen", SelectRow: "Zeile auswählen", ClearSelection: "Auswahl aufheben",
-		SelectedOf: Plural{Zero: "Keine von {total} ausgewählt", One: "%d von {total} ausgewählt", Other: "%d von {total} ausgewählt"}}
+		SelectedOf: Plural{Zero: "Keine von {total} ausgewählt", One: "%d von {total} ausgewählt", Other: "%d von {total} ausgewählt"},
+		Assistant:  assistantGerman}
 )
 
 type messagesKey struct{}

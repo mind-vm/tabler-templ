@@ -302,7 +302,7 @@ templ contextBlock(p map[string]any) {
 	{{ chunks := rows(p, "chunks") }}
 	<div>
 		<div class="d-flex align-items-center gap-2 mb-2">
-			<h3 class="m-0">{ kit.Or(str(p, "title"), "Context") }</h3>
+			<h3 class="m-0">{ kit.Or(str(p, "title"), T(ctx).Context) }</h3>
 			@badge.Badge(badge.Props{Color: "secondary", Light: true}) {
 				{ fmt.Sprintf(T(ctx).Chunks, len(chunks)) }
 			}
@@ -353,7 +353,7 @@ templ screenBlock(p map[string]any) {
 		@card.Header(card.Props{Class: "py-2"}) {
 			<div class="d-flex align-items-center gap-2 w-100">
 				@icon.Icon("ti-device-desktop", icon.Props{Class: "text-secondary"})
-				<span class="fw-medium">{ kit.Or(str(p, "title"), "Agent's screen") }</span>
+				<span class="fw-medium">{ kit.Or(str(p, "title"), T(ctx).Screen) }</span>
 				if st != "" {
 					@status.Status(status.Props{Color: kit.If(st == "working", "blue") + kit.If(st != "working", "green"), Dot: true, Animated: st == "working", Class: "ms-auto"}) {
 						{ st }

@@ -255,8 +255,18 @@ func tasksFrom(p map[string]any) TaskList {
 	l := TaskList{Title: str(p, "title")}
 	for _, t := range rows(p, "tasks") {
 		pr, _ := number(t["progress"])
-		l.Tasks = append(l.Tasks, Task{Title: str(t, "title"), Status: str(t, "status"), Detail: cellText(t["detail"]),
+		l.Tasks = append(l.Tasks, Task{Title: str(t, "title"), Status: str(t, "status"), Detail: taskDetail(t["detail"]),
 			Progress: pr, Steps: strs(t, "steps")})
 	}
 	return l
+}
+
+// taskDetail is a task's detail as text.
+func taskDetail(v any) string {
+	switch v.(type) {
+	case map[string]any, []any:
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+	return cell(v)
 }

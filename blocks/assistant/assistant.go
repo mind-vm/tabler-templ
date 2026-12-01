@@ -34,6 +34,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/kit"
 )
 
 // Slots of a turn, where Stream.Send puts a fragment.
@@ -112,218 +113,16 @@ func AskFromArgs(message string, args map[string]any) (AskRequest, error) {
 	return r, nil
 }
 
-// Texts are the texts the package renders. Set them once per request with WithTexts; empty fields fall
-// back to English.
-type Texts struct {
-	Placeholder   string // the composer's placeholder
-	Send          string
-	Working       string
-	Revised       string // badge on a replaced block
-	NoRows        string
-	RowsShown     string // fmt with the shown and the total count: "Showing %d of %s rows."
-	Unknown       string // title of a block of unknown type, before the type
-	Script        string // a step's title, before its number
-	Ran           string
-	Retried       string // a step whose result is an error
-	Failed        string // title of Failure
-	Asking        string
-	SendAnswers   string
-	Yes           string
-	No            string
-	Other         string
-	OtherHint     string
-	YourAnswer    string
-	ChooseSeveral string
-	YouAnswered   string
-	MissingAnswer string // fmt with the question: "Answer “%s” first."
-	Usage         string // fmt with steps, prompt and completion tokens, blocks
-	Thinking      string // a running Thinking's title
-	ThoughtFor    string // fmt with the duration: "Thought for %s"
-	Sources       string // fmt with the count: "%d sources"
-	FollowUps     string
-	ToolCalls     string // fmt with the count: "%d tool calls"
-	Copy          string
-	Copied        string
-	Chunks        string // fmt with the count: "%d chunks"
-	Characters    string // fmt with the count: "%d characters"
-	Insights      string
-	Of            string // fmt with the position and the count: "%d / %d"
-	Previous      string
-	Next          string
-	Accept        string
-	Alternatives  string
-	Confidence    string // fmt with Texts.High, Medium or Low: "%s confidence"
-	High          string
-	Medium        string
-	Low           string
-	Chose         string // a decided Recommendation, before the choice
-	Skip          string
-	Continue      string
-	Back          string
-	Skipped       string
-	Reject        string
-	AcceptAll     string
-	RejectAll     string
-	Accepted      string
-	Rejected      string
-	Pending       string // fmt with the count: "%d pending"
-	Model         string // aria-label of the model picker
-	Selection     string // aria-label of the selection toolbar
-	ActionOpen    string // an action card's title, before the action's: "Open page"
-	ActionFill    string
-	ActionShow    string
-	RunAgain      string // the card's button
-	Filled        string // banner over a form the assistant filled in
-	NotOnPage     string // fmt with the action's title: "%s is not on this page."
-	NotFilled     string // fmt with the fields: "Not filled in: %s. Please enter by hand."
-	Unchanged     string // the form already held the values
-	Refused       string // ActionRefused's title, before the action's name
-	// Read-out of a stats block's trend, hidden, before the change: "Increased by", "Decreased by",
-	// "No change,".
-	Up   string
-	Down string
-	Same string
-}
+// Texts are the texts the package renders. They are kit.Messages.Assistant, so locale.With (or
+// kit.WithMessages) sets them with the rest; empty fields fall back to English.
+type Texts = kit.AssistantTexts
 
 // English are the default texts.
-var English = Texts{
-	Placeholder:   "Ask something…",
-	Send:          "Send",
-	Working:       "working",
-	Revised:       "revised",
-	NoRows:        "No rows.",
-	RowsShown:     "Showing %d of %s rows.",
-	Unknown:       "Unrecognised block: ",
-	Script:        "Script",
-	Ran:           "ran",
-	Retried:       "error → retried",
-	Failed:        "The run failed",
-	Asking:        "The agent is asking",
-	SendAnswers:   "Send answers",
-	Yes:           "Yes",
-	No:            "No",
-	Other:         "Other…",
-	OtherHint:     "Type your own answer",
-	YourAnswer:    "Your answer",
-	ChooseSeveral: " (choose several)",
-	YouAnswered:   "You answered",
-	MissingAnswer: "Answer “%s” first.",
-	Usage:         "%d steps · %d+%d tokens · %d blocks",
-	Thinking:      "Thinking",
-	ThoughtFor:    "Thought for %s",
-	Sources:       "%d sources",
-	FollowUps:     "Follow-ups",
-	ToolCalls:     "%d tool calls",
-	Copy:          "Copy",
-	Copied:        "Copied",
-	Chunks:        "%d chunks",
-	Characters:    "%d characters",
-	Insights:      "Insights",
-	Of:            "%d / %d",
-	Previous:      "Previous",
-	Next:          "Next",
-	Accept:        "Accept",
-	Alternatives:  "Alternatives",
-	Confidence:    "%s confidence",
-	High:          "High",
-	Medium:        "Medium",
-	Low:           "Low",
-	Chose:         "You chose",
-	Skip:          "Skip",
-	Continue:      "Continue",
-	Back:          "Back",
-	Skipped:       "skipped",
-	Reject:        "Reject",
-	AcceptAll:     "Accept all",
-	RejectAll:     "Reject all",
-	Accepted:      "Accepted",
-	Rejected:      "Rejected",
-	Pending:       "%d pending",
-	Model:         "Model",
-	Selection:     "Ask about the selection",
-	ActionOpen:    "Open page",
-	ActionFill:    "Fill in",
-	ActionShow:    "Show",
-	RunAgain:      "Run again",
-	Filled:        "Filled in by the assistant: check the values and save yourself.",
-	NotOnPage:     "%s is not on this page.",
-	NotFilled:     "Not filled in: %s. Please enter by hand.",
-	Unchanged:     "The form already holds these values; nothing changed.",
-	Refused:       "Not allowed",
-	Up:            "Increased by",
-	Down:          "Decreased by",
-	Same:          "No change,",
-}
+var English = kit.English.Assistant
 
-// German are the texts in German, e.g. for apps whose pages are German (WithTexts(ctx, German)).
-var German = Texts{
-	Placeholder:   "Frage stellen …",
-	Send:          "Senden",
-	Working:       "arbeitet",
-	Revised:       "überarbeitet",
-	NoRows:        "Keine Zeilen.",
-	RowsShown:     "%d von %s Zeilen.",
-	Unknown:       "Unbekannter Baustein: ",
-	Script:        "Skript",
-	Ran:           "gelaufen",
-	Retried:       "Fehler → wiederholt",
-	Failed:        "Der Lauf ist fehlgeschlagen",
-	Asking:        "Der Assistent fragt",
-	SendAnswers:   "Antworten senden",
-	Yes:           "Ja",
-	No:            "Nein",
-	Other:         "Andere …",
-	OtherHint:     "Eigene Antwort eingeben",
-	YourAnswer:    "Ihre Antwort",
-	ChooseSeveral: " (mehrere möglich)",
-	YouAnswered:   "Ihre Antwort",
-	MissingAnswer: "Bitte zuerst „%s“ beantworten.",
-	Usage:         "%d Schritte · %d+%d Tokens · %d Bausteine",
-	Thinking:      "Denkt nach",
-	ThoughtFor:    "Nachgedacht: %s",
-	Sources:       "%d Quellen",
-	FollowUps:     "Weitere Fragen",
-	ToolCalls:     "%d Abfragen",
-	Copy:          "Kopieren",
-	Copied:        "Kopiert",
-	Chunks:        "%d Abschnitte",
-	Characters:    "%d Zeichen",
-	Insights:      "Hinweise",
-	Of:            "%d / %d",
-	Previous:      "Zurück",
-	Next:          "Weiter",
-	Accept:        "Übernehmen",
-	Alternatives:  "Alternativen",
-	Confidence:    "Sicherheit: %s",
-	High:          "hoch",
-	Medium:        "mittel",
-	Low:           "gering",
-	Chose:         "Gewählt",
-	Skip:          "Überspringen",
-	Continue:      "Weiter",
-	Back:          "Zurück",
-	Skipped:       "übersprungen",
-	Reject:        "Ablehnen",
-	AcceptAll:     "Alle übernehmen",
-	RejectAll:     "Alle ablehnen",
-	Accepted:      "Übernommen",
-	Rejected:      "Abgelehnt",
-	Pending:       "%d offen",
-	Model:         "Modell",
-	Selection:     "Zur Auswahl fragen",
-	ActionOpen:    "Seite öffnen",
-	ActionFill:    "Ausfüllen",
-	ActionShow:    "Zeigen",
-	RunAgain:      "Noch einmal",
-	Filled:        "Vom Assistenten ausgefüllt: Bitte prüfen Sie die Werte und speichern Sie selbst.",
-	NotOnPage:     "%s ist nicht auf dieser Seite.",
-	NotFilled:     "Nicht ausgefüllt: %s. Bitte von Hand eintragen.",
-	Unchanged:     "Das Formular hatte diese Werte schon; nichts geändert.",
-	Refused:       "Nicht erlaubt",
-	Up:            "Gestiegen um",
-	Down:          "Gesunken um",
-	Same:          "Unverändert,",
-}
+// German are the texts in German, for apps whose pages are German. They are kit.German.Assistant; an
+// app that uses locale.German needs no call for them.
+var German = kit.German.Assistant
 
 // ChartOptions choose how chart blocks are drawn.
 type ChartOptions struct {
@@ -332,7 +131,7 @@ type ChartOptions struct {
 	// are shown as a table of their data; composite, funnel and sparkline are drawn.
 	SVG bool
 	// Format writes the numbers of the charts, ECharts and SVG alike, e.g. chart.German (svg.German is
-	// the same value); default English.
+	// the same value). Unset, it follows the page's locale (locale.With), English without one.
 	Format chart.Format
 }
 
@@ -352,20 +151,26 @@ func ChartOptionsFrom(ctx context.Context) ChartOptions {
 type textsKey struct{}
 
 // WithTexts sets the texts for the request.
+//
+// Deprecated: the texts are kit.Messages.Assistant. Set the page's language with locale.With, or
+// kit.WithMessages for the texts alone; the assistant then follows without this call. WithTexts keeps
+// working and wins over both, field by field where it is set.
 func WithTexts(ctx context.Context, t Texts) context.Context {
 	return context.WithValue(ctx, textsKey{}, t)
 }
 
-// T returns the request's texts, empty fields filled from English.
+// T returns the request's texts. Order of precedence: a field set by WithTexts, the texts of
+// kit.Messages.Assistant (locale.With, kit.WithMessages), English.
 func T(ctx context.Context) Texts {
+	base := kit.T(ctx).Assistant
 	t, ok := ctx.Value(textsKey{}).(Texts)
 	if !ok {
-		return English
+		return base
 	}
-	v, en := reflect.ValueOf(&t).Elem(), reflect.ValueOf(English)
+	v, bv := reflect.ValueOf(&t).Elem(), reflect.ValueOf(base)
 	for i := range v.NumField() {
 		if f := v.Field(i); f.Kind() == reflect.String && f.String() == "" {
-			f.SetString(en.Field(i).String())
+			f.SetString(bv.Field(i).String())
 		}
 	}
 	return t

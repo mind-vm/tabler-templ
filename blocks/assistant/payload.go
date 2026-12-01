@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/chart/svg"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Normalize turns a payload into JSON's shapes — float64, []any and map[string]any — which is what the
@@ -80,13 +82,46 @@ func pretty(v any) string {
 	return string(b)
 }
 
-func cellText(v any) string {
+func cellText(ctx context.Context, v any) string {
 	switch v.(type) {
 	case map[string]any, []any:
 		b, _ := json.Marshal(v)
 		return string(b)
 	}
-	return cell(v)
+	return localCell(ctx, v, false)
+}
+
+// localCell is cell for what the reader sees: a number is written in the page's locale (grouping and
+// decimal separator, all the digits it has), 1234567.5 as "1.234.567,5" in German. English, the default,
+// is cell's own output, byte for byte. group adds the thousands grouping (stat values, counts); a table
+// cell has none, as in English, because a year, an ID or an order number sent as a number must not read "2.024". Text, including a numeric string, is left as it is.
+func localCell(ctx context.Context, v any, group bool) string {
+	n, ok := v.(float64)
+	if !ok {
+		return cell(v)
+	}
+	f := locale.From(ctx).Number
+	if f.IsZero() || f == locale.English.Number {
+		return cell(v)
+	}
+	s := cell(n)
+	neg := strings.HasPrefix(s, "-")
+	whole, frac, hasFrac := strings.Cut(strings.TrimPrefix(s, "-"), ".")
+	if strings.ContainsAny(whole+frac, "eEIN") { // 1e+21, +Inf, NaN: no grouping
+		return s
+	}
+	if group && f.Group != "" {
+		for i := len(whole) - 3; i > 0; i -= 3 {
+			whole = whole[:i] + f.Group + whole[i:]
+		}
+	}
+	if hasFrac {
+		whole += f.Decimal + frac
+	}
+	if neg {
+		whole = "-" + whole
+	}
+	return whole
 }
 
 // joinAnswer is an answer as one line: a multi-select's labels comma-joined.
