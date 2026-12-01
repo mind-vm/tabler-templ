@@ -20,7 +20,7 @@ type ToggleProps struct {
 
 // Toggle switches the sounds on and off; it shows a speaker, crossed out while they are off.
 templ Toggle(p ToggleProps) {
-	{{ label := kit.Or(p.Label, "Sounds") }}
+	{{ label := kit.Or(p.Label, kit.T(ctx).Sounds) }}
 	@toggleStyles
 	<button type="button" class={ kit.Or(p.Class, "btn btn-icon") } data-sound-toggle aria-pressed="true" aria-label={ label } title={ label }>
 		@icon.Icon("ti-volume", icon.Props{Class: "sound-on"})

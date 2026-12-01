@@ -6,6 +6,7 @@
 package dropzone
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/versions"
 	"github.com/mind-vm/tabler-templ/internal/plugin"
@@ -41,8 +42,8 @@ type Props struct {
 	Options map[string]any
 }
 
-func options(p Props) string {
-	o := map[string]any{"ariaLabel": kit.Or(p.AriaLabel, "Click or drag files to upload")}
+func options(ctx context.Context, p Props) string {
+	o := map[string]any{"ariaLabel": kit.Or(p.AriaLabel, kit.T(ctx).DropzoneHint)}
 	if p.Options != nil {
 		o["options"] = p.Options
 	}
@@ -72,7 +73,7 @@ templ Dropzone(p Props) {
 		action={ templ.SafeURL(kit.Or(p.Action, "./")) }
 		autocomplete="off"
 		novalidate
-		data-tabler-dropzone={ options(p) }
+		data-tabler-dropzone={ options(ctx, p) }
 		{ p.Attributes... }
 	>
 		<div class="fallback">
@@ -81,7 +82,7 @@ templ Dropzone(p Props) {
 				if p.ID != "" {
 					for={ p.ID + "-file" }
 				}
-			>{ kit.Or(p.Label, "Upload file") }</label>
+			>{ kit.Or(p.Label, kit.T(ctx).UploadFile) }</label>
 			<input
 				if p.ID != "" {
 					id={ p.ID + "-file" }

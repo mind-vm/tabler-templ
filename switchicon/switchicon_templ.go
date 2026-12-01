@@ -14,6 +14,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 )
@@ -168,8 +169,8 @@ func inner(p Props) templ.Component {
 // fills tells whether the on state of an icon is its filled variant: Tabler fills hearts and stars.
 func fills(name string) bool { return name == "ti-heart" || name == "ti-star" }
 
-func attrs(p Props) templ.Attributes {
-	a := templ.Attributes{"data-bs-toggle": "switch-icon", "aria-pressed": "false", "aria-label": kit.Or(p.Label, "Toggle")}
+func attrs(ctx context.Context, p Props) templ.Attributes {
+	a := templ.Attributes{"data-bs-toggle": "switch-icon", "aria-pressed": "false", "aria-label": kit.Or(p.Label, kit.T(ctx).Toggle)}
 	if p.Active {
 		a["aria-pressed"] = "true"
 	}
@@ -227,7 +228,7 @@ func SwitchIcon(p Props) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", attrs(p))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", attrs(ctx, p))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -320,7 +321,7 @@ func SwitchIcon(p Props) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", attrs(p))
+				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "button", attrs(ctx, p))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

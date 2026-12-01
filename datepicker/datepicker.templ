@@ -109,7 +109,7 @@ templ input(p Props, class string) {
 		if p.Value != "" {
 			value={ p.Value }
 		}
-		placeholder={ kit.Or(p.Placeholder, "Select a date") }
+		placeholder={ kit.Or(p.Placeholder, kit.T(ctx).SelectDate) }
 		autocomplete="off"
 		disabled?={ p.Disabled }
 		required?={ p.Required }
