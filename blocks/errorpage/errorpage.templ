@@ -10,11 +10,12 @@ import (
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/progress"
 )
 
 type Props struct {
-	Lang    string // default "en"
+	Lang    string // <html lang>, default the locale's tag ("en" without one)
 	Title   string
 	Head    templ.Component // the app's stylesheets
 	Scripts templ.Component
@@ -22,7 +23,7 @@ type Props struct {
 
 templ document(p Props, bodyClass string) {
 	<!DOCTYPE html>
-	<html lang={ kit.Or(p.Lang, "en") }>
+	<html lang={ kit.Or(p.Lang, locale.From(ctx).Tag) }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -59,14 +60,14 @@ type Error struct {
 
 templ home(e Error) {
 	@button.Button(button.Props{Href: kit.Or(e.HomeHref, "."), Variant: button.VariantPrimary, Icon: "ti-arrow-left"}) {
-		{ kit.Or(e.HomeText, "Take me home") }
+		{ kit.Or(e.HomeText, kit.T(ctx).TakeMeHome) }
 	}
 }
 
 // Page is an error (or maintenance) page: a colored top border and the centered message.
 templ Page(p Props, e Error) {
 	{{
-		ep := empty.Props{Image: e.Illustration, Title: kit.Or(e.Title, "Oops… You just found an error page"), Subtitle: e.Text, TitleLevel: 1}
+		ep := empty.Props{Image: e.Illustration, Title: kit.Or(e.Title, kit.T(ctx).ErrorTitle), Subtitle: e.Text, TitleLevel: 1}
 		if e.Illustration == nil {
 			ep.Header = e.Code
 		}
@@ -95,7 +96,7 @@ templ LoaderPage(p Props, l LoaderProps) {
 	@document(p, "") {
 		<main class="page page-center" id="content">
 			<div class="container container-slim py-4">
-				<h1 class="visually-hidden">{ kit.Or(l.Heading, "Page loader") }</h1>
+				<h1 class="visually-hidden">{ kit.Or(l.Heading, kit.T(ctx).PageLoader) }</h1>
 				<div class="text-center">
 					if l.Logo != nil {
 						<div class="mb-3">

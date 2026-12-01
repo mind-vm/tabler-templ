@@ -18,6 +18,7 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Link is an entry of the top bar or the footer, e.g. an anchor "#features" or "/imprint".
@@ -27,7 +28,7 @@ type Link struct {
 }
 
 type Props struct {
-	Lang        string // <html lang>, default "en"
+	Lang        string // <html lang>, default the locale's tag ("en" without one)
 	Title       string // <title>, default AppName
 	Description string // <meta name="description">
 	AppName     string
@@ -42,7 +43,7 @@ type Props struct {
 
 templ Page(p Props) {
 	<!DOCTYPE html>
-	<html lang={ kit.Or(p.Lang, "en") }>
+	<html lang={ kit.Or(p.Lang, locale.From(ctx).Tag) }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>

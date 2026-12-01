@@ -63,27 +63,27 @@ templ SignInForm(p SignInFormProps) {
 	<form action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
 		@hiddenFields(p.Hidden)
 		@formError(p.Error)
-		@form.Field(form.FieldProps{Label: kit.Or(p.UserLabel, "Email address"), For: p.id("email")}) {
+		@form.Field(form.FieldProps{Label: kit.Or(p.UserLabel, kit.T(ctx).Auth.Email), For: p.id("email")}) {
 			@form.Input(form.InputProps{ID: p.id("email"), Name: kit.Or(p.UserName, "email"), Type: kit.Or(p.UserType, "email"), Value: p.UserValue,
-				Placeholder: kit.Or(p.UserPlaceholder, "your@email.com"), Autocomplete: kit.Or(p.UserAutofill, "email"), Required: true, Invalid: p.Error != ""})
+				Placeholder: kit.Or(p.UserPlaceholder, kit.T(ctx).Auth.EmailPlaceholder), Autocomplete: kit.Or(p.UserAutofill, "email"), Required: true, Invalid: p.Error != ""})
 		}
 		<div class="mb-2">
 			<div class="d-flex">
-				<label class="form-label" for={ p.id("password") }>{ kit.Or(p.PasswordLabel, "Password") }</label>
+				<label class="form-label" for={ p.id("password") }>{ kit.Or(p.PasswordLabel, kit.T(ctx).Password) }</label>
 				if p.ForgotHref != "" {
-					<a href={ templ.URL(p.ForgotHref) } class="form-label-description ms-auto">{ kit.Or(p.ForgotText, "I forgot password") }</a>
+					<a href={ templ.URL(p.ForgotHref) } class="form-label-description ms-auto">{ kit.Or(p.ForgotText, kit.T(ctx).Auth.Forgot) }</a>
 				}
 			</div>
-			@passwordInput(p.id("password"), kit.Or(p.PasswordName, "password"), kit.Or(p.PasswordPlaceholder, "Your password"), "current-password", p.Error != "", !p.NoPasswordToggle)
+			@passwordInput(p.id("password"), kit.Or(p.PasswordName, "password"), kit.Or(p.PasswordPlaceholder, kit.T(ctx).Auth.PasswordPlaceholder), "current-password", p.Error != "", !p.NoPasswordToggle)
 		</div>
 		if p.RememberName != "" {
 			<div class="mb-2">
-				@form.Check(form.CheckProps{Name: p.RememberName, Value: "1", Label: kit.Or(p.RememberLabel, "Remember me on this device")})
+				@form.Check(form.CheckProps{Name: p.RememberName, Value: "1", Label: kit.Or(p.RememberLabel, kit.T(ctx).Auth.RememberDevice)})
 			</div>
 		}
 		@form.Footer() {
 			@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true}) {
-				{ kit.Or(p.Submit, "Sign in") }
+				{ kit.Or(p.Submit, kit.T(ctx).SignIn) }
 			}
 		}
 		if !p.NoPasswordToggle {
@@ -125,12 +125,12 @@ type SignInCardProps struct {
 templ SignInCard(p SignInCardProps) {
 	<div class="card card-md">
 		<div class="card-body">
-			<h1 class="h2 text-center mb-4">{ kit.Or(p.Title, "Login to your account") }</h1>
+			<h1 class="h2 text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.LoginTitle) }</h1>
 			@SignInForm(p.Form)
 		</div>
 		if len(p.Providers) > 0 {
 			@divider.Text() {
-				{ kit.Or(p.Or, "or") }
+				{ kit.Or(p.Or, kit.T(ctx).Auth.Or) }
 			}
 			<div class="card-body">
 				<div class="row">
@@ -173,17 +173,17 @@ func (p SignUpCardProps) id(s string) string { return kit.Or(p.ID, "signup") + "
 templ SignUpCard(p SignUpCardProps) {
 	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
 		<div class="card-body">
-			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, "Create new account") }</h1>
+			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.CreateAccount) }</h1>
 			@hiddenFields(p.Hidden)
 			@formError(p.Error)
-			@form.Field(form.FieldProps{Label: kit.Or(p.NameLabel, "Name"), For: p.id("name")}) {
-				@form.Input(form.InputProps{ID: p.id("name"), Name: "name", Value: p.Name, Placeholder: kit.Or(p.NamePlaceholder, "Enter name"), Autocomplete: "name", Required: true})
+			@form.Field(form.FieldProps{Label: kit.Or(p.NameLabel, kit.T(ctx).Auth.Name), For: p.id("name")}) {
+				@form.Input(form.InputProps{ID: p.id("name"), Name: "name", Value: p.Name, Placeholder: kit.Or(p.NamePlaceholder, kit.T(ctx).Auth.NamePlaceholder), Autocomplete: "name", Required: true})
 			}
-			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, "Email address"), For: p.id("email")}) {
-				@form.Input(form.InputProps{ID: p.id("email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, "Enter email"), Autocomplete: "email", Required: true})
+			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: p.id("email")}) {
+				@form.Input(form.InputProps{ID: p.id("email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail), Autocomplete: "email", Required: true})
 			}
-			@form.Field(form.FieldProps{Label: kit.Or(p.PasswordLabel, "Password"), For: p.id("password")}) {
-				@passwordInput(p.id("password"), "password", kit.Or(p.PasswordPlaceholder, "Password"), "new-password", false, true)
+			@form.Field(form.FieldProps{Label: kit.Or(p.PasswordLabel, kit.T(ctx).Password), For: p.id("password")}) {
+				@passwordInput(p.id("password"), "password", kit.Or(p.PasswordPlaceholder, kit.T(ctx).Password), "new-password", false, true)
 				if !p.NoStrength {
 					@form.Strength(form.StrengthProps{Input: "#" + p.id("password")})
 				}
@@ -191,13 +191,13 @@ templ SignUpCard(p SignUpCardProps) {
 			if p.TermsHref != "" {
 				<div class="mb-3 form-check">
 					<input type="checkbox" class="form-check-input" id={ p.id("terms") } name="terms" value="1" required/>
-					<label class="form-check-label d-inline" for={ p.id("terms") }>{ kit.Or(p.TermsAgree, "Agree the") }</label>
-					<a href={ templ.URL(p.TermsHref) }>{ kit.Or(p.TermsLink, "terms and policy") }</a>.
+					<label class="form-check-label d-inline" for={ p.id("terms") }>{ kit.Or(p.TermsAgree, kit.T(ctx).Auth.TermsAgree) }</label>
+					<a href={ templ.URL(p.TermsHref) }>{ kit.Or(p.TermsLink, kit.T(ctx).Auth.TermsLink) }</a>.
 				</div>
 			}
 			@form.Footer() {
 				@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true}) {
-					{ kit.Or(p.Submit, "Create new account") }
+					{ kit.Or(p.Submit, kit.T(ctx).Auth.CreateAccount) }
 				}
 			}
 		</div>
@@ -223,17 +223,17 @@ type ForgotPasswordCardProps struct {
 templ ForgotPasswordCard(p ForgotPasswordCardProps) {
 	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
 		<div class="card-body">
-			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, "Forgot password") }</h1>
-			<p class="text-secondary mb-4">{ kit.Or(p.Intro, "Enter your email address and your password will be reset and emailed to you.") }</p>
+			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.ForgotTitle) }</h1>
+			<p class="text-secondary mb-4">{ kit.Or(p.Intro, kit.T(ctx).Auth.ForgotIntro) }</p>
 			@hiddenFields(p.Hidden)
 			@formError(p.Error)
-			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, "Email address"), For: kit.Or(p.ID, "forgot-email")}) {
-				@form.Input(form.InputProps{ID: kit.Or(p.ID, "forgot-email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, "Enter email"),
+			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: kit.Or(p.ID, "forgot-email")}) {
+				@form.Input(form.InputProps{ID: kit.Or(p.ID, "forgot-email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail),
 					Autocomplete: "email", Required: true, Invalid: p.Error != ""})
 			}
 			@form.Footer() {
 				@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true, Icon: "ti-mail"}) {
-					{ kit.Or(p.Submit, "Send me new password") }
+					{ kit.Or(p.Submit, kit.T(ctx).Auth.SendPassword) }
 				}
 			}
 		</div>
@@ -261,8 +261,8 @@ templ LockCard(p LockCardProps) {
 	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
 		<div class="card-body text-center">
 			<div class="mb-4">
-				<h1 class="card-title">{ kit.Or(p.Title, "Account Locked") }</h1>
-				<p class="text-secondary">{ kit.Or(p.Intro, "Please enter your password to unlock your account") }</p>
+				<h1 class="card-title">{ kit.Or(p.Title, kit.T(ctx).Auth.LockTitle) }</h1>
+				<p class="text-secondary">{ kit.Or(p.Intro, kit.T(ctx).Auth.LockIntro) }</p>
 			</div>
 			<div class="mb-4">
 				@avatar.Avatar(a)
@@ -271,13 +271,13 @@ templ LockCard(p LockCardProps) {
 			@hiddenFields(p.Hidden)
 			@formError(p.Error)
 			<div class="mb-4">
-				<label class="visually-hidden" for="lock-password">{ kit.Or(p.PasswordLabel, "Password") }</label>
-				@form.Input(form.InputProps{ID: "lock-password", Name: "password", Type: "password", Placeholder: kit.Or(p.PasswordPlaceholder, "Password…"),
+				<label class="visually-hidden" for="lock-password">{ kit.Or(p.PasswordLabel, kit.T(ctx).Password) }</label>
+				@form.Input(form.InputProps{ID: "lock-password", Name: "password", Type: "password", Placeholder: kit.Or(p.PasswordPlaceholder, kit.T(ctx).Auth.LockPlaceholder),
 					Autocomplete: "current-password", Required: true, Invalid: p.Error != ""})
 			</div>
 			<div>
 				@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true, Icon: "ti-lock-open"}) {
-					{ kit.Or(p.Submit, "Unlock") }
+					{ kit.Or(p.Submit, kit.T(ctx).Auth.Unlock) }
 				}
 			</div>
 		</div>
@@ -311,12 +311,12 @@ templ VerifyCard(p VerifyCardProps) {
 		if c.Size == "" {
 			c.Size = form.SizeLarge
 		}
-		c.AriaLabel = kit.Or(c.AriaLabel, "Verification code")
+		c.AriaLabel = kit.Or(c.AriaLabel, kit.T(ctx).Auth.CodeLabel)
 		c.Invalid = c.Invalid || p.Error != ""
 	}}
 	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } autocomplete="off" novalidate>
 		<div class="card-body">
-			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, "Authenticate Your Account") }</h1>
+			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.CodeTitle) }</h1>
 			if p.Text != nil {
 				<p class="my-4 text-center">
 					@p.Text
@@ -334,17 +334,17 @@ templ VerifyCard(p VerifyCardProps) {
 				<div class="my-4">
 					<label class="form-check">
 						<input type="checkbox" class="form-check-input" name={ p.RememberName } value="1"/>
-						{ kit.Or(p.RememberLabel, "Don't ask for codes again on this device") }
+						{ kit.Or(p.RememberLabel, kit.T(ctx).Auth.RememberCodes) }
 					</label>
 				</div>
 			}
 			@form.Footer() {
 				@button.List(button.ListProps{Class: "flex-nowrap"}) {
 					@button.Button(button.Props{Href: kit.Or(p.CancelHref, "#"), Block: true}) {
-						{ kit.Or(p.Cancel, "Cancel") }
+						{ kit.Or(p.Cancel, kit.T(ctx).Cancel) }
 					}
 					@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true}) {
-						{ kit.Or(p.Submit, "Verify") }
+						{ kit.Or(p.Submit, kit.T(ctx).Auth.Verify) }
 					}
 				}
 			}
