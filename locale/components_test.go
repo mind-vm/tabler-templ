@@ -19,9 +19,9 @@ import (
 func TestTrending(t *testing.T) {
 	de := locale.With(t.Context(), locale.German)
 	out := renderIn(t, de, trending.Trending(trending.Props{Value: 9.5}))
-	assert.Contains(t, out, `<span class="visually-hidden">Gestiegen um </span>9,5 %`)
-	assert.Contains(t, renderIn(t, de, trending.Trending(trending.Props{Value: -4})), `Gesunken um </span>-4 %`)
-	assert.Contains(t, renderIn(t, de, trending.Trending(trending.Props{})), `Unverändert, </span>0 %`)
+	assert.Contains(t, out, `<span class="visually-hidden">Gestiegen um </span>9,5 %`)
+	assert.Contains(t, renderIn(t, de, trending.Trending(trending.Props{Value: -4})), `Gesunken um </span>-4 %`)
+	assert.Contains(t, renderIn(t, de, trending.Trending(trending.Props{})), `Unverändert, </span>0 %`)
 
 	out = renderIn(t, t.Context(), trending.Trending(trending.Props{Value: 9.5}))
 	assert.Contains(t, out, `<span class="visually-hidden">Increased by </span>9.5%`)
@@ -39,12 +39,12 @@ func TestSVGChartFollowsLocale(t *testing.T) {
 	en := renderIn(t, t.Context(), svg.Chart(p))
 	de := renderIn(t, locale.With(t.Context(), locale.German), svg.Chart(p))
 	assert.Contains(t, en, "A: 12.5 (25%)")
-	assert.Contains(t, de, "A: 12,5 (25 %)")
+	assert.Contains(t, de, "A: 12,5 (25 %)")
 	assert.NotContains(t, de, "12.5")
 
 	rad := svg.Props{Type: chart.RadialBar, Series: []chart.Serie{{Name: "A", Data: []float64{72.5}}}}
 	assert.Contains(t, renderIn(t, t.Context(), svg.Chart(rad)), "72.5%")
-	assert.Contains(t, renderIn(t, locale.With(t.Context(), locale.German), svg.Chart(rad)), "72,5 %")
+	assert.Contains(t, renderIn(t, locale.With(t.Context(), locale.German), svg.Chart(rad)), "72,5 %")
 
 	bar := svg.Props{Type: chart.Bar, Table: true, Categories: []string{"x"}, Series: []chart.Serie{{Name: "A", Data: []float64{1234.5}}}}
 	assert.Contains(t, renderIn(t, t.Context(), svg.Chart(bar)), "1,234.5")

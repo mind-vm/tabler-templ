@@ -90,8 +90,8 @@ var (
 	// "Sept."); its texts say "Sie".
 	German = Locale{
 		Tag: "de-DE", Messages: kit.German,
-		Number: NumberOf(2, ",", "."), Percent: "%s %%",
-		Currency: CurrencyFormat{After: true, Space: " "},
+		Number: NumberOf(2, ",", "."), Percent: "%s\u00a0%%",
+		Currency: CurrencyFormat{After: true, Space: "\u00a0"},
 		Dates:    DateFormats{Date: "02.01.2006", DateTime: "02.01.2006, 15:04 Uhr", Time: "15:04", MonthYear: "Jan 2006"},
 		Months: [12]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
 			"Oktober", "November", "Dezember"},
