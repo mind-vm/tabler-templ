@@ -598,6 +598,8 @@ const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap
 @media (max-width:767.98px){td.kit-num-md{text-align:start!important}}
 @media (max-width:991.98px){td.kit-num-lg{text-align:start!important}}
 @media (max-width:1199.98px){td.kit-num-xl{text-align:start!important}}
+.kit-list-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem 1rem;border-bottom:var(--tblr-border-width) solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary)}
+.kit-list-select{width:1%;white-space:nowrap}
 .kit-list-sizes{display:flex;gap:.5rem;align-items:center}
 .kit-list-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}`
 
