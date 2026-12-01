@@ -16,10 +16,25 @@ import (
 
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/carousel"
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/chart/svg"
+	"github.com/mind-vm/tabler-templ/clipboard"
+	"github.com/mind-vm/tabler-templ/colorpicker"
+	"github.com/mind-vm/tabler-templ/datepicker"
+	"github.com/mind-vm/tabler-templ/dropzone"
+	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/mapview"
+	"github.com/mind-vm/tabler-templ/progress"
+	"github.com/mind-vm/tabler-templ/rating"
+	"github.com/mind-vm/tabler-templ/signature"
+	"github.com/mind-vm/tabler-templ/sound"
+	"github.com/mind-vm/tabler-templ/steps"
+	"github.com/mind-vm/tabler-templ/switchicon"
+	"github.com/mind-vm/tabler-templ/tag"
 	"github.com/mind-vm/tabler-templ/trending"
 )
 
@@ -113,6 +128,22 @@ var sweepCases = map[string]templ.Component{
 	"listpage table":        listpageTable("/x?sort=-amount&q=zzz", nil),
 	"listpage table sorted": listpageTable("/x?sort=name", []listpage.Row{{Cells: []templ.Component{templ.Raw("Ada"), templ.Raw("1")}}}),
 	"listpage card":         listpageCard(),
+	"card dropdown":         card.Dropdown(card.DropdownProps{}),
+	"carousel":              carousel.Carousel(carousel.Props{ID: "c", Indicators: carousel.Lines}, []carousel.Slide{{Src: "a.jpg"}, {Src: "b.jpg"}}),
+	"clipboard":             clipboard.Button(clipboard.Props{Target: "x"}),
+	"colorpicker":           colorpicker.Input(colorpicker.Props{ID: "c"}),
+	"datepicker":            datepicker.Input(datepicker.Props{ID: "d"}),
+	"dropzone":              dropzone.Dropzone(dropzone.Props{ID: "d"}),
+	"form help":             form.Help(form.HelpProps{Content: "x"}),
+	"mapview":               mapview.Map(mapview.Props{ID: "m"}),
+	"progress steps":        progress.Steps(progress.StepsProps{Count: 3, Active: 2}),
+	"rating":                rating.Rating(rating.Props{ID: "r", Name: "r"}),
+	"signature":             signature.Pad(signature.Props{ID: "s", Clear: true}),
+	"sound":                 sound.Toggle(sound.ToggleProps{}),
+	"steps dots":            steps.Steps(steps.Props{Active: 2}, []steps.Step{{}, {}, {}}),
+	"steps titles":          steps.Steps(steps.Props{Active: 2}, []steps.Step{{Title: "A"}, {Title: "B"}}),
+	"switchicon":            switchicon.SwitchIcon(switchicon.Props{}),
+	"tag removable":         tag.Tag(tag.Props{Text: "Alpha", Removable: true}),
 	"shell":                 children(shell.Page(shell.Props{Title: "T"}), "<p>content</p>"),
 }
 
@@ -135,4 +166,19 @@ func TestSweepFindsEnglish(t *testing.T) {
 	assert.Equal(t, []string{"Increased by"}, leaks(out, english))
 	assert.Contains(t, leaks(`<button aria-label="Close" title="Search">Next</button>`, english), "Close")
 	assert.Contains(t, leaks(`<button aria-label="Close" title="Search">Next</button>`, english), "Next")
+}
+
+// Texts with a number or a name are built with fmt, so the sweep (whole texts only) cannot see an
+// English one: check the German ones directly.
+func TestGermanComponentTexts(t *testing.T) {
+	de := locale.With(t.Context(), locale.German)
+	out := renderIn(t, de, steps.Steps(steps.Props{Active: 2}, []steps.Step{{}, {}, {}}))
+	for _, want := range []string{"Schritt 1 (abgeschlossen)", "Schritt 2 (aktuell)", "Schritt 3"} {
+		assert.Contains(t, out, want)
+	}
+	assert.Contains(t, renderIn(t, de, progress.Steps(progress.StepsProps{Count: 2})), "Schritt 2")
+	assert.Contains(t, renderIn(t, de, tag.Tag(tag.Props{Text: "Alpha", Removable: true})), `aria-label="Alpha entfernen"`)
+	assert.Contains(t, renderIn(t, de, carousel.Carousel(carousel.Props{ID: "c", Indicators: carousel.Lines}, []carousel.Slide{{Src: "a.jpg"}})), `aria-label="Folie 1"`)
+	assert.Contains(t, renderIn(t, de, dropzone.Dropzone(dropzone.Props{ID: "d"})), "Klicken Sie oder ziehen Sie")
+	assert.Contains(t, renderIn(t, de, clipboard.Button(clipboard.Props{Target: "x"})), "Kopiert")
 }

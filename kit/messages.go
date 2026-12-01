@@ -93,6 +93,27 @@ type Messages struct {
 	SortedAsc   string
 	SortedDesc  string
 	RowsPerPage string
+	// Components: the labels they fall back to when the prop is empty.
+	MoreActions    string // card.Dropdown's button
+	Slide          string // carousel indicator, followed by the number: "Slide 2"
+	ColorValue     string // colorpicker's input
+	Map            string // mapview's region
+	DropzoneHint   string // dropzone's drop target, for keyboard users
+	UploadFile     string // dropzone's fallback file input
+	Progress       string // steps' list
+	Sounds         string // sound.Toggle
+	Copied         string // clipboard's feedback
+	SelectDate     string // datepicker's placeholder
+	Chart          string // chart/svg's label
+	Help           string // form.Help's button
+	ClearSignature string // signature's clear button
+	Toggle         string // switchicon's button
+	Rating         string // rating's select
+	SelectRating   string // rating's empty option
+	Step           string // steps/progress read-out of a step: "Step %d"
+	StepCurrent    string // appended to it: " (current)"
+	StepDone       string // " (completed)"
+	RemoveItem     string // tag's remove button, fmt with the tag's text: "Remove %s"
 	// Package blocks/assistant: the assistant's own texts, a group of their own for their number.
 	Assistant AssistantTexts
 }
@@ -157,6 +178,11 @@ var (
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
 		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
+		MoreActions: "More actions", Slide: "Slide", ColorValue: "Color value", Map: "Map",
+		DropzoneHint: "Click or drag files to upload", UploadFile: "Upload file", Progress: "Progress", Sounds: "Sounds",
+		Copied: "Copied", SelectDate: "Select a date", Chart: "Chart", Help: "Help", ClearSignature: "Clear signature",
+		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s",
+		Step: "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
 		Assistant: assistantEnglish}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
@@ -176,6 +202,11 @@ var (
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
 		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
+		MoreActions: "Weitere Aktionen", Slide: "Folie", ColorValue: "Farbwert", Map: "Karte",
+		DropzoneHint: "Klicken Sie oder ziehen Sie Dateien zum Hochladen hierher", UploadFile: "Datei hochladen", Progress: "Fortschritt", Sounds: "Töne",
+		Copied: "Kopiert", SelectDate: "Datum wählen", Chart: "Diagramm", Help: "Hilfe", ClearSignature: "Unterschrift löschen",
+		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen",
+		Step: "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
 		Assistant: assistantGerman}
 )
 

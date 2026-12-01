@@ -107,7 +107,7 @@ func Button(p Props) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		feedback := kit.Or(p.Feedback, "Copied")
+		feedback := kit.Or(p.Feedback, kit.T(ctx).Copied)
 		color := kit.If(p.FeedbackColor != "", "text-"+p.FeedbackColor)
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer

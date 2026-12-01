@@ -4,6 +4,8 @@
 package progress
 
 import (
+	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/mind-vm/tabler-templ/kit"
@@ -180,13 +182,13 @@ type StepsProps struct {
 	Label  string   // aria-label of the list
 }
 
-func stepLabels(p StepsProps) []string {
+func stepLabels(ctx context.Context, p StepsProps) []string {
 	if len(p.Labels) > 0 {
 		return p.Labels
 	}
 	ls := make([]string, p.Count)
 	for i := range ls {
-		ls[i] = "Step " + strconv.Itoa(i+1)
+		ls[i] = fmt.Sprintf(kit.T(ctx).Step, i+1)
 	}
 	return ls
 }
@@ -202,7 +204,7 @@ templ Steps(p StepsProps) {
 			aria-label={ p.Label }
 		}
 	>
-		for i, l := range stepLabels(p) {
+		for i, l := range stepLabels(ctx, p) {
 			<li
 				class={ kit.Classes("progress-steps-item", kit.If(i+1 <= p.Active, "bg-"+kit.Or(p.Color, "primary"))) }
 				if i+1 == p.Active {

@@ -73,11 +73,11 @@ templ Rating(p Props) {
 		if p.Class != "" {
 			class={ p.Class }
 		}
-		aria-label={ kit.Or(p.Label, "Rating") }
+		aria-label={ kit.Or(p.Label, kit.T(ctx).Rating) }
 		data-tabler-rating={ settings(ctx, p) }
 		{ p.Attributes... }
 	>
-		<option value="">{ kit.Or(p.Placeholder, "Select a rating") }</option>
+		<option value="">{ kit.Or(p.Placeholder, kit.T(ctx).SelectRating) }</option>
 		for i, l := range ls {
 			<option value={ strconv.Itoa(len(ls) - i) } selected?={ p.Value == len(ls)-i }>{ l }</option>
 		}
