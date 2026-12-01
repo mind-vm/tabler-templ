@@ -3,6 +3,8 @@
 package tag
 
 import (
+	"fmt"
+
 	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/flag"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -47,7 +49,7 @@ templ Tag(p Props) {
 			<span class="badge tag-badge">{ p.Badge }</span>
 		}
 		if p.Removable {
-			<button type="button" class="btn-close" aria-label={ kit.Or(p.RemoveLabel, "Remove "+p.Text) }></button>
+			<button type="button" class="btn-close" aria-label={ kit.Or(p.RemoveLabel, fmt.Sprintf(kit.T(ctx).RemoveItem, p.Text)) }></button>
 		}
 	</span>
 }

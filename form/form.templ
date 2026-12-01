@@ -490,5 +490,5 @@ type HelpProps struct {
 
 // Help is a "?" button that opens a popover, e.g. next to a control (form-help).
 templ Help(p HelpProps) {
-	<button type="button" class="form-help" { popover.Attrs(popover.Props{Content: p.Content, Placement: popover.Top, HTML: p.HTML})... } aria-label={ kit.Or(p.Label, "Help") }>?</button>
+	<button type="button" class="form-help" { popover.Attrs(popover.Props{Content: p.Content, Placement: popover.Top, HTML: p.HTML})... } aria-label={ kit.Or(p.Label, kit.T(ctx).Help) }>?</button>
 }

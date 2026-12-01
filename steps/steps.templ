@@ -3,7 +3,8 @@
 package steps
 
 import (
-	"strconv"
+	"context"
+	"fmt"
 
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/tooltip"
@@ -47,13 +48,14 @@ func item(p Props, i int, s Step) templ.Attributes {
 	return a
 }
 
-func hidden(p Props, i int) string {
-	l := "Step " + strconv.Itoa(i+1)
+func hidden(ctx context.Context, p Props, i int) string {
+	m := kit.T(ctx)
+	l := fmt.Sprintf(m.Step, i+1)
 	switch {
 	case i+1 == p.Active:
-		l += " (current)"
+		l += m.StepCurrent
 	case i+1 < p.Active:
-		l += " (completed)"
+		l += m.StepDone
 	}
 	return l
 }
@@ -75,12 +77,12 @@ templ Steps(p Props, steps []Step) {
 			}
 		</ul>
 	} else {
-		<ol class={ classes(p) } aria-label={ kit.Or(p.Label, "Progress") } { p.Attributes... }>
+		<ol class={ classes(p) } aria-label={ kit.Or(p.Label, kit.T(ctx).Progress) } { p.Attributes... }>
 			for i, s := range steps {
 				<li { item(p, i, s)... }>
 					if i+1 > p.Active {
 						<span>
-							<span class="visually-hidden">{ hidden(p, i) }</span>
+							<span class="visually-hidden">{ hidden(ctx, p, i) }</span>
 						</span>
 					} else {
 						<a
@@ -89,7 +91,7 @@ templ Steps(p Props, steps []Step) {
 								aria-current="step"
 							}
 						>
-							<span class="visually-hidden">{ hidden(p, i) }</span>
+							<span class="visually-hidden">{ hidden(ctx, p, i) }</span>
 						</a>
 					}
 				</li>

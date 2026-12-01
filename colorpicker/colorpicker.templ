@@ -62,7 +62,7 @@ templ Input(p Props) {
 		if p.Value != "" {
 			value={ p.Value }
 		}
-		aria-label={ kit.Or(p.Label, "Color value") }
+		aria-label={ kit.Or(p.Label, kit.T(ctx).ColorValue) }
 		data-tabler-colorpicker={ settings(p) }
 		{ p.Attributes... }
 	/>

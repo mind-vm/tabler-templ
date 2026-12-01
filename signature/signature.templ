@@ -47,7 +47,7 @@ templ Pad(p Props) {
 	<div class={ kit.Classes("signature position-relative", p.Class) } { p.Attributes... }>
 		if p.Clear {
 			<div class="position-absolute top-0 end-0 p-2">
-				<button type="button" class="btn btn-icon" title={ kit.Or(p.ClearLabel, "Clear signature") } aria-label={ kit.Or(p.ClearLabel, "Clear signature") } data-bs-toggle="tooltip" data-signature-clear>
+				<button type="button" class="btn btn-icon" title={ kit.Or(p.ClearLabel, kit.T(ctx).ClearSignature) } aria-label={ kit.Or(p.ClearLabel, kit.T(ctx).ClearSignature) } data-bs-toggle="tooltip" data-signature-clear>
 					@icon.Icon("ti-trash")
 					{ " " }
 				</button>
