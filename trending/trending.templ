@@ -1,12 +1,14 @@
 // Package trending renders a change as a colored value with an arrow: green and up, red and down, muted
-// for no change.
+// for no change. The read-out and the number follow the page's locale (package locale).
 package trending
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 type Props struct {
@@ -14,39 +16,47 @@ type Props struct {
 	Value float64
 	// Text is the value as shown, e.g. "+9.5"; default the formatted Value.
 	Text string
-	Unit string // default "%"; "-" for none
-	// Read-out texts, default "Increased by", "Decreased by", "No change,".
+	Unit string // default "%", written the locale's way ("9,5 %" in German); "-" for none
+	// Read-out texts, default the locale's (kit.Messages TrendUp, TrendDown, TrendSame): "Increased by",
+	// "Decreased by", "No change,".
 	Up, Down, Same string
 }
 
-func parts(p Props) (color, ic, said string) {
+func parts(m kit.Messages, p Props) (color, ic, said string) {
 	switch {
 	case p.Value > 0:
-		return "green", "ti-arrow-up", kit.Or(p.Up, "Increased by")
+		return "green", "ti-arrow-up", kit.Or(p.Up, m.TrendUp)
 	case p.Value < 0:
-		return "red", "ti-arrow-down", kit.Or(p.Down, "Decreased by")
+		return "red", "ti-arrow-down", kit.Or(p.Down, m.TrendDown)
 	}
-	return "muted", "ti-minus", kit.Or(p.Same, "No change,")
+	return "muted", "ti-minus", kit.Or(p.Same, m.TrendSame)
 }
 
-func text(p Props) string {
+// text writes the value with the locale's decimal separator, without grouping and with as many
+// decimals as the value has, as it always did.
+func text(l locale.Locale, p Props) string {
 	if p.Text != "" {
 		return p.Text
 	}
-	return strconv.FormatFloat(p.Value, 'f', -1, 64)
+	s := strconv.FormatFloat(p.Value, 'f', -1, 64)
+	if d := l.Number.Decimal; d != "" && d != "." {
+		s = strings.Replace(s, ".", d, 1)
+	}
+	return s
 }
 
-func unit(p Props) string {
+func unit(l locale.Locale, p Props) string {
 	if p.Unit == "-" {
 		return ""
 	}
-	return kit.Or(p.Unit, "%")
+	return kit.Or(p.Unit, l.PercentSuffix())
 }
 
 templ Trending(p Props) {
-	{{ color, ic, said := parts(p) }}
+	{{ l := locale.From(ctx) }}
+	{{ color, ic, said := parts(l.Messages, p) }}
 	<span class={ kit.Classes("text-"+color+" d-inline-flex align-items-center lh-1", p.Class) }>
-		<span class="visually-hidden">{ said + " " }</span>{ text(p) }{ unit(p) }
+		<span class="visually-hidden">{ said + " " }</span>{ text(l, p) }{ unit(l, p) }
 		@icon.Icon(ic, icon.Props{Class: "ms-0", Size: icon.SizeSmall})
 	</span>
 }

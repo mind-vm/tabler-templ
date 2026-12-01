@@ -59,6 +59,7 @@ func xpos(t tick) string {
 
 // Chart is a chart drawn as SVG on the server.
 templ Chart(p Props) {
+	{{ p = p.localized(ctx) }}
 	{{ v := p.view() }}
 	@styles
 	<div
