@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/cdn"
 	"strings"
 
@@ -143,11 +146,12 @@ templ navbarActions() {
 		@layout.NavDropdown(layout.NavDropdownProps{Class: "d-none d-md-flex", Icon: "ti-apps", Label: "Show app menu", Card: true}) {
 			@layout.Apps(layout.AppsProps{SettingsHref: "#"}, apps())
 		}
-		@layout.NavDropdown(layout.NavDropdownProps{Class: "d-none d-md-flex", Text: "EN", Label: "Select language"}) {
-			for _, l := range previewLanguages {
-				@dropdown.Item(dropdown.ItemProps{Href: "#", Attributes: templ.Attributes{"data-lang": l.Code}}) {
-					{ l.Name }
-				}
+		@layout.NavDropdown(layout.NavDropdownProps{Class: "d-none d-md-flex", Text: langText(ctx), Label: langLabel(ctx)}) {
+			@dropdown.Item(dropdown.ItemProps{Href: "?lang=en", Attributes: templ.Attributes{"data-lang": "en"}}) {
+				English
+			}
+			@dropdown.Item(dropdown.ItemProps{Href: "?lang=de", Attributes: templ.Attributes{"data-lang": "de"}}) {
+				Deutsch
 			}
 		}
 	</div>
@@ -249,4 +253,16 @@ templ withCode(text string) {
 			{ part }
 		}
 	}
+}
+
+// langText is the language switch's button: "EN" or "DE" from the request's locale.
+func langText(ctx context.Context) string {
+	return strings.ToUpper(strings.SplitN(locale.From(ctx).Tag, "-", 2)[0])
+}
+
+func langLabel(ctx context.Context) string {
+	if strings.HasPrefix(locale.From(ctx).Tag, "de") {
+		return "Sprache wählen"
+	}
+	return "Select language"
 }
