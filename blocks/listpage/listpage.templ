@@ -35,12 +35,23 @@ templ Search(l *List) {
 			@form.Input(form.InputProps{Type: "search", Name: l.QueryParam, Value: l.Query, Placeholder: l.Placeholder,
 				Attributes: templ.Attributes{"aria-label": m.SearchLabel}})
 		</div>
+		{{ sorts := l.sortOptions(m) }}
 		for _, h := range l.hidden() {
-			<input type="hidden" name={ h[0] } value={ h[1] }/>
+			if len(sorts) == 0 || h[0] != l.SortParam {
+				<input type="hidden" name={ h[0] } value={ h[1] }/>
+			}
 		}
 		for _, f := range l.Filters {
 			@form.Select(form.SelectProps{Name: f.Name, Empty: f.Label, Options: options(f.Options), Selected: f.Value,
 				Attributes: templ.Attributes{"aria-label": f.Label, "data-kit-list-submit": true}})
+		}
+		if len(sorts) > 0 {
+			// Below md the table's header is hidden (Mobile cards), so the order is picked here.
+			<select name={ l.SortParam } class="form-select d-md-none" aria-label={ m.SortBy } data-kit-list-submit>
+				for _, o := range sorts {
+					<option value={ o.Value } selected?={ o.Value == formatSort(l.Sort, l.Desc) }>{ o.Label }</option>
+				}
+			</select>
 		}
 		@button.Button() {
 			{ m.Search }
@@ -51,7 +62,7 @@ templ Search(l *List) {
 			}
 		}
 	</form>
-	if len(l.Filters) > 0 {
+	if len(l.Filters) > 0 || len(sorts) > 0 {
 		@submitOnce.Once() {
 			<script { csp.Nonce(ctx)... }>
 				document.addEventListener('change', function (e) {
@@ -78,7 +89,19 @@ templ Footer(l *List) {
 	@Styles()
 	if l.Total > 0 {
 		<div class="kit-list-footer">
-			<span class="text-secondary">{ strconv.Itoa(l.From) }–{ strconv.Itoa(l.To) } { kit.T(ctx).Of } { strconv.Itoa(l.Total) }</span>
+			<span class="text-secondary" aria-live="polite">{ strconv.Itoa(l.From) }–{ strconv.Itoa(l.To) } { kit.T(ctx).Of } { strconv.Itoa(l.Total) }</span>
+			if len(l.PageSizes) > 1 {
+				<nav class="kit-list-sizes text-secondary" aria-label={ kit.T(ctx).RowsPerPage }>
+					<span>{ kit.T(ctx).RowsPerPage }</span>
+					for _, n := range l.sizes() {
+						if n == l.Size {
+							<strong aria-current="true">{ strconv.Itoa(n) }</strong>
+						} else {
+							<a href={ templ.SafeURL(l.SizeLink(n)) }>{ strconv.Itoa(n) }</a>
+						}
+					}
+				</nav>
+			}
 			@pagination.Pagination(pagination.Props{Page: l.Page, Pages: l.Pages, Href: l.Link, Class: "m-0"})
 		</div>
 	}
@@ -95,4 +118,10 @@ templ Styles() {
 const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;border-bottom:var(--tblr-border-width) solid var(--tblr-border-color)}
 .kit-list-search .kit-list-query{flex:1 1 16rem;min-width:12rem}
 .kit-list-search .form-select{width:auto;max-width:100%}
+.kit-num{font-variant-numeric:tabular-nums}
+@media (max-width:575.98px){td.kit-num-sm{text-align:start!important}}
+@media (max-width:767.98px){td.kit-num-md{text-align:start!important}}
+@media (max-width:991.98px){td.kit-num-lg{text-align:start!important}}
+@media (max-width:1199.98px){td.kit-num-xl{text-align:start!important}}
+.kit-list-sizes{display:flex;gap:.5rem;align-items:center}
 .kit-list-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}`

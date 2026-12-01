@@ -3,6 +3,7 @@ package tablertempl_test
 import (
 	"context"
 	"io/fs"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/invoice"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/blocks/maps"
 	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
@@ -56,19 +58,21 @@ func TestNonceRendered(t *testing.T) {
 		"invoice":    invoice.PrintButton(),
 		"layout":     templ.Join(layout.ThemeSettings(layout.ThemeSettingsProps{}), layout.ThemeToggle(layout.ThemeToggleProps{})),
 		"lightbox":   lightbox.Library(),
-		"maps":       maps.Script(),
-		"mapview":    templ.Join(mapview.Library(), mapview.Script()),
-		"modal":      modal.DialogScript(),
-		"motion":     motion.Library(),
-		"sound":      templ.Join(sound.Script(sound.Config{}), sound.Styles()),
-		"player":     templ.Join(player.Library(), player.Script()),
-		"rowedit":    templ.Join(rowedit.Styles(), rowedit.Script()),
-		"shell":      shell.Styles(),
-		"sidepanel":  templ.Join(sidepanel.Styles(), sidepanel.Script()),
-		"sidebar":    templ.Join(sidebar.Styles(), sidebar.Script()),
-		"themes":     themes.Head(themes.All...),
-		"upload":     templ.Join(upload.Styles(), upload.Script()),
-		"vectormap":  vectormap.Library("world"),
+		"listpage": templ.Join(listpage.Card(listpage.New(httptest.NewRequest("GET", "/", nil), listpage.Config{Columns: []listpage.Column{{Key: "a", Label: "A", Sort: true}}})),
+			listpage.Table(listpage.New(httptest.NewRequest("GET", "/", nil), listpage.Config{}), listpage.TableProps{})),
+		"maps":      maps.Script(),
+		"mapview":   templ.Join(mapview.Library(), mapview.Script()),
+		"modal":     modal.DialogScript(),
+		"motion":    motion.Library(),
+		"sound":     templ.Join(sound.Script(sound.Config{}), sound.Styles()),
+		"player":    templ.Join(player.Library(), player.Script()),
+		"rowedit":   templ.Join(rowedit.Styles(), rowedit.Script()),
+		"shell":     shell.Styles(),
+		"sidepanel": templ.Join(sidepanel.Styles(), sidepanel.Script()),
+		"sidebar":   templ.Join(sidebar.Styles(), sidebar.Script()),
+		"themes":    themes.Head(themes.All...),
+		"upload":    templ.Join(upload.Styles(), upload.Script()),
+		"vectormap": vectormap.Library("world"),
 	} {
 		// A fresh context each: the once-per-page CSS (icon inside shell …) must not count as rendered.
 		html := render(t, templ.WithNonce(context.Background(), "n0nce"), c)

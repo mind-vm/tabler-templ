@@ -247,7 +247,8 @@ func TestSearchFormKeepsTheState(t *testing.T) {
 	var sb strings.Builder
 	require.NoError(t, listpage.Search(l).Render(context.Background(), &sb))
 	h := sb.String()
-	assert.Contains(t, h, `<input type="hidden" name="sort" value="-due">`)
+	assert.NotContains(t, h, `<input type="hidden" name="sort"`, "the phones' sort select carries the sort")
+	assert.Contains(t, h, `<option value="-due" selected>`)
 	assert.Contains(t, h, `<input type="hidden" name="size" value="10">`)
 	assert.Contains(t, h, `<input type="hidden" name="theme" value="dark">`)
 	assert.NotContains(t, h, `name="page"`, "a new search starts on page 1")
@@ -258,6 +259,12 @@ func TestSearchFormKeepsTheState(t *testing.T) {
 	sb.Reset()
 	require.NoError(t, listpage.Search(l).Render(context.Background(), &sb))
 	assert.NotContains(t, sb.String(), `type="hidden"`)
+
+	// Without sortable columns there is no select, and the sort stays a hidden field.
+	l = newList("/x?q=a", listpage.Config{Columns: []listpage.Column{{Key: "name", Label: "Name"}}})
+	sb.Reset()
+	require.NoError(t, listpage.Search(l).Render(context.Background(), &sb))
+	assert.NotContains(t, sb.String(), "<select name=\"sort\"")
 
 	var _ templ.Component = listpage.Search(l)
 }
