@@ -93,6 +93,8 @@ type Messages struct {
 	SortedAsc   string
 	SortedDesc  string
 	RowsPerPage string
+	// Package blocks/assistant: the assistant's own texts, a group of their own for their number.
+	Assistant AssistantTexts
 }
 
 // PluralForm is the grammatical number a count takes, after the CLDR plural categories.
@@ -154,7 +156,8 @@ var (
 		Back:     "Back", ToggleDetails: "Show or hide details", UnsavedChanges: "Unsaved changes",
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
-		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page"}
+		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
+		Assistant: assistantEnglish}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -172,7 +175,8 @@ var (
 		Back:     "Zurück", ToggleDetails: "Details ein- oder ausblenden", UnsavedChanges: "Ungespeicherte Änderungen",
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
-		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite"}
+		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
+		Assistant: assistantGerman}
 )
 
 type messagesKey struct{}

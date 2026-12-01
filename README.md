@@ -509,11 +509,13 @@ ctx = locale.With(r.Context(), locale.German) // or locale.Middleware(pick) arou
 
 English is the default and renders exactly as before. German writes `1.234,5`, `12,5 %`, `1.234,56 €`,
 `02.01.2026` and addresses the reader with "Sie". `locale.Match(r.Header.Get("Accept-Language"), locale.English,
-locale.German)` picks one from the request. `trending`, the SVG and ECharts charts (`chart`, `chart/svg`) and
-the shell's `<html lang>` follow it so far; more components move over in later releases, and until then
+locale.German)` picks one from the request. `trending`, the SVG and ECharts charts (`chart`, `chart/svg`), the shell's `<html lang>` and the assistant
+(`blocks/assistant`: its texts, `kit.Messages.Assistant`, and the numbers in its tables, stats and charts) follow it so far; more components move over in later releases, and until then
 `kit.WithMessages(ctx, kit.German)` (texts only) and `Format: chart.German` keep working. Another language is a copy of
 `locale.German` with its own `Tag` and texts: a field left empty shows English, so new kit texts never break it.
-Texts with a count use `kit.Plural` and `locale.Locale.N(p, n)`.
+`assistant.WithTexts` still works but is deprecated: `assistant.Texts` is now `kit.AssistantTexts`, `assistant.German`
+is `kit.German.Assistant`, and a field `WithTexts` leaves empty follows the locale. An explicit
+`ChartOptions.Format` still wins over the locale's. Texts with a count use `kit.Plural` and `locale.Locale.N(p, n)`.
 
 There are no translation files in the kit. An app translates its own texts with whatever it uses, e.g.
 go-i18n, and formats numbers and dates with `locale.From(ctx)`.
