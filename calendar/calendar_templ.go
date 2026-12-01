@@ -18,12 +18,14 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/versions"
 	"time"
 
 	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Version is the FullCalendar version Library loads.
@@ -83,7 +85,24 @@ func (e Event) json() map[string]any {
 	return m
 }
 
-func options(p Props) string {
+// localeOptions are FullCalendar's locale, first weekday and texts for a page whose language is not
+// English: FullCalendar writes month and weekday names itself (with Intl) in the locale's language, the
+// buttons and the empty list come from kit.Messages.Calendar, so no FullCalendar locale bundle is
+// needed. English adds nothing: FullCalendar's own defaults are the English ones.
+func localeOptions(ctx context.Context) map[string]any {
+	l := locale.From(ctx)
+	o := map[string]any{}
+	if l.Tag != locale.English.Tag {
+		o["locale"], o["firstDay"] = l.Tag, int(l.FirstWeekday)
+	}
+	if c := kit.T(ctx).Calendar; c != kit.English.Calendar {
+		o["buttonText"] = map[string]string{"today": c.Today, "month": c.Month, "week": c.Week, "day": c.Day, "list": c.List}
+		o["allDayText"], o["noEventsText"], o["moreLinkText"] = c.AllDay, c.NoEvents, c.More
+	}
+	return o
+}
+
+func options(ctx context.Context, p Props) string {
 	o := map[string]any{"initialView": string(p.View)}
 	if p.View == "" {
 		o["initialView"] = string(Month)
@@ -94,6 +113,9 @@ func options(p Props) string {
 			evs[i] = e.json()
 		}
 		o["events"] = evs
+	}
+	for k, v := range localeOptions(ctx) {
+		o[k] = v
 	}
 	for k, v := range p.Options {
 		o[k] = v
@@ -135,7 +157,7 @@ func Calendar(p Props) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.ID).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `calendar/calendar.templ`, Line: 95, Col: 12}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `calendar/calendar.templ`, Line: 117, Col: 12}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 				if templ_7745c5c3_Err != nil {
@@ -175,9 +197,9 @@ func Calendar(p Props) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
-			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(options(p)).Resolve(ctx)
+			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(options(ctx, p)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `calendar/calendar.templ`, Line: 100, Col: 35}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `calendar/calendar.templ`, Line: 122, Col: 40}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 			if templ_7745c5c3_Err != nil {

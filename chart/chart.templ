@@ -25,6 +25,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Version is the ECharts version Library loads.
@@ -176,6 +177,8 @@ type Props struct {
 	// series or yAxis, replaces the built one).
 	Options map[string]any
 
+	percent    string         // what follows a percentage on this page, "" for "%"; set by localized
+	loc        *locale.Locale // the page's locale where it is not English; set by localized
 	raw        map[string]any // a complete config instead of the built one
 	formatters map[string]string
 }
@@ -396,17 +399,17 @@ templ Script() {
 					return neg && /[1-9]/.test(whole) ? '-' + whole : whole;
 				}
 				// localized are the named formatters writing numbers in format n.
-				function localized(n) {
+				function localized(n, pc) {
 					return Object.assign({}, formatters, {
 						thousands: function (v) { return number(n, v); },
 						'suffix-k': function (v) { return number(n, v) + 'K'; },
-						percent: function (v) { return number(n, v) + '%'; },
+						percent: function (v) { return number(n, v) + pc; },
 					});
 				}
 				// localize writes the numbers of option o in format n where ECharts would write its own: value
 				// axes, the tooltip, data labels, pie percentages, funnel values and gauge values. A formatter
 				// already set stays.
-				function localize(o, n) {
+				function localize(o, n, pc) {
 					var value = function (v) {
 						if (v && typeof v === 'object' && !Array.isArray(v)) v = v.value;
 						if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'number' ? number(n, x) : x; }).join(' ');
@@ -423,9 +426,9 @@ templ Script() {
 					[].concat(o.series || []).forEach(function (s) {
 						var l = s && s.label;
 						if (l && l.formatter == null && ['bar', 'line', 'scatter'].indexOf(s.type) >= 0) l.formatter = value;
-						else if (l && l.formatter === '{d}%') l.formatter = function (p) { return number(n, p.percent) + '%'; };
+						else if (l && l.formatter === '{d}%') l.formatter = function (p) { return number(n, p.percent) + pc; };
 						else if (l && l.formatter === '{b}: {c}') l.formatter = function (p) { return p.name + ': ' + value(p.value); };
-						if (s && s.detail && s.detail.formatter === '{value}%') s.detail.formatter = function (v) { return number(n, v) + '%'; };
+						if (s && s.detail && s.detail.formatter === '{value}%') s.detail.formatter = function (v) { return number(n, v) + pc; };
 					});
 				}
 				function data(el) { return JSON.parse(el.getAttribute('data-tabler-chart')); }
@@ -434,12 +437,12 @@ templ Script() {
 					var d = data(el);
 					var o = resolveAll(el, d.option);
 					o.textStyle = Object.assign({ fontFamily: getComputedStyle(el).fontFamily }, o.textStyle);
-					var named = d.number ? localized(d.number) : formatters;
+					var named = d.number ? localized(d.number, d.percent || '%') : formatters;
 					Object.keys(d.formatters || {}).forEach(function (path) {
 						var f = named[d.formatters[path]];
 						if (f) set(o, path, f);
 					});
-					if (d.number) localize(o, d.number);
+					if (d.number) localize(o, d.number, d.percent || '%');
 					if (d.unit) d.unit.paths.forEach(function (path) {
 						var f = get(o, path);
 						if (f == null || typeof f === 'function') set(o, path, withUnit(f, d.unit.text, d.number));
@@ -481,10 +484,22 @@ templ Script() {
 					grid.right = Math.max(grid.right || 0, Math.ceil(ctx.measureText(String(text)).width / 2) + 2);
 				}
 				// draw starts one chart; a brush draws its target first.
+				// calendar registers the page's month and weekday names with ECharts (its time axes write
+				// them) and returns the name to init a chart with; English is ECharts' own.
+				function calendar(l) {
+					if (!l) return undefined;
+					var name = 'KIT-' + l.tag;
+					if (!calendar[name] && echarts.registerLocale) {
+						echarts.registerLocale(name, { time: { month: l.months, monthAbbr: l.monthsShort,
+							dayOfWeek: l.weekdays, dayOfWeekAbbr: l.weekdaysShort } });
+						calendar[name] = true;
+					}
+					return calendar[name] ? name : undefined;
+				}
 				function draw(el) {
 					if (el.tablerChart || !el.isConnected) return;
 					var d = data(el);
-					var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas' });
+					var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas', locale: calendar(d.locale) });
 					c.setOption(option(el));
 					el.tablerResize = new ResizeObserver(function () { c.resize(); });
 					el.tablerResize.observe(el);
