@@ -1,7 +1,9 @@
 package listpage
 
 import (
+	"context"
 	"strconv"
+	"strings"
 
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/card"
@@ -10,8 +12,19 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/pagination"
 )
+
+// count writes a number of the footer. English keeps the plain digits it always had; another language
+// groups them as its locale does ("1.234").
+func count(ctx context.Context, n int) string {
+	loc := locale.From(ctx)
+	if loc.Tag == "" || loc.Tag == "en" || strings.HasPrefix(loc.Tag, "en-") {
+		return strconv.Itoa(n)
+	}
+	return loc.Int(int64(n))
+}
 
 // Card is the whole block: search and filters, the children (usually a table) and the footer. With
 // Config.HTMX it is the region htmx swaps (its id is Config.ID), dimmed with a progress bar while a request
@@ -194,15 +207,15 @@ templ Footer(l *List) {
 	@Styles()
 	if l.Total > 0 {
 		<div class="kit-list-footer" { l.boost()... }>
-			<span class="text-secondary" aria-live="polite">{ strconv.Itoa(l.From) }–{ strconv.Itoa(l.To) } { kit.T(ctx).Of } { strconv.Itoa(l.Total) }</span>
+			<span class="text-secondary" aria-live="polite">{ count(ctx, l.From) }–{ count(ctx, l.To) } { kit.T(ctx).Of } { count(ctx, l.Total) }</span>
 			if len(l.PageSizes) > 1 {
 				<nav class="kit-list-sizes text-secondary" aria-label={ kit.T(ctx).RowsPerPage }>
 					<span>{ kit.T(ctx).RowsPerPage }</span>
 					for _, n := range l.sizes() {
 						if n == l.Size {
-							<strong aria-current="true">{ strconv.Itoa(n) }</strong>
+							<strong aria-current="true">{ count(ctx, n) }</strong>
 						} else {
-							<a href={ templ.SafeURL(l.SizeLink(n)) }>{ strconv.Itoa(n) }</a>
+							<a href={ templ.SafeURL(l.SizeLink(n)) }>{ count(ctx, n) }</a>
 						}
 					}
 				</nav>

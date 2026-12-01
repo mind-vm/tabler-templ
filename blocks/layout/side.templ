@@ -30,7 +30,7 @@ type NotificationsProps struct {
 templ Notifications(p NotificationsProps, items []Notification) {
 	<div class="card">
 		<div class="card-header d-flex">
-			<h2 class="card-title">{ kit.Or(p.Title, "Notifications") }</h2>
+			<h2 class="card-title">{ kit.Or(p.Title, kit.T(ctx).Layout.Notifications) }</h2>
 			<button type="button" class="btn-close ms-auto" data-navbar-notifications-close aria-label={ kit.Or(p.CloseLabel, kit.T(ctx).Close) }></button>
 		</div>
 		<div class="list-group list-group-flush list-group-hoverable">
@@ -39,9 +39,9 @@ templ Notifications(p NotificationsProps, items []Notification) {
 					<div class="row align-items-center">
 						<div class="col-auto">
 							if n.Unread {
-								<span class={ "status-dot status-dot-animated bg-" + kit.Or(n.Color, "red") + " d-block" }><span class="visually-hidden">{ kit.Or(p.UnreadLabel, "Unread") }</span></span>
+								<span class={ "status-dot status-dot-animated bg-" + kit.Or(n.Color, "red") + " d-block" }><span class="visually-hidden">{ kit.Or(p.UnreadLabel, kit.T(ctx).Layout.Unread) }</span></span>
 							} else {
-								<span class="status-dot d-block"><span class="visually-hidden">{ kit.Or(p.ReadLabel, "Read") }</span></span>
+								<span class="status-dot d-block"><span class="visually-hidden">{ kit.Or(p.ReadLabel, kit.T(ctx).Layout.Read) }</span></span>
 							}
 						</div>
 						<div class="col text-truncate">
@@ -89,10 +89,10 @@ type AppsProps struct {
 templ Apps(p AppsProps, apps []App) {
 	<div class="card">
 		<div class="card-header">
-			<h2 class="card-title">{ kit.Or(p.Title, "My Apps") }</h2>
+			<h2 class="card-title">{ kit.Or(p.Title, kit.T(ctx).Layout.MyApps) }</h2>
 			if p.SettingsHref != "" {
 				<div class="card-actions btn-actions">
-					<a href={ templ.URL(p.SettingsHref) } class="btn btn-action" aria-label={ kit.Or(p.SettingsLabel, "App settings") }>
+					<a href={ templ.URL(p.SettingsHref) } class="btn btn-action" aria-label={ kit.Or(p.SettingsLabel, kit.T(ctx).Layout.AppSettings) }>
 						@icon.Icon("ti-settings")
 					</a>
 				</div>

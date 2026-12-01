@@ -36,7 +36,7 @@ templ Banner(p BannerProps) {
 					}
 					if p.LearnHref != "" {
 						{ " " }
-						<a href={ templ.URL(p.LearnHref) } target="_blank">{ kit.Or(p.LearnText, "Learn more") }</a>
+						<a href={ templ.URL(p.LearnHref) } target="_blank">{ kit.Or(p.LearnText, kit.T(ctx).LearnMore) }</a>
 					}
 				</div>
 				for _, b := range p.Buttons {
