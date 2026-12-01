@@ -15,6 +15,7 @@
 package motion
 
 import (
+	"context"
 	"strconv"
 
 	"github.com/a-h/templ"
@@ -22,6 +23,7 @@ import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/versions"
 )
 
@@ -108,10 +110,13 @@ type CounterProps struct {
 }
 
 // counterAttrs are the data attributes Counter puts on its span.
-func counterAttrs(p CounterProps) templ.Attributes {
+func counterAttrs(ctx context.Context, p CounterProps) templ.Attributes {
 	attrs := templ.Attributes{
 		"data-motion-count":    num(p.To),
 		"data-motion-decimals": strconv.Itoa(max(p.Decimals, 0)),
+	}
+	if l := locale.From(ctx); l.Tag != locale.English.Tag {
+		attrs["data-motion-lang"] = l.Tag // the script writes the number as the page's locale does
 	}
 	if p.Prefix != "" {
 		attrs["data-motion-prefix"] = p.Prefix
@@ -132,8 +137,15 @@ func counterAttrs(p CounterProps) templ.Attributes {
 }
 
 // counterText is the counter's final text, shown before (or without) the animation.
-func counterText(p CounterProps) string {
-	return p.Prefix + strconv.FormatFloat(p.To, 'f', max(p.Decimals, 0), 64) + p.Suffix
+//
+// English writes it as it always did (4280.5); another locale writes it as its script will at the end
+// of the count: grouped, with the locale's separators (4.280,5).
+func counterText(ctx context.Context, p CounterProps) string {
+	l := locale.From(ctx)
+	if l.Number == locale.English.Number {
+		return p.Prefix + strconv.FormatFloat(p.To, 'f', max(p.Decimals, 0), 64) + p.Suffix
+	}
+	return p.Prefix + l.Num(p.To, p.Decimals) + p.Suffix
 }
 
 func num(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
@@ -179,7 +191,7 @@ const setup = `(function () {
 	}
 	function formatter(el) {
 		var d = parseInt(el.getAttribute('data-motion-decimals') || '0', 10);
-		var f = new Intl.NumberFormat(document.documentElement.lang || undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+		var f = new Intl.NumberFormat(el.getAttribute('data-motion-lang') || document.documentElement.lang || undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
 		var pre = el.getAttribute('data-motion-prefix') || '', suf = el.getAttribute('data-motion-suffix') || '';
 		return function (v) { return pre + f.format(v) + suf; };
 	}

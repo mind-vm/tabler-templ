@@ -122,8 +122,12 @@ type Messages struct {
 	StepCurrent    string // appended to it: " (current)"
 	StepDone       string // " (completed)"
 	RemoveItem     string // tag's remove button, fmt with the tag's text: "Remove %s"
+	Complete       string // progress bar's read-out, fmt with the percentage: "%s Complete"
+	OfTotal        string // progress segment's read-out: "%s of total"
 	// Package blocks/assistant: the assistant's own texts, a group of their own for their number.
 	Assistant AssistantTexts
+	// Calendar: the texts of package calendar.
+	Calendar CalendarTexts
 }
 
 // PluralForm is the grammatical number a count takes, after the CLDR plural categories.
@@ -191,9 +195,9 @@ var (
 		MoreActions: "More actions", Slide: "Slide", ColorValue: "Color value", Map: "Map",
 		DropzoneHint: "Click or drag files to upload", UploadFile: "Upload file", Progress: "Progress", Sounds: "Sounds",
 		Copied: "Copied", SelectDate: "Select a date", Chart: "Chart", Help: "Help", ClearSignature: "Clear signature",
-		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s",
+		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s", Complete: "%s Complete", OfTotal: "%s of total",
 		Step: "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
-		Assistant: assistantEnglish}
+		Assistant: assistantEnglish, Calendar: calendarEnglish}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -217,9 +221,9 @@ var (
 		MoreActions: "Weitere Aktionen", Slide: "Folie", ColorValue: "Farbwert", Map: "Karte",
 		DropzoneHint: "Klicken Sie oder ziehen Sie Dateien zum Hochladen hierher", UploadFile: "Datei hochladen", Progress: "Fortschritt", Sounds: "Töne",
 		Copied: "Kopiert", SelectDate: "Datum wählen", Chart: "Diagramm", Help: "Hilfe", ClearSignature: "Unterschrift löschen",
-		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen",
+		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen", Complete: "%s abgeschlossen", OfTotal: "%s vom Ganzen",
 		Step: "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
-		Assistant: assistantGerman}
+		Assistant: assistantGerman, Calendar: calendarGerman}
 )
 
 type messagesKey struct{}

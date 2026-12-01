@@ -11,6 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/status"
 )
 
@@ -48,7 +49,7 @@ func Deadline(p Props) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(Word(ctx, p.Due, p.Now))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `deadline/deadline.templ`, Line: 13, Col: 27}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `deadline/deadline.templ`, Line: 14, Col: 27}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -57,7 +58,7 @@ func Deadline(p Props) templ.Component {
 			return nil
 		})
 		templ_7745c5c3_Err = status.Status(status.Props{Color: st.color(), Dot: true, Lite: true, Class: kit.Classes("kit-deadline", p.Class),
-			Attributes: kit.Attrs(templ.Attributes{"title": p.Due.Format(layout(ctx, p)), "data-deadline": string(st)}, p.Attributes)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+			Attributes: kit.Attrs(templ.Attributes{"title": locale.From(ctx).Format(p.Due, layout(ctx, p)), "data-deadline": string(st)}, p.Attributes)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -222,3 +222,19 @@ func (l Locale) N(p kit.Plural, n int) string {
 	}
 	return s
 }
+
+// Plain writes v with all its decimals and the locale's decimal separator, without grouping: "82.54"
+// in English, "82,54" in German. It is for a value shown as the app gave it (a progress value, an ID
+// or year in a table cell), where rounding or a thousands separator would change what it says.
+func (l Locale) Plain(v float64) string {
+	s := strconv.FormatFloat(v, 'f', -1, 64)
+	if d := l.numberFormat().Decimal; d != "." {
+		s = strings.Replace(s, ".", d, 1)
+	}
+	return s
+}
+
+// PlainPct is Plain with the locale's percent sign: "82.54%", "82,54 %".
+func (l Locale) PlainPct(v float64) string {
+	return fmt.Sprintf(kit.Or(l.Percent, English.Percent), l.Plain(v))
+}

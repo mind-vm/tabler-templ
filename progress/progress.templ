@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 type Size string
@@ -39,7 +40,14 @@ type Props struct {
 
 func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
-func pct(v float64) string { return num(v) + "%" }
+// css is v as a CSS percentage, in every language.
+func css(v float64) string { return num(v) + "%" }
+
+// done is the default read-out of a bar: "82.54% Complete".
+func done(ctx context.Context, v float64) string { return fmt.Sprintf(kit.T(ctx).Complete, pct(ctx, v)) }
+
+// pct is v as the page writes a percentage: "82.54%", "82,54 %" in German.
+func pct(ctx context.Context, v float64) string { return locale.From(ctx).PlainPct(v) }
 
 func track(p Props) string {
 	return kit.Classes("progress", kit.If(p.Size != SizeDefault, "progress-"+string(p.Size)), kit.If(p.Separated, "progress-separated"), p.Class)
@@ -66,17 +74,17 @@ templ Progress(props ...Props) {
 		} else {
 			<div
 				class={ kit.Classes("progress-bar", kit.If(p.Color != "", "bg-"+p.Color), kit.If(p.Striped, "progress-bar-striped"), kit.If(p.Striped && p.Animated, "progress-bar-animated")) }
-				style={ "width: " + pct(p.Value) }
+				style={ "width: " + css(p.Value) }
 				role="progressbar"
 				aria-valuenow={ num(p.Value) }
 				aria-valuemin="0"
 				aria-valuemax="100"
-				aria-label={ kit.Or(p.Label, pct(p.Value)+" Complete") }
+				aria-label={ kit.Or(p.Label, done(ctx, p.Value)) }
 			>
 				if p.ShowValue {
-					{ pct(p.Value) }
+					{ pct(ctx, p.Value) }
 				} else {
-					<span class="visually-hidden">{ kit.Or(p.Label, pct(p.Value)+" Complete") }</span>
+					<span class="visually-hidden">{ kit.Or(p.Label, done(ctx, p.Value)) }</span>
 				}
 			</div>
 		}
@@ -96,12 +104,12 @@ templ Multi(p Props, bars []Bar) {
 		for _, b := range bars {
 			<div
 				class={ kit.Classes("progress-bar", kit.If(b.Color != "", "bg-"+b.Color)) }
-				style={ "width: " + pct(b.Value) }
+				style={ "width: " + css(b.Value) }
 				role="progressbar"
 				aria-valuenow={ num(b.Value) }
 				aria-valuemin="0"
 				aria-valuemax="100"
-				aria-label={ kit.Or(b.Label, pct(b.Value)) }
+				aria-label={ kit.Or(b.Label, pct(ctx, b.Value)) }
 			></div>
 		}
 	</div>
@@ -113,12 +121,12 @@ templ Stacked(p Props, bars []Bar) {
 		for _, b := range bars {
 			<div
 				class="progress progress-separated"
-				style={ "width: " + pct(b.Value) }
+				style={ "width: " + css(b.Value) }
 				role="progressbar"
 				aria-valuenow={ num(b.Value) }
 				aria-valuemin="0"
 				aria-valuemax="100"
-				aria-label={ kit.Or(b.Label, pct(b.Value)+" of total") }
+				aria-label={ kit.Or(b.Label, fmt.Sprintf(kit.T(ctx).OfTotal, pct(ctx, b.Value))) }
 			>
 				<div class={ kit.Classes("progress-bar", kit.If(b.Color != "", "bg-"+b.Color)) }></div>
 			</div>
@@ -144,7 +152,7 @@ templ Background(p BackgroundProps) {
 			<div class="progressbg-text">{ p.Text }</div>
 		}
 		if p.ShowValue {
-			<div class="progressbg-value">{ pct(p.Value) }</div>
+			<div class="progressbg-value">{ pct(ctx, p.Value) }</div>
 		}
 	</div>
 }
@@ -166,7 +174,7 @@ templ Description(p DescriptionProps) {
 			if p.Description != "" {
 				<div class="fs-6 text-secondary ms-2">{ p.Description }</div>
 			}
-			<span class="ms-auto fs-6 strong">{ pct(p.Value) }</span>
+			<span class="ms-auto fs-6 strong">{ pct(ctx, p.Value) }</span>
 		</div>
 		@Progress(Props{Size: p.Size, Value: p.Value, Color: p.Color})
 	</div>

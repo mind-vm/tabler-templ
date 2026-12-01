@@ -24,6 +24,10 @@ type config struct {
 	Unit       *unit             `json:"unit,omitempty"`
 	// Number is Props.Format, for the script to write the numbers with; nil writes them as ECharts does.
 	Number *Format `json:"number,omitempty"`
+	// Percent is what follows a percentage ("\u00a0%" on a German page); empty is "%".
+	Percent string `json:"percent,omitempty"`
+	// Locale is the page's month and weekday names for time axes; nil is ECharts' English.
+	Locale *calendarNames `json:"locale,omitempty"`
 }
 
 // unit is a unit the script writes after the numbers at Paths (formatters, or none yet).
@@ -160,10 +164,10 @@ func (p Props) build() config {
 		f[k] = v
 	}
 	if p.raw != nil {
-		return config{Option: p.raw, Formatters: f, Group: p.Group, Number: p.number()}
+		return config{Option: p.raw, Formatters: f, Group: p.Group, Number: p.number(), Percent: p.percent, Locale: p.names()}
 	}
 	c := p.option(f)
-	c.Number = p.number()
+	c.Number, c.Percent, c.Locale = p.number(), p.percent, p.names()
 	c.Unit = p.unit(c.Option)
 	merge(c.Option, p.Options)
 	return c
@@ -691,7 +695,7 @@ func candlestick(p Props, x obj) []obj {
 		var cats []string
 		var data [][4]float64
 		for _, pt := range s.Points {
-			cats = append(cats, time.UnixMilli(int64(num(pt.X))).UTC().Format("Jan 2006"))
+			cats = append(cats, p.monthYear(time.UnixMilli(int64(num(pt.X))).UTC()))
 			y := floats(pt.Y) // Point: open, high, low, close; ECharts: open, close, low, high
 			if len(y) == 4 {
 				data = append(data, [4]float64{y[0], y[3], y[2], y[1]})
