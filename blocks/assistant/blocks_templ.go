@@ -434,9 +434,9 @@ func tableBlock(p map[string]any) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var19 string
-						templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(cellText(r[c]))
+						templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(cellText(ctx, r[c]))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 102, Col: 81}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 102, Col: 86}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 						if templ_7745c5c3_Err != nil {
@@ -480,9 +480,9 @@ func tableBlock(p map[string]any) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var21 string
-					templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(T(ctx).RowsShown, len(rs), cell(p["totalRows"])))
+					templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"])))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 110, Col: 101}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/assistant/blocks.templ`, Line: 110, Col: 111}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 					if templ_7745c5c3_Err != nil {
@@ -684,7 +684,7 @@ func statsBlock(p map[string]any) templ.Component {
 			}
 			templ_7745c5c3_Err = metric.Card(metric.Props{
 				Label: str(it, "label"),
-				Value: valueWithUnit(it),
+				Value: valueWithUnit(ctx, it),
 				Trend: trend(ctx, it),
 				Note:  str(it, "hint"),
 			}).Render(ctx, templ_7745c5c3_Buffer)
@@ -704,8 +704,8 @@ func statsBlock(p map[string]any) templ.Component {
 	})
 }
 
-func valueWithUnit(it map[string]any) string {
-	v := cell(it["value"])
+func valueWithUnit(ctx context.Context, it map[string]any) string {
+	v := localCell(ctx, it["value"])
 	if u := str(it, "unit"); u != "" {
 		return v + " " + u
 	}

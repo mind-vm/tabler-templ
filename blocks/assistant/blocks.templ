@@ -99,7 +99,7 @@ templ tableBlock(p map[string]any) {
 						for _, c := range cols {
 							// Numbers right-aligned, as in every ledger: a column of amounts is read by
 							// comparing digits that line up.
-							<td class={ templ.KV("text-end font-monospace", num[c]) }>{ cellText(r[c]) }</td>
+							<td class={ templ.KV("text-end font-monospace", num[c]) }>{ cellText(ctx, r[c]) }</td>
 						}
 					</tr>
 				}
@@ -107,7 +107,7 @@ templ tableBlock(p map[string]any) {
 		}
 		if p["truncated"] == true {
 			@card.Footer() {
-				<span class="text-secondary small">{ fmt.Sprintf(T(ctx).RowsShown, len(rs), cell(p["totalRows"])) }</span>
+				<span class="text-secondary small">{ fmt.Sprintf(T(ctx).RowsShown, len(rs), localCell(ctx, p["totalRows"])) }</span>
 			}
 		}
 	}
@@ -151,7 +151,7 @@ templ statsBlock(p map[string]any) {
 				<div class={ "col-sm-6", "col-lg-" + strconv.Itoa(12/cols) }>
 					@metric.Card(metric.Props{
 						Label: str(it, "label"),
-						Value: valueWithUnit(it),
+						Value: valueWithUnit(ctx, it),
 						Trend: trend(ctx, it),
 						Note:  str(it, "hint"),
 					})
@@ -161,8 +161,8 @@ templ statsBlock(p map[string]any) {
 	</div>
 }
 
-func valueWithUnit(it map[string]any) string {
-	v := cell(it["value"])
+func valueWithUnit(ctx context.Context, it map[string]any) string {
+	v := localCell(ctx, it["value"])
 	if u := str(it, "unit"); u != "" {
 		return v + " " + u
 	}
