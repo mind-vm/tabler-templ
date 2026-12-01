@@ -1,6 +1,7 @@
 package listpage
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/mind-vm/tabler-templ/kit"
@@ -37,6 +38,12 @@ type TableProps struct {
 	// in the header, for the rows of this page only) whose boxes belong to that form through the form
 	// attribute, so a row may hold forms of its own. Empty: no selection.
 	BulkForm string
+	// Sticky keeps the header in view: the table scrolls in a box of its own with a maximum height (36rem or
+	// 70% of the window, whichever is less; StickyHeight "sm" or "lg" picks another) and the header stays
+	// at its top, while a wide table still scrolls sideways inside the box. With Mobile the box applies
+	// from that breakpoint up: the phone's cards flow with the page.
+	Sticky       bool
+	StickyHeight string
 	// Empty replaces the default empty row (NoEntries, or NoResults with a Reset link while search or
 	// filters narrow the list).
 	Empty templ.Component
@@ -53,7 +60,7 @@ type TableProps struct {
 // Every cell gets data-label from its column, so Mobile cards need no hand-written labels.
 templ Table(l *List, p TableProps) {
 	@Styles()
-	@table.Table(p.Props) {
+	@table.Table(p.tableProps()) {
 		if p.Caption != "" {
 			<caption { classAttr(kit.If(!p.ShowCaption, "visually-hidden"))... }>{ p.Caption }</caption>
 		}
@@ -94,6 +101,20 @@ templ Table(l *List, p TableProps) {
 			}
 		</tbody>
 	}
+}
+
+// tableProps are the table's props; Sticky wraps the table in the scrolling box.
+func (p TableProps) tableProps() table.Props {
+	tp := p.Props
+	if p.Sticky {
+		box := "kit-list-sticky"
+		if slices.Contains([]string{"sm", "md", "lg", "xl"}, p.Mobile) {
+			box += "-from-" + p.Mobile
+		}
+		tp.Responsive = true
+		tp.Wrapper = kit.Classes(tp.Wrapper, box, kit.If(p.StickyHeight == "sm" || p.StickyHeight == "lg", "kit-list-h-"+p.StickyHeight))
+	}
+	return tp
 }
 
 // Head is the <thead> alone, for apps that write their own <tbody>.
@@ -151,7 +172,7 @@ templ Loading(l *List, p TableProps, n int) {
 		{{ n = 5 }}
 	}
 	<span class="visually-hidden" role="status">{ kit.T(ctx).Loading }</span>
-	@table.Table(p.Props) {
+	@table.Table(p.tableProps()) {
 		@Head(l, p)
 		<tbody class="placeholder-glow" aria-hidden="true">
 			for i := 0; i < n; i++ {

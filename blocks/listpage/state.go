@@ -225,3 +225,26 @@ func (l *List) sizes() []int {
 	slices.Sort(out)
 	return out
 }
+
+// sizeID is the id of the page-size select, so that its label can point at it.
+func (l *List) sizeID() string { return l.ID + "-size" }
+
+// sizeHidden are the parameters the page-size form repeats: search, filters, sort and the other
+// parameters. Size comes from the select and the page is left out, so a new size starts on page 1.
+func (l *List) sizeHidden() [][2]string {
+	var out [][2]string
+	if l.Query != "" {
+		out = append(out, [2]string{l.QueryParam, l.Query})
+	}
+	for _, f := range l.Filters {
+		if f.Value != "" {
+			out = append(out, [2]string{f.Name, f.Value})
+		}
+	}
+	for _, h := range l.hidden() {
+		if h[0] != l.SizeParam {
+			out = append(out, h)
+		}
+	}
+	return out
+}
