@@ -31,36 +31,29 @@ templ customersView(l *listpage.List, rows []Customer) {
 		if l.Total == 0 {
 			@emptyList(l, "Kunden", "Noch keine Kunden", "Kunden legen Sie über „Neuer Kunde“ an; danach stehen sie hier.", pathNew, "Kunde anlegen")
 		} else {
-			@table.Table(table.Props{Card: true, VCenter: true, Responsive: true, Nowrap: true, Class: "ref-table"}) {
-				<thead>
-					<tr>
-						<th>Name</th>
-						<th>Ort</th>
-						<th>Nummer</th>
-						<th>Stand</th>
-						<th>Offene Posten</th>
-						<th class="text-end">Umsatz 2026</th>
-					</tr>
-				</thead>
-				<tbody>
-					for _, c := range rows {
-						<tr>
-							<td><a href={ templ.URL(customerURL(c.No)) }>{ c.Name }</a></td>
-							<td>{ c.City }</td>
-							<td class="mono">{ c.No }</td>
-							<td>
-								@customerPill(c.Status)
-							</td>
-							<td>
-								@signal(c.Signal)
-							</td>
-							<td class="text-end ref-num">{ Euro(c.Revenue) }</td>
-						</tr>
-					}
-				</tbody>
-			}
+			@listpage.Table(l, listpage.TableProps{
+				Props:   table.Props{Card: true, VCenter: true, Responsive: true, Nowrap: true, Mobile: "md", Class: "ref-table"},
+				Caption: "Kunden",
+				Rows: listpage.Rows(rows, func(c Customer) listpage.Row {
+					return listpage.Row{Cells: []templ.Component{
+						customerName(c), textOf(c.City), monoText(c.No), customerPill(c.Status), signal(c.Signal), textOf(Euro(c.Revenue)),
+					}}
+				}),
+			})
 		}
 	}
+}
+
+templ customerName(c Customer) {
+	<a href={ templ.URL(customerURL(c.No)) }>{ c.Name }</a>
+}
+
+templ textOf(s string) {
+	{ s }
+}
+
+templ monoText(s string) {
+	<span class="mono">{ s }</span>
 }
 
 // emptyList: an empty list says why (GS-61); an empty search offers to reset it.

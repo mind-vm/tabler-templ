@@ -80,7 +80,7 @@ handlers, markup and tests; `crud.go` only composes them:
 
 | Package | Shows |
 |---|---|
-| `contacttable` | search, filter, order and pages in the URL (`blocks/listpage`), boosted with htmx, the address follows |
+| `contacttable` | search, filter, sort links in the header and pages in the URL (`blocks/listpage`), boosted with htmx, the address follows |
 | `contactform` | create and edit in a dialog; 422 with errors at the fields; 409 when someone else saved first; a page and Post/Redirect/Get without JavaScript |
 | `contactrow` | the status cell edited in place (only the cell is swapped) |
 | `contactdelete` | deleting after a question, with Undo in the toast |
@@ -338,6 +338,77 @@ The detail script is the kit's second script (after the sidebar's). The server a
 the dialog's state after a failed save: the page sets a global variable (default `kitDialogState`) to
 `{"id": …, "error": …, "values": {field: [values]}}`, and the forms carry hidden fields with the dialog's
 ID and the page to return to. `ScriptConfig` renames all of them for apps that already have their own.
+
+### Lists for real data
+
+`blocks/listpage` is one table for data that lives on the server: search, filters, sorting, paging, selection with
+bulk actions, empty states and phones. Everything is server-driven, the state is in the URL and it works without
+JavaScript; htmx only makes it quicker. For a small table that is already on the page (a few dozen rows, sorted and
+searched in the browser) use `datatable` (List.js) instead. The reference app shows both paths: `/reference/kunden`
+(sorting, htmx) and `/reference/anfragen` (selection, a bulk action, no JavaScript needed), and `examples/crud` the
+sort links inside a component of its own.
+
+```go
+var columns = []listpage.Column{
+	{Key: "name", Label: "Name", Sort: true},
+	{Key: "city", Label: "City", Sort: true, Hide: "md"},
+	{Key: "revenue", Label: "Revenue", Sort: true, DescFirst: true, Num: true},
+}
+
+// The allow-list: the only place where a key from the URL is looked up.
+var order = map[string]func(a, b Customer) int{
+	"name":    func(a, b Customer) int { return strings.Compare(a.Name, b.Name) },
+	"city":    func(a, b Customer) int { return strings.Compare(a.City, b.City) },
+	"revenue": func(a, b Customer) int { return cmp.Compare(a.Revenue, b.Revenue) },
+}
+
+func customers(w http.ResponseWriter, r *http.Request) {
+	l := listpage.New(r, listpage.Config{ID: "customers", Columns: columns, DefaultSort: "name", PageSizes: []int{25, 50, 100}, HTMX: true})
+	rows := listpage.Paginate(l, listpage.SortRows(l, allCustomers(), order), func(c Customer) bool { return listpage.Contains(l.Query, c.Name, c.City) })
+	customersPage(l, rows).Render(r.Context(), w)
+}
+
+templ customersPage(l *listpage.List, rows []Customer) {
+	@listpage.Card(l) {
+		@listpage.Table(l, listpage.TableProps{
+			Props:   table.Props{Card: true, VCenter: true, Mobile: "md"},
+			Caption: "Customers",
+			Sticky:  true,
+			Rows: listpage.Rows(rows, func(c Customer) listpage.Row {
+				return listpage.Row{Cells: []templ.Component{nameCell(c), cityCell(c), revenueCell(c)}}
+			}),
+		})
+	}
+}
+```
+
+- **State in the URL.** `?q=…&filter=…&sort=-revenue&size=50&page=2`. `l.Link(page)`, `SortLink(key)`, `SizeLink(n)` and
+  `ResetLink()` keep every other parameter (a `theme`, an app's `tab`); a new sort, size or filter goes back to page 1,
+  and the default sort is left out of the links.
+- **Sorting with an allow-list.** A sort key from the URL is never SQL. Unknown keys and columns without `Sort` are
+  ignored and show the default order. For rows in memory `SortRows` takes a map from key to comparison; for SQL
+  `l.OrderSQL(map[string]string{"name": "c.name", …}, "c.id")` returns the `ORDER BY` expression from your map only,
+  and `l.Window()` / `l.SetTotal(n)` page in SQL. A sortable header is a link with `aria-sort` on the sorted column;
+  `DescFirst` starts amounts and dates descending. Sorting is an addition: keep the order that puts what needs action
+  first as `DefaultSort` (or as the base order of your rows).
+- **Selection and bulk actions.** `TableProps.BulkForm` adds a checkbox column (a row without `Row.ID` has none) and
+  `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` renders the form the boxes belong to, so rows may hold forms of
+  their own. The handler reads `listpage.Selected(r)`, acts and answers `listpage.Return(w, r, fallback)`, a redirect
+  to the list the visitor came from, with its sort and page (local paths only). Without JavaScript you tick rows and
+  press an action; the script adds select-all, "2 of 25 selected" and Clear selection, and a `BulkAction{Confirm}`
+  asks first. Selection covers the current page only. On phones the header is hidden, so the bar holds its own
+  "select all on this page" box there (`BulkProps.Mobile` names the breakpoint, "md" by default).
+- **htmx (opt-in).** `Config{HTMX: true}` swaps only the card for the list's own links and forms, pushes the URL,
+  dims the rows with a progress bar and sets `aria-busy`. Load htmx yourself (`htmx.Library()`); without it everything
+  is a plain link or GET form. `l.Partial(r)` lets a handler answer with the card alone; a handler that always renders
+  the page works too. `Live` searches while typing, `Lazy` with `Loading` fetches the card after the page.
+- **Sticky header, page size.** `TableProps{Sticky: true}` scrolls the table in a box of its own with the header kept
+  at its top (opt-in, `StickyHeight` "sm" or "lg"); `Config.PageSizes` adds a "Rows per page" select.
+- **Phones.** With `Mobile: "md"` the table becomes cards below 768 px, every cell with its column as `data-label`;
+  a "Sort by" select above the cards takes the place of the header links.
+- **Texts.** Everything the list says (Sort by, sorted ascending, Select all rows on this page, "2 of 25 selected",
+  Rows per page, Loading …, empty states) comes from `kit.Messages` and the request's locale, so `locale.With(ctx,
+  locale.German)` makes the whole list German, plural forms and number formats included.
 
 ### A section with its own navigation
 

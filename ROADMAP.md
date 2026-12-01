@@ -8,7 +8,7 @@ A ticked box matches the Tabler original; *partial* means usable, with the missi
 
 | | Status |
 |---|---|
-| Components | 66 done, 1 partial, 0 open (of 67) |
+| Components | 67 done, 0 partial, 0 open (of 67) |
 | Blocks | 142 done, 0 partial, 37 open (of 179) |
 | Preview pages | 145 done, 1 partial, 1 open (of 147) |
 
@@ -75,7 +75,7 @@ From the Tabler docs ([components](https://docs.tabler.io/ui/components), [forms
 - [x] [Step](https://docs.tabler.io/ui/components/step) (Steps) — `steps`
 - [x] [Switch icon](https://docs.tabler.io/ui/components/switch-icon) (SwitchIcon) — `switchicon`
 - [x] [Tab](https://docs.tabler.io/ui/components/tab) — `nav`
-- [ ] [Table](https://docs.tabler.io/ui/components/table) — `table`, partial, table wrapper and empty row only
+- [x] [Table](https://docs.tabler.io/ui/components/table) — `table`
 - [x] [Tag](https://docs.tabler.io/ui/components/tag) (Tag, TagList) — `tag`
 - [x] [Text shimmer](https://docs.tabler.io/ui/components/text-shimmer) (TextShimmer) — `shimmer`
 - [x] [Timeline](https://docs.tabler.io/ui/components/timeline) — `timeline`

@@ -8,7 +8,9 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/blocks/sidepanel"
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
 	"github.com/mind-vm/tabler-templ/themes"
@@ -33,6 +35,7 @@ type page struct {
 	// set by render
 	readOnly bool
 	demo     bool
+	withHTMX bool // the page has a list with Config.HTMX: load htmx from the bundle
 	theme    string
 	session  *session
 	panel    *sidepanel.Panel
@@ -81,6 +84,11 @@ templ (a *App) head(p page) {
 		for _, f := range fontsOf(t) {
 			<link rel="stylesheet" href={ a.fontURL(f) } data-ref-font/>
 		}
+	}
+	if p.withHTMX {
+		// htmx from the bundle (GS-09), without the inline indicator styles a Content-Security-Policy blocks.
+		@templ.Raw(`<meta name="htmx-config" content='{"includeIndicatorStyles":false}'/>`)
+		@plugin.Script(a.files.URL("npm/htmx.org@" + htmx.Version + "/dist/htmx.min.js"))
 	}
 	@themes.Styles()
 	@themes.SignalStyles()
