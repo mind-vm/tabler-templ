@@ -77,7 +77,7 @@ func TestTableCellsCaptionAndLayout(t *testing.T) {
 	assert.Contains(t, h, "table-mobile-md")
 	assert.Contains(t, h, `<td data-label="Name">Ada</td>`)
 	assert.Contains(t, h, `<td class="d-none d-md-table-cell" data-label="City">Berlin</td>`)
-	assert.Contains(t, h, `<td class="text-end kit-num w-1" data-label="Amount">1.5</td>`)
+	assert.Contains(t, h, `<td class="text-end kit-num w-1 kit-num-md" data-label="Amount">1.5</td>`)
 	assert.Contains(t, h, `<td><a>edit</a></td>`, "an action column with a hidden label has no data-label")
 	assert.Contains(t, h, ".kit-num{font-variant-numeric:tabular-nums}")
 

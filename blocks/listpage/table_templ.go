@@ -175,7 +175,7 @@ func Table(l *List, p TableProps) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "td", cellAttrs(c))
+						templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "td", cellAttrs(c, p.Mobile))
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -466,8 +466,12 @@ func classAttr(class string) templ.Attributes {
 
 // cellAttrs gives a td its classes and its data-label, the header text the phone layout shows before
 // the value; an action column with a hidden label has none.
-func cellAttrs(c Column) templ.Attributes {
-	a := classAttr(colClass(c))
+func cellAttrs(c Column, mobile string) templ.Attributes {
+	cls := colClass(c)
+	if c.Num && mobile != "" {
+		cls = kit.Classes(cls, "kit-num-"+mobile) // left-aligned again in the cards
+	}
+	a := classAttr(cls)
 	if !c.HideLabel && c.Label != "" {
 		a = kit.Attrs(a, templ.Attributes{"data-label": c.Label})
 	}
