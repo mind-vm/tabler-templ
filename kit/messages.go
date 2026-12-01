@@ -87,6 +87,12 @@ type Messages struct {
 	TrendUp   string
 	TrendDown string
 	TrendSame string
+	// Tables (blocks/listpage): the hint after a sorted column's label, the phones' "Sort by" select, the
+	// page size.
+	SortBy      string
+	SortedAsc   string
+	SortedDesc  string
+	RowsPerPage string
 }
 
 // PluralForm is the grammatical number a count takes, after the CLDR plural categories.
@@ -147,7 +153,8 @@ var (
 		Required: " (required)",
 		Back:     "Back", ToggleDetails: "Show or hide details", UnsavedChanges: "Unsaved changes",
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
-		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,"}
+		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
+		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page"}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -164,7 +171,8 @@ var (
 		Required: " (Pflichtfeld)",
 		Back:     "Zurück", ToggleDetails: "Details ein- oder ausblenden", UnsavedChanges: "Ungespeicherte Änderungen",
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
-		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,"}
+		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
+		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite"}
 )
 
 type messagesKey struct{}

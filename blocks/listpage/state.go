@@ -215,3 +215,13 @@ func SortRows[T any](l *List, rows []T, cmp map[string]func(a, b T) int) []T {
 	}
 	return out
 }
+
+// sizes are the page sizes a visitor can pick: PageSizes plus the default size, in order.
+func (l *List) sizes() []int {
+	out := slices.Clone(l.PageSizes)
+	if !slices.Contains(out, l.defSize) {
+		out = append(out, l.defSize)
+	}
+	slices.Sort(out)
+	return out
+}

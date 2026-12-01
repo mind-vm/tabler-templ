@@ -1,0 +1,176 @@
+package listpage
+
+import (
+	"strconv"
+
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/table"
+)
+
+// Row is one row of the table: a component per column, in the order of Config.Columns.
+type Row struct {
+	Cells      []templ.Component
+	Class      string
+	Attributes templ.Attributes
+}
+
+// Rows turns the page's items into rows.
+func Rows[T any](items []T, f func(T) Row) []Row {
+	rows := make([]Row, len(items))
+	for i, x := range items {
+		rows[i] = f(x)
+	}
+	return rows
+}
+
+// TableProps describe the table of a list page.
+type TableProps struct {
+	table.Props // the variants of the table: Card, VCenter, Hover, Mobile ("md": cards below md) ...
+	// Caption names the table for screen readers; it is visually hidden unless ShowCaption.
+	Caption     string
+	ShowCaption bool
+	Rows        []Row
+	// Empty replaces the default empty row (NoEntries, or NoResults with a Reset link while search or
+	// filters narrow the list).
+	Empty templ.Component
+}
+
+// Table is the table of a list: the header from Config.Columns (sortable ones are links that keep the
+// query, the sorted one has aria-sort), the rows and, without rows, an empty row. It goes inside Card:
+//
+//	@listpage.Card(l) {
+//		@listpage.Table(l, listpage.TableProps{Props: table.Props{Card: true, VCenter: true, Hover: true, Mobile: "md"},
+//			Caption: "Customers", Rows: listpage.Rows(page, func(c Customer) listpage.Row { … })})
+//	}
+//
+// Every cell gets data-label from its column, so Mobile cards need no hand-written labels.
+templ Table(l *List, p TableProps) {
+	@Styles()
+	@table.Table(p.Props) {
+		if p.Caption != "" {
+			<caption { classAttr(kit.If(!p.ShowCaption, "visually-hidden"))... }>{ p.Caption }</caption>
+		}
+		@Head(l, p)
+		<tbody>
+			for _, r := range p.Rows {
+				<tr { kit.Attrs(classAttr(r.Class), r.Attributes)... }>
+					for i, c := range l.Columns {
+						<td { cellAttrs(c)... }>
+							if i < len(r.Cells) && r.Cells[i] != nil {
+								@r.Cells[i]
+							}
+						</td>
+					}
+				</tr>
+			}
+			if len(p.Rows) == 0 {
+				if p.Empty != nil {
+					@p.Empty
+				} else {
+					@emptyRow(l)
+				}
+			}
+		</tbody>
+	}
+}
+
+// Head is the <thead> alone, for apps that write their own <tbody>.
+templ Head(l *List, p TableProps) {
+	@Styles()
+	<thead>
+		<tr>
+			for _, c := range l.Columns {
+				<th { headAttrs(l, c)... }>
+					if c.Sort {
+						@table.SortLink(table.SortLinkProps{Href: l.SortLink(c.Key), Dir: l.dir(c.Key), Class: kit.If(c.Num, "justify-content-end")}) {
+							{ c.Label }
+						}
+					} else if c.HideLabel {
+						<span class="visually-hidden">{ c.Label }</span>
+					} else {
+						{ c.Label }
+					}
+				</th>
+			}
+		</tr>
+	</thead>
+}
+
+templ emptyRow(l *List) {
+	{{ m := kit.T(ctx) }}
+	<tr>
+		<td colspan={ strconv.Itoa(max(len(l.Columns), 1)) } class="text-secondary">
+			{ l.Empty(m.NoEntries, m.NoResults) }
+			if l.Active() {
+				<a href={ templ.SafeURL(l.ResetLink()) }>{ m.Reset }</a>
+			}
+		</td>
+	</tr>
+}
+
+// colClass are the classes of a column's th and td.
+func colClass(c Column) string {
+	hide := ""
+	if c.Hide != "" {
+		hide = "d-none d-" + c.Hide + "-table-cell"
+	}
+	return kit.Classes(kit.If(c.Num, "text-end kit-num"), hide, c.Class)
+}
+
+// classAttr is the class attribute, or nothing for an empty class (no class="").
+func classAttr(class string) templ.Attributes {
+	if class == "" {
+		return nil
+	}
+	return templ.Attributes{"class": class}
+}
+
+// cellAttrs gives a td its classes and its data-label, the header text the phone layout shows before
+// the value; an action column with a hidden label has none.
+func cellAttrs(c Column) templ.Attributes {
+	a := classAttr(colClass(c))
+	if !c.HideLabel && c.Label != "" {
+		a = kit.Attrs(a, templ.Attributes{"data-label": c.Label})
+	}
+	return a
+}
+
+// headAttrs gives a th the classes of its column and, for the sorted column only, aria-sort.
+func headAttrs(l *List, c Column) templ.Attributes {
+	a := classAttr(colClass(c))
+	if d := l.dir(c.Key); d != table.Unsorted {
+		a = kit.Attrs(a, templ.Attributes{"aria-sort": table.AriaSort(d)})
+	}
+	return a
+}
+
+// dir is the direction a column is sorted in, Unsorted for any other.
+func (l *List) dir(key string) table.Sort {
+	switch {
+	case l.Sort == "" || l.Sort != key:
+		return table.Unsorted
+	case l.Desc:
+		return table.Desc
+	}
+	return table.Asc
+}
+
+// sortOption is one entry of the phones' "Sort by" select.
+type sortOption struct{ Value, Label string }
+
+// sortOptions are the sortable columns in both directions: "Name, sorted ascending", ...
+func (l *List) sortOptions(m kit.Messages) []sortOption {
+	var out []sortOption
+	for _, c := range l.Columns {
+		if !c.Sort {
+			continue
+		}
+		asc, desc := sortOption{c.Key, c.Label + ", " + m.SortedAsc}, sortOption{"-" + c.Key, c.Label + ", " + m.SortedDesc}
+		if c.DescFirst {
+			out = append(out, desc, asc)
+		} else {
+			out = append(out, asc, desc)
+		}
+	}
+	return out
+}

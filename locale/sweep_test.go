@@ -4,6 +4,7 @@ import (
 	"context"
 	"html"
 	"io"
+	"net/http/httptest"
 	"reflect"
 	"regexp"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/chart/svg"
@@ -84,6 +86,22 @@ func children(c templ.Component, inner string) templ.Component {
 	})
 }
 
+func sweepList(target string) *listpage.List {
+	return listpage.New(httptest.NewRequest("GET", target, nil), listpage.Config{PageSize: 10, PageSizes: []int{10, 25},
+		Columns: []listpage.Column{{Key: "name", Label: "Name", Sort: true}, {Key: "amount", Label: "Betrag", Sort: true, Num: true}}})
+}
+
+func listpageTable(target string, rows []listpage.Row) templ.Component {
+	return listpage.Table(sweepList(target), listpage.TableProps{Caption: "Kunden", Rows: rows})
+}
+
+// listpageCard has a footer with page sizes and the phones' sort select.
+func listpageCard() templ.Component {
+	l := sweepList("/x?sort=-amount")
+	listpage.Paginate(l, make([]int, 40), nil)
+	return listpage.Card(l)
+}
+
 var sweepCases = map[string]templ.Component{
 	"trending up":   trending.Trending(trending.Props{Value: 9.5}),
 	"trending down": trending.Trending(trending.Props{Value: -4}),
@@ -92,7 +110,10 @@ var sweepCases = map[string]templ.Component{
 		Series: []chart.Serie{{Name: "A", Data: []float64{60}}, {Name: "B", Data: []float64{40}}}}),
 	"svg bar": svg.Chart(svg.Props{Type: chart.Bar, Table: true, Categories: []string{"x", "y"},
 		Series: []chart.Serie{{Name: "A", Data: []float64{1200.5, 3}}}}),
-	"shell": children(shell.Page(shell.Props{Title: "T"}), "<p>content</p>"),
+	"listpage table":        listpageTable("/x?sort=-amount&q=zzz", nil),
+	"listpage table sorted": listpageTable("/x?sort=name", []listpage.Row{{Cells: []templ.Component{templ.Raw("Ada"), templ.Raw("1")}}}),
+	"listpage card":         listpageCard(),
+	"shell":                 children(shell.Page(shell.Props{Title: "T"}), "<p>content</p>"),
 }
 
 func TestGermanSweep(t *testing.T) {
