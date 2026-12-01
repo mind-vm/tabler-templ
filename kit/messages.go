@@ -83,6 +83,51 @@ type Messages struct {
 	// htmx: the message for a failed request whose details stay on the server, and for a lost connection.
 	ErrorGeneric string
 	Offline      string
+	// Package trending: the hidden read-out before the change ("Increased by 9.5%").
+	TrendUp   string
+	TrendDown string
+	TrendSame string
+}
+
+// PluralForm is the grammatical number a count takes, after the CLDR plural categories.
+type PluralForm int
+
+const (
+	PluralOther PluralForm = iota // the default form, and the only one many texts need
+	PluralZero
+	PluralOne
+	PluralTwo
+	PluralFew
+	PluralMany
+)
+
+// Plural is a text with a form per count, e.g. {One: "%d source", Other: "%d sources"}. English and
+// German fill One and Other (and Zero where it reads better: "No results"); a language with more forms
+// fills Few and Many. A form left empty reads as Other. Use it for new texts that carry a number, so a
+// count of 1 does not read "1 sources"; locale.Locale.N picks the form for the language.
+type Plural struct {
+	Zero, One, Two, Few, Many, Other string
+}
+
+// Form returns the text of form f, or Other when that form is empty.
+func (p Plural) Form(f PluralForm) string {
+	s := ""
+	switch f {
+	case PluralZero:
+		s = p.Zero
+	case PluralOne:
+		s = p.One
+	case PluralTwo:
+		s = p.Two
+	case PluralFew:
+		s = p.Few
+	case PluralMany:
+		s = p.Many
+	}
+	if s == "" {
+		return p.Other
+	}
+	return s
 }
 
 var (
@@ -101,7 +146,8 @@ var (
 		ShowPassword: "Show password", HidePassword: "Hide password", PasswordStrength: "Password strength",
 		Required: " (required)",
 		Back:     "Back", ToggleDetails: "Show or hide details", UnsavedChanges: "Unsaved changes",
-		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server."}
+		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
+		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,"}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
@@ -117,30 +163,49 @@ var (
 		ShowPassword: "Passwort zeigen", HidePassword: "Passwort verbergen", PasswordStrength: "Passwortstärke",
 		Required: " (Pflichtfeld)",
 		Back:     "Zurück", ToggleDetails: "Details ein- oder ausblenden", UnsavedChanges: "Ungespeicherte Änderungen",
-		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuche es noch einmal.", Offline: "Keine Verbindung zum Server."}
+		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
+		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,"}
 )
 
 type messagesKey struct{}
 
-// WithMessages returns a context whose components render m.
+// WithMessages returns a context whose components render m. Fields that are empty fall back to English
+// (a nested group field by field, a Plural as a whole) here, once per request, so T does no work and
+// an app's own Messages keep working when a new version of the kit adds texts.
 func WithMessages(ctx context.Context, m Messages) context.Context {
+	fillEmpty(reflect.ValueOf(&m).Elem(), reflect.ValueOf(English))
 	return context.WithValue(ctx, messagesKey{}, m)
 }
 
-// T returns the context's Messages, English by default. Empty fields fall back to English, so an
-// app's own Messages keep working when a new version of the kit adds texts.
+// T returns the context's Messages, English by default.
 func T(ctx context.Context) Messages {
-	m, ok := ctx.Value(messagesKey{}).(Messages)
-	if !ok {
-		return English
+	if m, ok := ctx.Value(messagesKey{}).(Messages); ok {
+		return m
 	}
-	v, en := reflect.ValueOf(&m).Elem(), reflect.ValueOf(English)
-	for i := range v.NumField() {
-		if f := v.Field(i); f.Kind() == reflect.String && f.String() == "" {
-			f.SetString(en.Field(i).String())
+	return English
+}
+
+// fillEmpty copies the texts of src into the empty strings of dst, walking nested structs. A Plural
+// is empty, and copied, only when none of its forms is set: an empty Zero or Two is meant.
+func fillEmpty(dst, src reflect.Value) {
+	switch dst.Kind() {
+	case reflect.String:
+		if dst.String() == "" {
+			dst.Set(src)
+		}
+	case reflect.Struct:
+		if dst.Type() == reflect.TypeOf(Plural{}) {
+			if dst.Interface().(Plural) == (Plural{}) {
+				dst.Set(src)
+			}
+			return
+		}
+		for i := range dst.NumField() {
+			if dst.Field(i).CanSet() {
+				fillEmpty(dst.Field(i), src.Field(i))
+			}
 		}
 	}
-	return m
 }
 
 // Or returns s, or fallback when s is empty.

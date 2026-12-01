@@ -24,6 +24,7 @@
 package svg
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strconv"
@@ -33,6 +34,8 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Limits of a chart; series and categories beyond them are not drawn.
@@ -104,6 +107,8 @@ type Props struct {
 	StartAngle, EndAngle float64
 	// Hollow is the hole of a donut or radial bar in percent of its radius, default 60 (donut) or 65.
 	Hollow float64
+
+	percent string // what follows a percentage: "%", or " %" on a German page; set from the context
 }
 
 // FromChart converts chart.Props. Fields the SVG charts do not have (toolbar, zoom, brush, y axes,
@@ -150,6 +155,22 @@ func (p Props) height() float64 {
 	return 10
 }
 
+// localized returns p with the page's locale where Format is unset (see chart.Format) and its way of
+// writing a percentage; English leaves both as they are.
+func (p Props) localized(ctx context.Context) Props {
+	l := locale.From(ctx)
+	if p.Format.IsZero() && l.Number != locale.English.Number {
+		p.Format = l.Number
+	}
+	if s := l.PercentSuffix(); s != "%" {
+		p.percent = s
+	}
+	return p
+}
+
+// suffix is what follows a percentage.
+func (p Props) suffix() string { return kit.Or(p.percent, "%") }
+
 // plain is v in Format, without YFormatter's suffix.
 func (p Props) plain(v float64) string {
 	return p.Format.Format(v)
@@ -159,7 +180,7 @@ func (p Props) format(v float64) string {
 	s := p.plain(v)
 	switch p.YFormatter {
 	case chart.Percent:
-		return s + "%"
+		return s + p.suffix()
 	case chart.SuffixK:
 		s += "K"
 	}
@@ -921,7 +942,7 @@ func (p Props) roundView() view {
 		if k == 1 {
 			w = ring - 2
 		}
-		pct := func(x float64) string { return p.plain(x) + "%" }
+		pct := func(x float64) string { return p.plain(x) + p.suffix() }
 		for i, s := range series {
 			r := 50 - 1 - w/2 - float64(i)*(w+gapW)
 			x := math.Min(val(s), 100)
@@ -970,7 +991,7 @@ func (p Props) roundView() view {
 			if total > 0 {
 				share = x / total
 			}
-			title := s.Name + ": " + f(value(s, 0)) + " (" + p.plain(math.Round(share*1000)/10) + "%)"
+			title := s.Name + ": " + f(value(s, 0)) + " (" + p.plain(math.Round(share*1000)/10) + p.suffix() + ")"
 			if share > 0 {
 				v.Shapes = append(v.Shapes, shape{D: sector(R, r, a, a+share*360), Class: "chart-svg-slice", Style: fmt.Sprintf("fill:var(--s%d)", i), Title: title})
 				if p.DataLabels && share >= .05 {
@@ -980,7 +1001,7 @@ func (p Props) roundView() view {
 					if r == 0 {
 						lr = R * .62
 					}
-					v.Texts = append(v.Texts, text{X: 50 + lr*math.Sin(rad), Y: 50 - lr*math.Cos(rad) + 2, Text: p.plain(math.Round(share*100)) + "%", Class: "chart-svg-pl"})
+					v.Texts = append(v.Texts, text{X: 50 + lr*math.Sin(rad), Y: 50 - lr*math.Cos(rad) + 2, Text: p.plain(math.Round(share*100)) + p.suffix(), Class: "chart-svg-pl"})
 				}
 			}
 			a += share * 360

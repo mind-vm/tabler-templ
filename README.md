@@ -499,15 +499,24 @@ over the theme's. A theme of your own is a `themes.Theme` value (e.g. `Primary: 
 
 ## Texts and languages
 
-The kit renders only a few texts itself (aria-labels such as "Close", "Previous page"). Set them once per
-request; props still override them per call:
+The kit renders only a few texts itself (aria-labels such as "Close", "Previous page"). Package `locale`
+bundles them with what else a language needs (the `<html lang>` tag, number, percent, money and date
+formats, month and weekday names, plural forms). Set it once per request; props still override it per call:
 
 ```go
-ctx = kit.WithMessages(r.Context(), kit.German) // or your own kit.Messages{…}
+ctx = locale.With(r.Context(), locale.German) // or locale.Middleware(pick) around your handler
 ```
 
-There are no translation files in the kit. An app with several languages picks the `Messages` for the
-request's language (and translates its own texts with whatever it uses, e.g. go-i18n).
+English is the default and renders exactly as before. German writes `1.234,5`, `12,5 %`, `1.234,56 €`,
+`02.01.2026` and addresses the reader with "Sie". `locale.Match(r.Header.Get("Accept-Language"), locale.English,
+locale.German)` picks one from the request. `trending`, the SVG and ECharts charts (`chart`, `chart/svg`) and
+the shell's `<html lang>` follow it so far; more components move over in later releases, and until then
+`kit.WithMessages(ctx, kit.German)` (texts only) and `Format: chart.German` keep working. Another language is a copy of
+`locale.German` with its own `Tag` and texts: a field left empty shows English, so new kit texts never break it.
+Texts with a count use `kit.Plural` and `locale.Locale.N(p, n)`.
+
+There are no translation files in the kit. An app translates its own texts with whatever it uses, e.g.
+go-i18n, and formats numbers and dates with `locale.From(ctx)`.
 
 ## Serve Tabler yourself
 

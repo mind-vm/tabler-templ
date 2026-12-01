@@ -209,6 +209,7 @@ func (p Props) attributes() templ.Attributes {
 
 // Chart is a chart.
 templ Chart(p Props) {
+	{{ p = p.localized(ctx) }}
 	<div
 		id={ "chart-" + p.ID }
 		class={ kit.Classes("position-relative", kit.If(p.Size == SizeSmall, "chart-sm"), kit.If(p.Size == SizeLarge, "chart-lg"), p.Class) }
