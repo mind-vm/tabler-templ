@@ -35,6 +35,9 @@ templ Search(l *List) {
 			@form.Input(form.InputProps{Type: "search", Name: l.QueryParam, Value: l.Query, Placeholder: l.Placeholder,
 				Attributes: templ.Attributes{"aria-label": m.SearchLabel}})
 		</div>
+		for _, h := range l.hidden() {
+			<input type="hidden" name={ h[0] } value={ h[1] }/>
+		}
 		for _, f := range l.Filters {
 			@form.Select(form.SelectProps{Name: f.Name, Empty: f.Label, Options: options(f.Options), Selected: f.Value,
 				Attributes: templ.Attributes{"aria-label": f.Label, "data-kit-list-submit": true}})
@@ -43,7 +46,7 @@ templ Search(l *List) {
 			{ m.Search }
 		}
 		if l.Active() {
-			@button.Button(button.Props{Href: l.Path, Variant: button.VariantGhost}) {
+			@button.Button(button.Props{Href: l.ResetLink(), Variant: button.VariantGhost}) {
 				{ m.Reset }
 			}
 		}

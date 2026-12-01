@@ -36,6 +36,12 @@ type Config struct {
 	PageParam   string // URL parameter of the page, default "page"
 	QueryParam  string // URL parameter of the search, default "q"
 	PageSize    int    // default DefaultPageSize
+
+	Columns     []Column // the columns; sorting needs Key, Sort and DescFirst (state.go)
+	DefaultSort string   // the order without ?sort=, e.g. "-due": the action-driven order of GS-53
+	SortParam   string   // URL parameter of the sort, default "sort"
+	SizeParam   string   // URL parameter of the page size, default "size"
+	PageSizes   []int    // sizes a visitor may pick with ?size=; empty: PageSize is fixed (GS-50)
 }
 
 // List is the state of one list page.
@@ -44,9 +50,16 @@ type List struct {
 	Path    string
 	Query   string
 	Filters []Filter
+	// Set by New from the URL (state.go):
+	Sort string     // key of the sorted column, "" for none
+	Desc bool       // descending
+	Size int        // rows per page
+	Keep url.Values // the request's other query parameters, kept by every link and the search form
 	// Set by Paginate:
 	Page, Pages     int
 	Total, From, To int
+
+	defSize int // page size without ?size=
 }
 
 // New reads search, filters and page from the request. Unknown filter values count as "all".
@@ -60,6 +73,12 @@ func New(r *http.Request, c Config, filters ...Filter) *List {
 	if c.PageSize <= 0 {
 		c.PageSize = DefaultPageSize
 	}
+	if c.SortParam == "" {
+		c.SortParam = "sort"
+	}
+	if c.SizeParam == "" {
+		c.SizeParam = "size"
+	}
 	q := r.URL.Query()
 	l := &List{Config: c, Path: r.URL.Path, Query: strings.TrimSpace(q.Get(c.QueryParam)), Filters: filters}
 	for i, f := range l.Filters {
@@ -71,6 +90,7 @@ func New(r *http.Request, c Config, filters ...Filter) *List {
 		}
 	}
 	l.Page, _ = strconv.Atoi(q.Get(c.PageParam))
+	l.readState(q)
 	return l
 }
 
@@ -95,26 +115,6 @@ func (l *List) Active() bool {
 		}
 	}
 	return false
-}
-
-// Link leads to a page and keeps search and filters.
-func (l *List) Link(page int) string {
-	v := url.Values{}
-	if l.Query != "" {
-		v.Set(l.QueryParam, l.Query)
-	}
-	for _, f := range l.Filters {
-		if f.Value != "" {
-			v.Set(f.Name, f.Value)
-		}
-	}
-	if page > 1 {
-		v.Set(l.PageParam, strconv.Itoa(page))
-	}
-	if len(v) == 0 {
-		return l.Path
-	}
-	return l.Path + "?" + v.Encode()
 }
 
 // Paginate keeps the rows for which keep is true (all rows when keep is nil) and returns the current
