@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -281,7 +282,7 @@ func TestGS50_PagesOf25AndStateInURL(t *testing.T) {
 	c := newClient(t)
 	_, body := c.get(pathCustomers)
 	assert.Contains(t, body, "1–25 von 58")
-	assert.Len(t, regexp.MustCompile(`<select[^>]*data-kit-list-submit`).FindAllString(body, -1), 1, "one filter")
+	assert.Len(t, regexp.MustCompile(`<select class="form-select"[^>]*data-kit-list-submit`).FindAllString(body, -1), 1, "one filter (the phones' sort select is the order, not a filter)")
 	_, body = c.get(pathCustomers + "?posten=gruen&page=2")
 	assert.Contains(t, body, "26–")
 	assert.Contains(t, body, `href="/reference/kunden?posten=gruen"`, "the link to page 1 keeps the filter")
@@ -292,7 +293,7 @@ func TestGS50_PagesOf25AndStateInURL(t *testing.T) {
 func TestGS52_Columns(t *testing.T) {
 	c := newClient(t)
 	_, body := c.get(pathCustomers)
-	assert.Contains(t, body, `<td class="text-end ref-num">`)
+	assert.Regexp(t, `<td class="text-end kit-num ref-num[^"]*"[^>]*>[\d.]+,\d\d\s*€`, body)
 	assert.Contains(t, body, `ref-pill`)
 	assert.Regexp(t, `class="status[^"]*ref-signal"><span class="status-dot"></span>überfällig`, body)
 }
@@ -705,7 +706,7 @@ func TestGS52_DeadlineWithTimeLeft(t *testing.T) {
 	assert.Contains(t, body, `title="18.11.2026, 12:00 Uhr"`)
 }
 
-// GS-54: the offers become cards below 768 px, every cell names its column; the customers scroll instead.
+// GS-54: the offers and customers become cards below 768 px, every cell names its column.
 func TestGS54_OffersBecomeCards(t *testing.T) {
 	c := newClient(t)
 	_, body := c.get(pathOffers)
@@ -714,7 +715,8 @@ func TestGS54_OffersBecomeCards(t *testing.T) {
 	row := body[i : i+strings.Index(body[i:], "</tr>")]
 	assert.Equal(t, strings.Count(row, "<td"), strings.Count(row, "data-label="), "every cell has its label")
 	_, body = c.get(pathCustomers)
-	assert.NotContains(t, body, "table-mobile-md")
+	assert.Contains(t, body, "table-mobile-md", "the customers are cards on phones too, with the sort select above")
+	assert.Contains(t, body, `<td data-label="Name">`)
 }
 
 // B-10, GS-34, KA-01, KA-02: the AI proposes, the person changes and sends; nothing is sent without them.
@@ -844,4 +846,131 @@ func TestGS09_IconSubsetComplete(t *testing.T) {
 	}
 	out, err := exec.Command("go", "run", "../../cmd/static", "-check", "-out", "static", ".").CombinedOutput()
 	assert.NoError(t, err, "%s\nrun: go run ./cmd/static -out examples/reference/static -css tabler,tabler-themes ./examples/reference/...", out)
+}
+
+// firstColumn returns the text of the n-th cell of every body row (tags cut away).
+func firstColumn(body string, n int) []string {
+	tag := regexp.MustCompile(`<[^>]*>`)
+	var out []string
+	rows := regexp.MustCompile(`(?s)<tr[^>]*>(.*?)</tr>`)
+	cell := regexp.MustCompile(`(?s)<td[^>]*>(.*?)</td>`)
+	i := strings.Index(body, "<tbody>")
+	for _, r := range rows.FindAllStringSubmatch(body[i:], -1) {
+		cs := cell.FindAllStringSubmatch(r[1], -1)
+		if len(cs) > n {
+			out = append(out, strings.TrimSpace(tag.ReplaceAllString(cs[n][1], "")))
+		}
+	}
+	return out
+}
+
+// GS-53 and GS-50: column sorting is an addition; the action-driven order stays without ?sort=, the
+// sorted header says so (aria-sort), the links keep the filter and the sort lives in the URL.
+func TestGS53_CustomerSortIsAnAddition(t *testing.T) {
+	c := newClient(t)
+	_, body := c.get(pathCustomers)
+	assert.NotContains(t, body, "aria-sort", "no column is sorted by default")
+	assert.Equal(t, "Bürgerhaus Altstadt", firstColumn(body, 0)[0], "overdue first, as before")
+	assert.Contains(t, body, `href="/reference/kunden?sort=name"`)
+	assert.Contains(t, body, `href="/reference/kunden?sort=-revenue"`, "revenue starts descending")
+
+	_, body = c.get(pathCustomers + "?sort=name")
+	assert.Equal(t, 1, strings.Count(body, "aria-sort="))
+	assert.Contains(t, body, `aria-sort="ascending"`)
+	names := firstColumn(body, 0)
+	assert.True(t, slices.IsSortedFunc(names, func(a, b string) int { return strings.Compare(fold(a), fold(b)) }), "%v", names)
+	assert.Contains(t, body, `href="/reference/kunden?sort=-name"`, "the sorted header flips")
+
+	_, body = c.get(pathCustomers + "?sort=-revenue&posten=gruen")
+	assert.Contains(t, body, `aria-sort="descending"`)
+	assert.Contains(t, body, `href="/reference/kunden?posten=gruen&amp;sort=revenue"`, "the sort link keeps the filter and goes back to page 1")
+	assert.Contains(t, body, `<option value="gruen" selected`)
+}
+
+// GS-51: nothing from the URL reaches the order but a key of the allow-list; anything else shows the default.
+func TestGS51_UnknownSortKeyIsIgnored(t *testing.T) {
+	c := newClient(t)
+	_, plain := c.get(pathCustomers)
+	for _, q := range []string{"?sort=no", "?sort=-signal", "?sort=name;drop", "?sort=--name", "?sort=revenue%20desc"} {
+		got, body := c.get(pathCustomers + q)
+		assert.Equal(t, 200, got, q)
+		assert.NotContains(t, body, "aria-sort", q)
+		assert.Equal(t, firstColumn(plain, 0), firstColumn(body, 0), q)
+	}
+}
+
+// GS-53: requests are listed by what needs action (open first, earliest deadline) and the Frist header
+// says so; the other columns sort too.
+func TestGS53_RequestsDefaultOrderAndSort(t *testing.T) {
+	c := newClient(t)
+	_, body := c.get(pathRequests)
+	assert.Equal(t, []string{"R-2026-001", "R-2026-002", "R-2026-003"}, firstColumn(body, 5)[:3])
+	assert.Regexp(t, `<th[^>]*aria-sort="ascending"[^>]*>.*?Frist`, body, "the default order is the Frist column ascending")
+	_, body = c.get(pathRequests + "?sort=-due")
+	assert.Equal(t, "R-2026-003", firstColumn(body, 5)[0], "reversed: the decided ones first")
+	_, body = c.get(pathRequests + "?sort=subject")
+	subjects := firstColumn(body, 1)
+	assert.True(t, slices.IsSortedFunc(subjects, func(a, b string) int { return strings.Compare(fold(a), fold(b)) }), "%v", subjects)
+}
+
+// GS-44, GS-60: the bulk action discards the ticked open requests for one reason, asks first, comes back
+// to the list with its sort and says how many; only open requests have a checkbox.
+func TestGS44_BulkDiscardWithReason(t *testing.T) {
+	c := newClient(t)
+	_, body := c.get(pathRequests + "?sort=subject")
+	assert.Equal(t, 2, strings.Count(body, `name="id"`), "only the two open requests can be selected")
+	assert.Contains(t, body, `<form id="anfragen-sammel" method="post" action="/reference/anfragen/verwerfen"`)
+	assert.Contains(t, body, `name="return" value="/reference/anfragen?sort=subject"`)
+	assert.Contains(t, body, `data-kit-confirm="Die ausgewählten Vorschläge verwerfen? Es wird nichts gesendet."`)
+	assert.Contains(t, body, `Alle Zeilen dieser Seite auswählen`)
+
+	got, body, to := c.post(pathRequests+"/verwerfen", url.Values{"id": {"R-2026-001", "R-2026-002", "R-2026-003"}, "reason": {""}, "return": {pathRequests + "?sort=subject"}})
+	assert.Equal(t, 200, got)
+	assert.Equal(t, pathRequests+"?sort=subject", to)
+	assert.Contains(t, body, "Bitte wählen Sie einen Grund.")
+	q, _ := c.app.store.Request("R-2026-001")
+	assert.Equal(t, RequestOpen, q.Status, "no reason: nothing changed")
+
+	_, body, to = c.post(pathRequests+"/verwerfen", url.Values{"id": {"R-2026-001", "R-2026-002", "R-2026-003"}, "reason": {"Erst intern klären"}, "return": {pathRequests + "?sort=subject"}})
+	assert.Equal(t, pathRequests+"?sort=subject", to)
+	assert.Contains(t, body, "2 Vorschläge verworfen; nichts wurde gesendet. Schon entschieden: 1.")
+	for _, no := range []string{"R-2026-001", "R-2026-002"} {
+		q, _ = c.app.store.Request(no)
+		assert.Equal(t, RequestDiscarded, q.Status, no)
+		assert.Contains(t, q.History[len(q.History)-1].Text, "Vorschlag verworfen: Erst intern klären")
+	}
+	q, _ = c.app.store.Request("R-2026-003")
+	assert.Equal(t, RequestAnswered, q.Status, "a decided request stays as it was")
+	assert.Equal(t, 0, strings.Count(body, `name="id"`), "nothing open is left")
+
+	_, body, _ = c.post(pathRequests+"/verwerfen", url.Values{"reason": {"Inhalt falsch"}})
+	assert.Contains(t, body, "Es ist keine Anfrage ausgewählt.")
+	_, _, to = c.post(pathRequests+"/verwerfen", url.Values{"reason": {"Inhalt falsch"}, "return": {"https://evil.example/"}})
+	assert.Equal(t, pathRequests, to, "only a local address is followed")
+}
+
+// GS-63: read-only: no checkboxes, no bar, and the server refuses the bulk action too.
+func TestGS63_ReadOnlyHasNoBulkAction(t *testing.T) {
+	c := newClient(t)
+	c.app.store.SetReadOnly(true)
+	_, body := c.get(pathRequests)
+	assert.NotContains(t, body, "data-kit-select")
+	assert.NotContains(t, body, "data-kit-bulk")
+	got, _, _ := c.post(pathRequests+"/verwerfen", url.Values{"id": {"R-2026-001"}, "reason": {"Inhalt falsch"}})
+	assert.Equal(t, http.StatusForbidden, got)
+	q, _ := c.app.store.Request("R-2026-001")
+	assert.Equal(t, RequestOpen, q.Status)
+}
+
+// GS-70: the list's texts come from the German locale; htmx comes from the bundle (GS-09).
+func TestGS70_ListTextsGermanAndHTMXFromTheBundle(t *testing.T) {
+	c := newClient(t)
+	_, body := c.get(pathCustomers + "?sort=name")
+	assert.Contains(t, body, "Sortieren nach")
+	assert.Contains(t, body, "aufsteigend sortiert")
+	assert.Contains(t, body, `hx-target="#kunden"`)
+	assert.Contains(t, body, "/npm/htmx.org@")
+	_, body = c.get(pathRequests)
+	assert.NotContains(t, body, "hx-target", "the requests list is the plain, no-JS path")
+	assert.NotContains(t, body, "/npm/htmx.org@")
 }

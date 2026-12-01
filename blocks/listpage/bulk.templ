@@ -24,6 +24,9 @@ type BulkProps struct {
 	Rows int
 	// Class is added to the bar.
 	Class string
+	// Mobile is the breakpoint below which the table shows cards and no header (TableProps.Mobile, "md" by
+	// default): the bar then holds its own "select all on this page" box, because the header's is gone.
+	Mobile string
 }
 
 // BulkBar is the form the row checkboxes belong to: the count ("2 of 25 selected"), the actions given as
@@ -55,6 +58,10 @@ templ BulkBar(l *List, p BulkProps) {
 		{ l.bulkAttrs(p)... }
 	>
 		<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>
+		<label class={ "form-check m-0 kit-list-bulk-all d-" + mobileOf(p.Mobile) + "-none" } data-kit-select-all-label hidden>
+			<input type="checkbox" class="form-check-input" form={ p.ID } data-kit-select-all/>
+			<span class="form-check-label">{ m.SelectAllPage }</span>
+		</label>
 		<span class="kit-list-bulk-count text-secondary" aria-live="polite" data-kit-bulk-count data-texts={ selectedTexts(ctx, n) } hidden></span>
 		{ children... }
 		<button type="reset" class="btn btn-ghost-secondary ms-auto" data-kit-bulk-clear>
@@ -63,6 +70,15 @@ templ BulkBar(l *List, p BulkProps) {
 		</button>
 	</form>
 	@bulkScript()
+}
+
+// mobileOf is the breakpoint of the phone layout: sm, md, lg or xl, "md" for anything else.
+func mobileOf(s string) string {
+	switch s {
+	case "sm", "lg", "xl":
+		return s
+	}
+	return "md"
 }
 
 // bulkScript is the selection script, once per page. With HTMX, Card renders it before the card, so a swap
@@ -85,6 +101,7 @@ templ bulkScript() {
 					});
 					Q(id, "input[data-kit-select-all]").forEach(function (a) {
 						a.hidden = false;
+						if (a.parentNode.hasAttribute("data-kit-select-all-label")) a.parentNode.hidden = false;
 						a.checked = rows.length > 0 && n === rows.length;
 						a.indeterminate = n > 0 && n < rows.length;
 					});

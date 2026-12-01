@@ -48,7 +48,7 @@ var Components = []Component{
 	{Name: "Step", Doc: "ui/components/step", Astro: []string{"Steps"}, Status: Done, Package: "steps"},
 	{Name: "Switch icon", Doc: "ui/components/switch-icon", Astro: []string{"SwitchIcon"}, Status: Done, Package: "switchicon"},
 	{Name: "Tab", Doc: "ui/components/tab", Status: Done, Package: "nav"},
-	{Name: "Table", Doc: "ui/components/table", Status: Partial, Package: "table", Note: "table wrapper and empty row only"},
+	{Name: "Table", Doc: "ui/components/table", Status: Done, Package: "table"},
 	{Name: "Tag", Doc: "ui/components/tag", Astro: []string{"Tag", "TagList"}, Status: Done, Package: "tag"},
 	{Name: "Text shimmer", Doc: "ui/components/text-shimmer", Astro: []string{"TextShimmer"}, Status: Done, Package: "shimmer"},
 	{Name: "Timeline", Doc: "ui/components/timeline", Astro: []string{}, Status: Done, Package: "timeline"},

@@ -1,6 +1,7 @@
 package listpage_test
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -141,4 +142,23 @@ func TestReturnFollowsLocalPathsOnly(t *testing.T) {
 	w := httptest.NewRecorder()
 	listpage.Return(w, httptest.NewRequest("POST", "/b?return=/evil", nil), "/customers")
 	assert.Equal(t, "/customers", w.Header().Get("Location"))
+}
+
+// On phones the table is cards without a header, so the header's select-all is out of reach: the bar holds
+// the same box, shown only below the table's breakpoint and, like the header's, hidden until the script runs.
+func TestBulkBarSelectAllOnPhones(t *testing.T) {
+	l := newList("/x", listpage.Config{Columns: tcols})
+	bar := func(ctx context.Context, p listpage.BulkProps) string {
+		var sb strings.Builder
+		require.NoError(t, listpage.BulkBar(l, p).Render(templ.WithNonce(ctx, "n"), &sb))
+		return sb.String()
+	}
+	h := bar(t.Context(), listpage.BulkProps{ID: "bulk"})
+	assert.Contains(t, h, `<label class="form-check m-0 kit-list-bulk-all d-md-none" data-kit-select-all-label hidden>`)
+	assert.Contains(t, h, `<input type="checkbox" class="form-check-input" form="bulk" data-kit-select-all>`, "bound to the bulk form like the header's")
+	assert.Contains(t, h, `Select all rows on this page</span>`)
+	assert.Contains(t, h, `a.parentNode.hidden = false`, "the script reveals the label with the box")
+	assert.Contains(t, bar(t.Context(), listpage.BulkProps{ID: "bulk", Mobile: "lg"}), `kit-list-bulk-all d-lg-none`)
+	assert.Contains(t, bar(t.Context(), listpage.BulkProps{ID: "bulk", Mobile: "evil"}), `kit-list-bulk-all d-md-none`, "only a known breakpoint")
+	assert.Contains(t, bar(kit.WithMessages(t.Context(), kit.German), listpage.BulkProps{ID: "bulk"}), `Alle Zeilen dieser Seite auswählen</span>`)
 }

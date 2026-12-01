@@ -2,8 +2,14 @@ package reference
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/a-h/templ"
+
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/table"
 )
 
 // Requests from customers, each with a proposal that an AI prepared (B-10, GS-34, GS-44; concept Assistent
@@ -176,4 +182,91 @@ func (s *Store) seedRequests() {
 			},
 			Proposal: Proposal{Reply: "Vielen Dank, wir haben Frau Probe eingetragen.", Confidence: 0.9}},
 	}
+}
+
+// RequestColumns are the columns of the list of requests. The default order is the action-driven one of
+// GS-53 (open first, by deadline), which is the order of "due"; sorting by a column is an addition.
+var RequestColumns = []listpage.Column{
+	{Key: "subject", Label: "Betreff", Sort: true},
+	{Key: "customer", Label: "Kunde", Sort: true},
+	{Key: "due", Label: "Frist", Sort: true},
+	{Key: "status", Label: "Stand"},
+	{Key: "no", Label: "Nummer"},
+}
+
+// openFirst is GS-53: open requests before the decided ones, then the earlier deadline first.
+func openFirst(x, y Request) int {
+	if (x.Status == RequestOpen) != (y.Status == RequestOpen) {
+		if x.Status == RequestOpen {
+			return -1
+		}
+		return 1
+	}
+	return x.Due.Compare(y.Due)
+}
+
+// requestOrder is the allow-list of sort keys: a key from the URL is only looked up here.
+func requestOrder(names map[string]string) map[string]func(a, b Request) int {
+	return map[string]func(a, b Request) int{
+		"due":     openFirst,
+		"subject": func(a, b Request) int { return strings.Compare(fold(a.Subject), fold(b.Subject)) },
+		"customer": func(a, b Request) int {
+			return strings.Compare(fold(names[a.Customer]), fold(names[b.Customer]))
+		},
+	}
+}
+
+func requestsTable(rows []Request, names map[string]string, bulk bool) listpage.TableProps {
+	tp := listpage.TableProps{
+		Props:   table.Props{Card: true, VCenter: true, Responsive: true, Nowrap: true, Mobile: "md", Class: "ref-table"},
+		Caption: "Anfragen",
+		Rows: listpage.Rows(rows, func(r Request) listpage.Row {
+			row := listpage.Row{Cells: []templ.Component{requestSubject(r), textOf(names[r.Customer]), requestDue(r), requestPill(r.Status), monoText(r.No)}}
+			if bulk && r.Status == RequestOpen {
+				row.ID, row.Label = r.No, r.Subject
+			}
+			return row
+		}),
+	}
+	if bulk {
+		tp.BulkForm = formBulk
+	}
+	return tp
+}
+
+// reasonError is the message of a failed bulk action: the field's own text when there is one.
+func reasonError(err error) string {
+	var fe FieldErrors
+	if errors.As(err, &fe) && fe["reason"] != "" {
+		return fe["reason"]
+	}
+	return err.Error()
+}
+
+// openOf is the number of rows of the page that can be selected.
+func openOf(rows []Request) int {
+	n := 0
+	for _, r := range rows {
+		if r.Status == RequestOpen {
+			n++
+		}
+	}
+	return n
+}
+
+// DiscardMany discards the open requests in nos for one reason, in one go. It returns how many it
+// discarded; a request that is not open (or unknown) is skipped and counted in skipped. A reason that is not
+// from the list changes nothing (GS-44).
+func (s *Store) DiscardMany(nos []string, reason string) (done, skipped int, err error) {
+	if !slices.Contains(DiscardReasons, reason) {
+		return 0, 0, FieldErrors{"reason": "Bitte wählen Sie einen Grund."}
+	}
+	for _, no := range nos {
+		if _, err := s.Discard(no, reason, ""); err == nil {
+			done++
+		} else {
+			skipped++
+		}
+	}
+	return done, skipped, nil
 }

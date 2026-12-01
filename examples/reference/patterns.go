@@ -45,7 +45,7 @@ var patterns = []pattern{
 		Summary: "Suche, ein Filter, 25 Zeilen und Seiten; Status als Pille, Ampel als Punkt mit Wort, Zustand in der Adresse.",
 		What:    "Eine Liste von Datensätzen mit Titel und Hauptaktion, Suche, einem Filter, Tabelle und Seiten.",
 		When:    "Für jeden Bereich der Seitenleiste mit vielen Datensätzen. Sortiert wird nach dem, was zu tun ist (hier: überfällige Posten oben).",
-		Try:     "Suchen Sie „muehl“: Es findet auch „Mühlhausen“ und „Mühlenweg“. Blättern, filtern, dann Zurück im Browser. Am Handy scrollen die Kunden in ihrer Insel, die Angebote werden zu Karten; ihre Frist zeigt die Restzeit.",
+		Try:     "Suchen Sie „muehl“: Es findet auch „Mühlhausen“ und „Mühlenweg“. Blättern, filtern, dann Zurück im Browser. Klicken Sie auf „Umsatz 2026“ oder „Name“, um zu sortieren; der Zustand steht in der URL. Am Handy werden Kunden und Angebote zu Karten, die Sortierung steht darüber; die Frist der Angebote zeigt die Restzeit.",
 		Rules:   []string{"GS-31", "GS-50", "GS-51", "GS-52", "GS-53", "GS-54"},
 		Blocks:  []block{{"blocks/listpage", "New, Paginate, Card"}, {"table", "Table, Props.Mobile"}, {"deadline", "Deadline"}, {"status", "Status"}, {"badge", "Badge"}},
 		Link:    pathConcept + "#71-anzeigen",
