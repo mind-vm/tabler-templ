@@ -196,19 +196,36 @@ templ Footer(l *List) {
 		<div class="kit-list-footer" { l.boost()... }>
 			<span class="text-secondary" aria-live="polite">{ strconv.Itoa(l.From) }–{ strconv.Itoa(l.To) } { kit.T(ctx).Of } { strconv.Itoa(l.Total) }</span>
 			if len(l.PageSizes) > 1 {
-				<nav class="kit-list-sizes text-secondary" aria-label={ kit.T(ctx).RowsPerPage }>
-					<span>{ kit.T(ctx).RowsPerPage }</span>
-					for _, n := range l.sizes() {
-						if n == l.Size {
-							<strong aria-current="true">{ strconv.Itoa(n) }</strong>
-						} else {
-							<a href={ templ.SafeURL(l.SizeLink(n)) }>{ strconv.Itoa(n) }</a>
-						}
-					}
-				</nav>
+				@sizeForm(l)
 			}
 			@pagination.Pagination(pagination.Props{Page: l.Page, Pages: l.Pages, Href: l.Link, Class: "m-0"})
 		</div>
+	}
+}
+
+// sizeForm is the page-size select of the footer: a GET form that repeats the rest of the state (search,
+// filters, sort, other parameters) and starts on page 1. Without JavaScript a check button submits it;
+// the script of the filters submits it when the choice changes, boosted with htmx like the other controls.
+templ sizeForm(l *List) {
+	{{ m := kit.T(ctx) }}
+	<form method="get" action={ templ.URL(l.Path) } class="kit-list-sizes text-secondary" { l.boost()... }>
+		for _, h := range l.sizeHidden() {
+			<input type="hidden" name={ h[0] } value={ h[1] }/>
+		}
+		<label for={ l.sizeID() }>{ m.RowsPerPage }</label>
+		<select id={ l.sizeID() } name={ l.SizeParam } class="form-select form-select-sm" data-kit-list-submit>
+			for _, n := range l.sizes() {
+				<option value={ strconv.Itoa(n) } selected?={ n == l.Size }>{ strconv.Itoa(n) }</option>
+			}
+		</select>
+		<noscript>
+			<button type="submit" class="btn btn-sm btn-icon" aria-label={ m.RowsPerPage }>
+				@icon.Icon("ti-check")
+			</button>
+		</noscript>
+	</form>
+	if !l.HTMX {
+		@submitScript()
 	}
 }
 
@@ -230,7 +247,16 @@ const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap
 @media (max-width:1199.98px){td.kit-num-xl{text-align:start!important}}
 .kit-list-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem 1rem;border-bottom:var(--tblr-border-width) solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary)}
 .kit-list-select{width:1%;white-space:nowrap}
-.kit-list-sizes{display:flex;gap:.5rem;align-items:center}
+.kit-list-sizes{display:flex;gap:.5rem;align-items:center;margin:0}
+.kit-list-sizes .form-select{width:auto}
+.kit-list-sticky{overflow:auto;overscroll-behavior:contain;max-height:var(--kit-list-h,min(70vh,36rem))}
+@media (min-width:576px){.kit-list-sticky-from-sm{overflow:auto;overscroll-behavior:contain;max-height:var(--kit-list-h,min(70vh,36rem))}}
+@media (min-width:768px){.kit-list-sticky-from-md{overflow:auto;overscroll-behavior:contain;max-height:var(--kit-list-h,min(70vh,36rem))}}
+@media (min-width:992px){.kit-list-sticky-from-lg{overflow:auto;overscroll-behavior:contain;max-height:var(--kit-list-h,min(70vh,36rem))}}
+@media (min-width:1200px){.kit-list-sticky-from-xl{overflow:auto;overscroll-behavior:contain;max-height:var(--kit-list-h,min(70vh,36rem))}}
+.kit-list-h-sm{--kit-list-h:min(70vh,20rem)}
+.kit-list-h-lg{--kit-list-h:min(80vh,52rem)}
+.kit-list-sticky thead th,.kit-list-sticky-from-sm thead th,.kit-list-sticky-from-md thead th,.kit-list-sticky-from-lg thead th,.kit-list-sticky-from-xl thead th{position:sticky;top:0;z-index:2;background:linear-gradient(var(--tblr-bg-surface-tertiary,transparent),var(--tblr-bg-surface-tertiary,transparent)) var(--tblr-bg-surface);background-clip:padding-box;box-shadow:inset 0 calc(-1*var(--tblr-border-width)) 0 var(--tblr-border-color)}
 .kit-list-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}
 .kit-list[data-kit-list]{position:relative}
 .kit-list table:focus{outline:none}

@@ -123,9 +123,51 @@ func TestPhoneSortSelectAndFooter(t *testing.T) {
 	assert.Less(t, strings.Index(h, `value="-amount"`), strings.Index(h, `value="amount"`))
 	assert.Contains(t, h, "data-kit-list-submit]", "the submit script is there for the select")
 	assert.Contains(t, h, `aria-live="polite"`)
-	assert.Contains(t, h, `<strong aria-current="true">10</strong>`)
-	assert.Contains(t, h, `Rows per page`)
-	assert.Contains(t, h, `<a href="/x?sort=-amount">25</a>`)
+	assert.Contains(t, h, `<label for="list-size">Rows per page</label>`)
+	assert.Contains(t, h, `<select id="list-size" name="size" class="form-select form-select-sm" data-kit-list-submit><option value="10" selected>10</option><option value="25">25</option></select>`)
+	assert.Contains(t, h, `<noscript><button type="submit"`, "a button for visitors without JavaScript")
+}
+
+func TestPageSizeFormKeepsState(t *testing.T) {
+	l := newList("/x?q=ada&status=open&sort=-amount&size=10&page=2&theme=dark", listpage.Config{Columns: tcols, PageSizes: []int{10, 25}, PageSize: 25})
+	listpage.Paginate(l, make([]int, 40), nil)
+	var sb strings.Builder
+	require.NoError(t, listpage.Footer(l).Render(t.Context(), &sb))
+	h := sb.String()
+	for _, want := range []string{`name="q" value="ada"`, `name="status" value="open"`, `name="sort" value="-amount"`, `name="theme" value="dark"`} {
+		assert.Contains(t, h, `<input type="hidden" `+want+`>`)
+	}
+	assert.NotContains(t, h, `<input type="hidden" name="size"`, "the select sends the size")
+	assert.NotContains(t, h, `<input type="hidden" name="page"`, "a new size starts on page 1")
+}
+
+func TestPageSizeFormBoostedWithHTMX(t *testing.T) {
+	l := newList("/x", listpage.Config{Columns: tcols, PageSizes: []int{10, 25}, PageSize: 25, HTMX: true})
+	listpage.Paginate(l, make([]int, 40), nil)
+	var sb strings.Builder
+	require.NoError(t, listpage.Footer(l).Render(t.Context(), &sb))
+	h := sb.String()
+	i := strings.Index(h, `class="kit-list-sizes`)
+	require.GreaterOrEqual(t, i, 0)
+	form := h[i : i+strings.Index(h[i:], ">")]
+	assert.Contains(t, form, `hx-boost="true"`)
+	assert.Contains(t, form, `hx-target="#list"`)
+	assert.NotContains(t, h, "<script", "with htmx the script is hoisted before the card")
+}
+
+func TestStickyTable(t *testing.T) {
+	render := func(p listpage.TableProps) string {
+		l := newList("/x", listpage.Config{Columns: tcols})
+		var sb strings.Builder
+		require.NoError(t, listpage.Table(l, p).Render(t.Context(), &sb))
+		return sb.String()
+	}
+	assert.NotContains(t, render(listpage.TableProps{}), `class="table-responsive`, "opt-in")
+	h := render(listpage.TableProps{Sticky: true})
+	assert.Contains(t, h, `<div class="table-responsive kit-list-sticky" tabindex="0">`)
+	h = render(listpage.TableProps{Sticky: true, StickyHeight: "lg", Props: table.Props{Mobile: "md", Wrapper: "mt-2"}})
+	assert.Contains(t, h, `class="table-responsive mt-2 kit-list-sticky-from-md kit-list-h-lg"`, "the box starts where the cards end")
+	assert.Contains(t, h, "<thead")
 }
 
 func TestGermanTable(t *testing.T) {
