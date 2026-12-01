@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.29.0
+
+German as a first-class language across the kit, and tables for real data: sorting, filtering with the state in the
+URL, selection with bulk actions, partial updates with htmx, a sticky header and a phone layout. The fast tests run in
+CI again.
+
+- **Changed text, `kit`:** `kit.German` addresses the user with "Sie" instead of "du", like the assistant always did.
+  An app that shows German kit texts reads "Sie" after the update (#131).
+- **Changed behaviour, `blocks/listpage`:** `List.Link` keeps the page's other query parameters (and sort and page
+  size), as `layout.ThemeHref` does; a link built for page 2 no longer drops an app's own parameters (#130).
+- **`locale` (new):** one value per request holds the language tag, the texts (`kit.Messages`) and the formats for
+  numbers, percent, currency and dates, with plurals. `locale.With(ctx, locale.German)` or `locale.Middleware` makes a
+  page German: texts with "Sie", `1.234,56 €`, `12,5 %` (no-break space), `Jan.`, `März`, Monday first.
+  Precedence: a component's own prop, then the old per-package override, then the locale, then English. English
+  output is unchanged (#131, #129).
+- **Locale everywhere:** the assistant (`kit.Messages.Assistant`; `assistant.Texts` is an alias, `assistant.WithTexts`
+  is deprecated; table cells without thousands grouping, so years and numbers stay `2024`) (#132); the components'
+  texts and aria-labels (#134); datepicker, calendar, the ECharts time axis and percent labels, progress, motion
+  counter and deadline (#136); the app blocks (auth, layout, modals, error pages, search, legal, cookie) and
+  `<html lang>` from the locale (#138). `chart.Format` is an alias of `locale.NumberFormat`. A German sweep test fails
+  on English words in German pages, and a ratchet keeps the remaining English fallbacks from growing (#129).
+- **Demo:** the language switch in the navbar works (`?lang=de`, remembered in a cookie); the reference app runs on
+  `locale.German` (#140).
+- **`blocks/listpage`, tables (#128):**
+  - sorting by column (`sort=name`, `sort=-name`), page sizes, links that keep the query; `OrderSQL` takes SQL only
+    from the app's allow-list, `SortRows` for lists in memory (#130);
+  - `Table`, `Head`, `Rows[T]`: sortable headers with `aria-sort`, number columns, columns hidden on phones, cards
+    with labels below a breakpoint and a "Sort by" select there; `table.SortLink`, `table.AriaSort` (#133);
+  - row selection for the current page with a bulk bar ("2 of 25 selected"), confirmation for destructive actions,
+    `Selected` and `Return` (local paths only); works without JavaScript (#135);
+  - opt-in partial updates with htmx (`Config.HTMX`, `Live`, `Lazy`, `l.Partial(r)`, `l.Vary(w)`), a loading state
+    with `aria-busy`, focus kept after a swap (#137);
+  - an opt-in sticky header in its own scroll box (`TableProps.Sticky`) and a page-size select (#139);
+  - the reference app sorts `/kunden` and discards requests in bulk on `/anfragen`; the crud example sorts by header;
+    select-all on phones; README "Lists for real data"; GS-53 notes that column sorting is an addition (#142).
+- **CI:** build, a check that the generated templ files are current, `go vet` and `go test -short` run on every pull
+  request again; the reference app's HTTP tests run locally (#127).
+
 ## v0.28.0
 
 Tabler 1.7.5, a light/dark switch without a reload, neutral counts in the sidebar, htmx in the bundle and charts
