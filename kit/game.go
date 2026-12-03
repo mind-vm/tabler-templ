@@ -53,6 +53,14 @@ type GameTexts struct {
 	DayFrozen  string
 	DayToday   string
 	DayFuture  string
+
+	// Celebrate.
+	YouWin       string // the title of a win
+	LevelUp      string // the title of a level-up
+	LevelReached string // its text, fmt with the level: "You reached level %s"
+	Unlocked     string // the title of an unlocked achievement
+	Birthday     string // the title of a birthday card
+	Continue     string // the default action's label
 }
 
 // RarityTexts are the names of the rarities of an achievement.
@@ -67,7 +75,8 @@ var (
 		Quests: "Quests", QuestsOpen: Plural{One: "%d quest open", Other: "%d quests open"}, QuestsReady: Plural{One: "%d reward ready", Other: "%d rewards ready"},
 		Claim: "Claim reward", Claimed: "Claimed", QuestDone: "Completed", QuestExpired: "Expired", Reward: "Reward: %s", RewardTitle: "Reward",
 		Streak: Plural{Zero: "No streak yet", One: "%d-day streak", Other: "%d-day streak"}, BestStreak: Plural{One: "Best: %d day", Other: "Best: %d days"},
-		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming"}
+		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming",
+		YouWin: "You won!", LevelUp: "Level up!", LevelReached: "You reached level %s", Unlocked: "Achievement unlocked", Birthday: "Happy birthday!", Continue: "Continue"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
 		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
 		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
@@ -76,5 +85,6 @@ var (
 		Quests: "Aufgaben", QuestsOpen: Plural{One: "%d Aufgabe offen", Other: "%d Aufgaben offen"}, QuestsReady: Plural{One: "%d Belohnung bereit", Other: "%d Belohnungen bereit"},
 		Claim: "Belohnung abholen", Claimed: "Abgeholt", QuestDone: "Abgeschlossen", QuestExpired: "Abgelaufen", Reward: "Belohnung: %s", RewardTitle: "Belohnung",
 		Streak: Plural{Zero: "Noch keine Serie", One: "%d Tag in Folge", Other: "%d Tage in Folge"}, BestStreak: Plural{One: "Rekord: %d Tag", Other: "Rekord: %d Tage"},
-		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch"}
+		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch",
+		YouWin: "Gewonnen!", LevelUp: "Neues Level!", LevelReached: "Sie haben Level %s erreicht", Unlocked: "Erfolg freigeschaltet", Birthday: "Alles Gute zum Geburtstag!", Continue: "Weiter"}
 )

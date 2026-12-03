@@ -28,6 +28,7 @@ func gameRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /gamification/claim", gameClaimHandler)
 	mux.HandleFunc("POST /gamification/reset", gameQuestReset)
+	gameCelebrateRoutes(mux)
 }
 
 templ gameLink() {
@@ -269,6 +270,7 @@ templ gamePage(reward templ.Component, now time.Time) {
 					@game.Quests(game.QuestsProps{HTMX: true, Hidden: gameQuestHidden(), Now: now}, gameQuests(gameQuestList(now, true)))
 				}
 			</div>
+			@gameCelebrateSection()
 			<div class="col-12">
 				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The achievements use them for their rarity (common: grays, rare: blue, epic: epic, legendary: gold); the leaderboard follows.") {
 					<div class="row g-4">
