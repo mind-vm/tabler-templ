@@ -27,11 +27,12 @@ const view = page.frameLocator("#view");
 await view.locator("#orders tr").first().waitFor();
 const log = (method) => page.locator(`#log li[data-method="${method}"]`);
 
-// Permissions: _meta.ui.permissions becomes the iframe's allow attribute.
-check((await page.locator("#view").getAttribute("allow")) === "clipboard-write", "iframe allow = clipboard-write");
-check((await page.locator("#permissions").textContent()) === "clipboard-write", "host shows the granted permission");
+// Permissions: the demo view needs none, so the host grants none (no allow attribute). The resource
+// _meta.ui.permissions -> allow mapping is covered by the Go tests.
+check((await page.locator("#view").getAttribute("allow")) === null, "no iframe allow attribute");
+check((await page.locator("#permissions").textContent()) === "none", "host shows no granted permission");
 const ui = await page.evaluate(async () => (await (await fetch("mcpapp/resource?uri=ui://orders/list")).json())._meta.ui);
-check(JSON.stringify(ui.permissions) === '{"clipboardWrite":{}}', "resource _meta.ui.permissions");
+check(ui.permissions === undefined, "resource declares no permissions");
 
 // The view declared its display modes and the host offered fullscreen: the button shows.
 const fullscreen = view.locator('[data-mcp-display="fullscreen"]');
