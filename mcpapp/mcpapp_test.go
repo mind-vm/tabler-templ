@@ -148,3 +148,56 @@ func TestBridgeIsTheEmbeddedScript(t *testing.T) {
 		}
 	}
 }
+
+func TestModelContextAndDisplayAttributes(t *testing.T) {
+	if a := ModelContext("3 orders open"); len(a) != 1 || a["data-mcp-context"] != "3 orders open" {
+		t.Errorf("ModelContext = %v", a)
+	}
+	if a := Fullscreen(); len(a) != 1 || a["data-mcp-display"] != "fullscreen" {
+		t.Errorf("Fullscreen = %v", a)
+	}
+	if a := Display(DisplayPiP); a["data-mcp-display"] != "pip" {
+		t.Errorf("Display = %v", a)
+	}
+}
+
+func TestPermissions(t *testing.T) {
+	none := ResourceMeta{NoCSP: true}.Meta()
+	if _, ok := none["ui"].(map[string]any)["permissions"]; ok {
+		t.Error("permissions declared without being asked for")
+	}
+	p := Permissions{Camera: true, Geolocation: true, ClipboardWrite: true}
+	got := jsonOf(t, ResourceMeta{NoCSP: true, Permissions: p}.Meta())
+	if got != `{"ui":{"permissions":{"camera":{},"clipboardWrite":{},"geolocation":{}}}}` {
+		t.Errorf("permissions meta = %s", got)
+	}
+	if a := p.Allow(); a != "camera geolocation clipboard-write" {
+		t.Errorf("Allow = %q", a)
+	}
+	if a := (Permissions{}).Allow(); a != "" {
+		t.Errorf("empty Allow = %q", a)
+	}
+}
+
+func TestDisplayModesAndDimensions(t *testing.T) {
+	html := page(t, context.Background(), Props{Title: "x"})
+	if !strings.Contains(html, `data-display-modes="inline,fullscreen"`) {
+		t.Error("default display modes missing")
+	}
+	// The root scrolls only under a limit from the host's containerDimensions.
+	for _, want := range []string{"[data-mcp-bounded]", "--mcp-max-height", "--mcp-height", "overflow:auto", "[data-mcp-display][hidden]"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("document CSS lacks %s", want)
+		}
+	}
+	html = page(t, context.Background(), Props{Title: "x", DisplayModes: []string{DisplayInline}})
+	if !strings.Contains(html, `data-display-modes="inline"`) {
+		t.Error("own display modes missing")
+	}
+	for _, want := range []string{"ui/update-model-context", "ui/request-display-mode", "containerDimensions",
+		"availableDisplayModes", "maxHeight", "data-mcp-context", "data-mcp-display", "updateContext", "requestDisplayMode"} {
+		if !strings.Contains(bridgeJS, want) {
+			t.Errorf("bridge lacks %s", want)
+		}
+	}
+}

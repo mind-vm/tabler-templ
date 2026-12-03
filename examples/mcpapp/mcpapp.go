@@ -147,7 +147,7 @@ func (a *App) Resource(ctx context.Context, uri string) (map[string]any, error) 
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"uri": uri, "mimeType": mcpapp.MIMEType, "text": html, "_meta": mcpapp.ResourceMeta{}.Meta()}, nil
+	return map[string]any{"uri": uri, "mimeType": mcpapp.MIMEType, "text": html, "_meta": mcpapp.ResourceMeta{Permissions: mcpapp.Permissions{ClipboardWrite: true}}.Meta()}, nil
 }
 
 // Call runs the tool name with args.

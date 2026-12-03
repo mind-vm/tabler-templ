@@ -16,6 +16,10 @@
 //   - A tool answers with HTML in its result's _meta (ResultMeta, key MetaHTML). The bridge puts the HTML
 //     of the tool that opened the view into the element marked Result, and that of a Tool call into its
 //     Target. The model reads the result's text content, not the HTML.
+//   - ModelContext on a button tells the model something (ui/update-model-context); Display and
+//     Fullscreen ask the host for a display mode (ui/request-display-mode). The host's
+//     containerDimensions bound the root element, which scrolls (fixed or maximum height and width).
+//   - ResourceMeta.Permissions asks for the camera, microphone, geolocation and clipboard-write.
 //   - The host's theme (light or dark) is applied; with Props.HostStyles its colors, font and radius too.
 //
 // A resource is often loaded once and cached by the host, so it should be a shell (title, a spinner in the
@@ -42,6 +46,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -59,6 +64,13 @@ const (
 	// MetaHTML is the key of the HTML in a tool result's _meta (ResultMeta). The bridge also reads it from
 	// structuredContent, for hosts that do not pass _meta on.
 	MetaHTML = "io.github.mind-vm/tabler-templ/html"
+)
+
+// Display modes (Props.DisplayModes, Display).
+const (
+	DisplayInline     = "inline"
+	DisplayFullscreen = "fullscreen"
+	DisplayPiP        = "pip"
 )
 
 // Visibility of a tool (ToolMeta): who may call it.
@@ -130,8 +142,35 @@ type ResourceMeta struct {
 	// PrefersBorder asks the host for a border and a background around the view (true) or none (false);
 	// nil leaves it to the host.
 	PrefersBorder *bool
+	// Permissions asks the host to let the view use browser features (the host sets the iframe's allow
+	// attribute). A host may refuse, so feature-detect in the view.
+	Permissions Permissions
 	// Domain is a dedicated origin for the sandbox; its format depends on the host.
 	Domain string
+}
+
+// Permissions are the browser features a view asks for (_meta.ui.permissions).
+type Permissions struct {
+	Camera, Microphone, Geolocation, ClipboardWrite bool
+}
+
+func (p Permissions) empty() bool {
+	return !(p.Camera || p.Microphone || p.Geolocation || p.ClipboardWrite)
+}
+
+// Allow is the value of the iframe's allow attribute (Permissions Policy) for the permissions, which a
+// host sets: "camera microphone geolocation clipboard-write", only the requested ones.
+func (p Permissions) Allow() string {
+	var f []string
+	for _, x := range []struct {
+		on   bool
+		name string
+	}{{p.Camera, "camera"}, {p.Microphone, "microphone"}, {p.Geolocation, "geolocation"}, {p.ClipboardWrite, "clipboard-write"}} {
+		if x.on {
+			f = append(f, x.name)
+		}
+	}
+	return strings.Join(f, " ")
 }
 
 // Meta is the map for the resource's _meta.
@@ -159,6 +198,16 @@ func (m ResourceMeta) Meta() map[string]any {
 	}
 	if m.PrefersBorder != nil {
 		ui["prefersBorder"] = *m.PrefersBorder
+	}
+	if !m.Permissions.empty() {
+		perms := map[string]any{}
+		for k, on := range map[string]bool{"camera": m.Permissions.Camera, "microphone": m.Permissions.Microphone,
+			"geolocation": m.Permissions.Geolocation, "clipboardWrite": m.Permissions.ClipboardWrite} {
+			if on {
+				perms[k] = map[string]any{}
+			}
+		}
+		ui["permissions"] = perms
 	}
 	if m.Domain != "" {
 		ui["domain"] = m.Domain
@@ -210,6 +259,25 @@ func Target(selector string, outer bool) templ.Attributes {
 func Prompt(text string) templ.Attributes {
 	return templ.Attributes{"data-mcp-prompt": text}
 }
+
+// ModelContext makes a button tell the model something when clicked (ui/update-model-context): text, e.g.
+// what the view shows or what the user picked, which the host gives the model at its next turn. Each
+// update replaces the last one, and nothing appears in the conversation. In the view's own scripts use
+// mcpApp.updateContext.
+func ModelContext(text string) templ.Attributes {
+	return templ.Attributes{"data-mcp-context": text}
+}
+
+// Display makes a button ask the host for the display mode (ui/request-display-mode): DisplayInline,
+// DisplayFullscreen or DisplayPiP. The element is hidden when the host does not offer the mode or the view
+// did not declare it (Props.DisplayModes); pressing it while the mode is on goes back to inline. The host
+// answers with the mode it set, and the root element carries it as data-display-mode.
+func Display(mode string) templ.Attributes {
+	return templ.Attributes{"data-mcp-display": mode}
+}
+
+// Fullscreen is Display(DisplayFullscreen): a button that toggles the view to full screen and back.
+func Fullscreen() templ.Attributes { return Display(DisplayFullscreen) }
 
 // Result marks the element that receives the HTML of the result of the tool that opened the view.
 func Result() templ.Attributes {
