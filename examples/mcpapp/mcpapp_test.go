@@ -55,7 +55,7 @@ func TestCall(t *testing.T) {
 	ctx := context.Background()
 	a := New(NewStore())
 
-	r := a.Call(ctx, "list_orders", map[string]any{})
+	r := a.Call(ctx, "list_orders", map[string]any{}, nil)
 	if h := html(t, r); strings.Count(h, `<tr id="order-`) != 5 || !strings.Contains(h, `data-mcp-tool="find_orders"`) {
 		t.Errorf("list_orders HTML:\n%s", h)
 	}
@@ -63,15 +63,15 @@ func TestCall(t *testing.T) {
 		t.Errorf("the model's text: %q", r.Content[0].Text)
 	}
 
-	if h := html(t, a.Call(ctx, "find_orders", map[string]any{"query": "Lindenhof"})); strings.Count(h, "<tr") != 1 {
+	if h := html(t, a.Call(ctx, "find_orders", map[string]any{"query": "Lindenhof"}, nil)); strings.Count(h, "<tr") != 1 {
 		t.Errorf("find_orders HTML:\n%s", h)
 	}
 
-	h := html(t, a.Call(ctx, "complete_order", map[string]any{"id": "A-1001"}))
+	h := html(t, a.Call(ctx, "complete_order", map[string]any{"id": "A-1001"}, nil))
 	if !strings.HasPrefix(h, `<tr id="order-A-1001"`) || !strings.Contains(h, ">done<") || strings.Contains(h, "complete_order") {
 		t.Errorf("complete_order HTML:\n%s", h)
 	}
-	if !strings.Contains(a.Call(ctx, "list_orders", nil).Content[0].Text, "2400 EUR, due 2026-11-10, done") {
+	if !strings.Contains(a.Call(ctx, "list_orders", nil, nil).Content[0].Text, "2400 EUR, due 2026-11-10, done") {
 		t.Error("completed order not kept")
 	}
 
@@ -79,7 +79,7 @@ func TestCall(t *testing.T) {
 		name string
 		args map[string]any
 	}{{"complete_order", map[string]any{"id": "A-9"}}, {"drop_tables", nil}} {
-		if r := a.Call(ctx, c.name, c.args); !r.IsError {
+		if r := a.Call(ctx, c.name, c.args, nil); !r.IsError {
 			t.Errorf("%s: want an error, got %+v", c.name, r)
 		}
 	}

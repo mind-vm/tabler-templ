@@ -38,6 +38,13 @@ type Props struct {
 	// only the host's light or dark theme is applied and the view keeps Tabler's look.
 	HostStyles bool
 	Class      string // classes of the root element, default "p-3"
+	// RefreshOnLocale names an app-only tool that renders the same result as the tool that opened the view
+	// (it gets that tool's arguments). The model's first call carries no host language, so its result is in
+	// the server's; after it arrives the view calls this tool once, with the host's locale, and swaps the
+	// result in, so even the first view is in the host's language. It is called again when the host
+	// changes its language, and not at all when the host's language is the document's Lang. Off by default:
+	// it costs one round trip. The tool reads the locale with Context.
+	RefreshOnLocale string
 }
 
 // Document is the UI resource: an HTML document with Tabler, the kit's CSS and the bridge; the children
@@ -66,7 +73,7 @@ templ Document(p Props) {
 			@csp.Style(rootCSS)
 		</head>
 		<body>
-			<div class={ kit.Or(p.Class, "p-3") } data-mcp-root>
+			<div class={ rootClass(p) } data-mcp-root>
 				{ children... }
 			</div>
 			if b := bundleOf(p); p.Scripts && b != nil {
@@ -93,11 +100,22 @@ func kitCSS() templ.Component {
 	})
 }
 
+func rootClass(p Props) string {
+	if p.Class != "" {
+		return p.Class
+	}
+	return "p-3"
+}
+
 func bridge(p Props) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		attr := func(k, v string) string { return " " + k + `="` + templ.EscapeString(v) + `"` }
 		open := "<script" + csp.Attr(ctx) + attr("data-key", MetaHTML) + attr("data-protocol", ProtocolVersion) +
-			attr("data-name", kit.Or(p.App, p.Title)) + attr("data-version", p.Version)
+			attr("data-name", kit.Or(p.App, p.Title)) + attr("data-version", p.Version) +
+			attr("data-host-key", MetaHost) + attr("data-error", kit.T(ctx).MCPApp.Error)
+		if p.RefreshOnLocale != "" {
+			open += attr("data-refresh", p.RefreshOnLocale)
+		}
 		if p.HostStyles {
 			open += " data-host-styles"
 		}

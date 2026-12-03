@@ -3,23 +3,55 @@ package mcpapp
 import (
 	"context"
 	_ "embed"
-	"fmt"
 	"io"
+	"strings"
+	"time"
 
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/mcpapp"
 )
+
+// texts are the view's own texts in the demo's two languages: the kit's components follow the locale by
+// themselves, an app's texts do not.
+type texts struct {
+	Loading, Orders, Search, SearchLabel, SearchButton, Order, Customer, Amount, Due, Reminders, ReminderPrompt string
+	None, Overdue, Done, DoneButton                                                                string
+}
+
+var (
+	textsEN = texts{"Loading orders…", "Orders", "Search…", "Search orders", "Search", "Order", "Customer", "Amount", "Due",
+		"Draft reminders", "Write a short reminder e-mail for each overdue order.", "No orders found.", "overdue", "done", "Done"}
+	textsDE = texts{"Bestellungen werden geladen …", "Bestellungen", "Suchen …", "Bestellungen suchen", "Suchen", "Bestellung", "Kunde", "Betrag", "Fällig",
+		"Erinnerungen entwerfen", "Schreiben Sie für jede überfällige Bestellung eine kurze Erinnerungs-E-Mail.", "Keine Bestellungen gefunden.", "überfällig", "erledigt", "Erledigt"}
+)
+
+func textsOf(ctx context.Context) texts {
+	if strings.HasPrefix(locale.From(ctx).Tag, "de") {
+		return textsDE
+	}
+	return textsEN
+}
+
+// due writes the ISO date in the context's locale.
+func due(ctx context.Context, iso string) string {
+	if t, err := time.Parse("2006-01-02", iso); err == nil {
+		return locale.From(ctx).Date(t)
+	}
+	return iso
+}
 
 // shell is the resource: the card with a spinner where the tool's table goes. The host may cache it, so
 // it holds no data.
 templ shell() {
+	{{ t := textsOf(ctx) }}
 	<div class="card">
 		<div { mcpapp.Result()... }>
 			<div class="card-body text-center text-secondary py-5">
 				<div class="spinner-border spinner-border-sm me-2" role="status"></div>
-				Loading orders…
+				{ t.Loading }
 			</div>
 		</div>
 	</div>
@@ -27,19 +59,20 @@ templ shell() {
 
 // table is list_orders' result: search, the orders and a question for the model.
 templ table(query string, os []Order) {
+	{{ t := textsOf(ctx) }}
 	<div class="card-header">
-		<h3 class="card-title">Orders</h3>
+		<h3 class="card-title">{ t.Orders }</h3>
 		<div class="card-actions">
 			<form class="d-flex gap-2" { mcpapp.Tool("find_orders", nil, mcpapp.Target("#orders", false))... }>
-				<input class="form-control form-control-sm" type="search" name="query" value={ query } placeholder="Search…" aria-label="Search orders"/>
-				<button class="btn btn-sm" type="submit">Search</button>
+				<input class="form-control form-control-sm" type="search" name="query" value={ query } placeholder={ t.Search } aria-label={ t.SearchLabel }/>
+				<button class="btn btn-sm" type="submit">{ t.SearchButton }</button>
 			</form>
 		</div>
 	</div>
 	<div class="table-responsive">
 		<table class="table table-vcenter card-table">
 			<thead>
-				<tr><th>Order</th><th>Customer</th><th class="text-end">Amount</th><th>Due</th><th></th></tr>
+				<tr><th>{ t.Order }</th><th>{ t.Customer }</th><th class="text-end">{ t.Amount }</th><th>{ t.Due }</th><th></th></tr>
 			</thead>
 			<tbody id="orders">
 				@rows(os)
@@ -47,45 +80,47 @@ templ table(query string, os []Order) {
 		</table>
 	</div>
 	<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-		<button class="btn btn-primary btn-sm" type="button" { mcpapp.Prompt("Write a short reminder e-mail for each overdue order.")... }>
+		<button class="btn btn-primary btn-sm" type="button" { mcpapp.Prompt(t.ReminderPrompt)... }>
 			@icon.Icon("ti-mail")
-			Draft reminders
+			{ t.Reminders }
 		</button>
 		<a class="btn btn-ghost-secondary btn-sm" href="https://tabler.io">Tabler</a>
 	</div>
 }
 
 templ rows(os []Order) {
+	{{ t := textsOf(ctx) }}
 	for _, o := range os {
 		@row(o)
 	}
 	if len(os) == 0 {
-		<tr><td colspan="5" class="text-secondary text-center py-4">No orders found.</td></tr>
+		<tr><td colspan="5" class="text-secondary text-center py-4">{ t.None }</td></tr>
 	}
 }
 
 // row is one order; complete_order answers with it and the button swaps it in place.
 templ row(o Order) {
+	{{ t := textsOf(ctx) }}
 	<tr id={ "order-" + o.ID }>
 		<td class="text-secondary text-nowrap">{ o.ID }</td>
 		<td>
 			<div>{ o.Customer }</div>
 			<div class="text-secondary small">{ o.Item }</div>
 		</td>
-		<td class="text-end text-nowrap">{ fmt.Sprintf("%d €", o.Amount) }</td>
+		<td class="text-end text-nowrap">{ locale.From(ctx).Money(float64(o.Amount), "EUR") }</td>
 		<td>
-			{ o.Due }
+			{ due(ctx, o.Due) }
 			if o.Overdue {
-				<span class="badge bg-red-lt ms-1">overdue</span>
+				<span class="badge bg-red-lt ms-1">{ t.Overdue }</span>
 			}
 		</td>
 		<td class="text-end">
 			if o.Done {
-				<span class="badge bg-green-lt">done</span>
+				<span class="badge bg-green-lt">{ t.Done }</span>
 			} else {
 				<button class="btn btn-sm" type="button" { mcpapp.Tool("complete_order", map[string]any{"id": o.ID}, mcpapp.Target("#order-"+o.ID, true))... }>
 					@icon.Icon("ti-check")
-					Done
+					{ t.DoneButton }
 				</button>
 			}
 		</td>
@@ -117,6 +152,10 @@ templ hostPage() {
 										<div class="card-header">
 											<h3 class="card-title">Conversation</h3>
 											<div class="card-actions d-flex gap-2">
+												<div class="btn-group" role="group" aria-label="Host language">
+													<button class="btn btn-sm active" type="button" data-lang="en">EN</button>
+													<button class="btn btn-sm" type="button" data-lang="de">DE</button>
+												</div>
 												<div class="btn-group" role="group" aria-label="Host theme">
 													<button class="btn btn-sm active" type="button" data-theme="light">Light</button>
 													<button class="btn btn-sm" type="button" data-theme="dark">Dark</button>
