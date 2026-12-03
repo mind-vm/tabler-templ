@@ -210,10 +210,13 @@ func TestSetup(t *testing.T) {
 	}
 	out := b.String()
 	for _, want := range []string{`data-toasts="htmx-toasts"`, "window.kitHtmxSetup", `id="htmx-toasts"`, `id="htmx-dialog"`, `id="htmx-dialog-content"`, `nonce="n"`,
-		"responseHandling", "data-offline=\"No connection to the server.\"", "kit:close-dialog", "tablerCharts.destroy"} {
+		"responseHandling", "data-offline=\"No connection to the server.\"", "kit:close-dialog", "tablerCharts.destroy", "cfg.historyCacheSize = 0", "cfg.refreshOnHistoryMiss = true", "serverResponse", "Content-Security-Policy"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("Setup lacks %q", want)
 		}
+	}
+	if strings.Contains(out, "inlineScriptNonce") && !strings.Contains(out, "not used") {
+		t.Error("Setup must not use inlineScriptNonce")
 	}
 	if strings.Count(out, "data-allow-eval") != 1 { // only the script's own check
 		t.Error("eval must be off by default")
