@@ -22,6 +22,7 @@ import (
 
 func gameRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /gamification", templ.Handler(gamePage()))
+	gameCelebrateRoutes(mux)
 }
 
 templ gameLink() {
@@ -244,6 +245,7 @@ templ gamePage() {
 					@game.AchievementTile(game.Achievement{Title: "Founding member", Description: "Joined in the first month.", Icon: "ti-crown", Rarity: game.RarityLegendary, Earned: true, EarnedAt: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC), Share: 1.2, New: true})
 				}
 			</div>
+			@gameCelebrateSection()
 			<div class="col-12">
 				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The achievements use them for their rarity (common: grays, rare: blue, epic: epic, legendary: gold); the leaderboard follows.") {
 					<div class="row g-4">

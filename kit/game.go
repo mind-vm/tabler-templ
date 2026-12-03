@@ -42,6 +42,14 @@ type GameTexts struct {
 	DayFrozen  string
 	DayToday   string
 	DayFuture  string
+
+	// Celebrate.
+	YouWin       string // the title of a win
+	LevelUp      string // the title of a level-up
+	LevelReached string // its text, fmt with the level: "You reached level %s"
+	Unlocked     string // the title of an unlocked achievement
+	Birthday     string // the title of a birthday card
+	Continue     string // the default action's label
 }
 
 // RarityTexts are the names of the rarities of an achievement.
@@ -54,12 +62,14 @@ var (
 		Rarity:      RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"},
 		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet",
 		Streak: Plural{Zero: "No streak yet", One: "%d-day streak", Other: "%d-day streak"}, BestStreak: Plural{One: "Best: %d day", Other: "Best: %d days"},
-		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming"}
+		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming",
+		YouWin: "You won!", LevelUp: "Level up!", LevelReached: "You reached level %s", Unlocked: "Achievement unlocked", Birthday: "Happy birthday!", Continue: "Continue"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
 		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
 		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
 		Rarity:      RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"},
 		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge",
 		Streak: Plural{Zero: "Noch keine Serie", One: "%d Tag in Folge", Other: "%d Tage in Folge"}, BestStreak: Plural{One: "Rekord: %d Tag", Other: "Rekord: %d Tage"},
-		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch"}
+		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch",
+		YouWin: "Gewonnen!", LevelUp: "Neues Level!", LevelReached: "Sie haben Level %s erreicht", Unlocked: "Erfolg freigeschaltet", Birthday: "Alles Gute zum Geburtstag!", Continue: "Weiter"}
 )
