@@ -1,5 +1,38 @@
 # Changelog
 
+## v0.30.0
+
+Gamification blocks for community and learning apps, tabler-templ UIs inside AI clients as MCP Apps, and the first
+steps toward partial navigation: kit scripts that survive htmx swaps and a strict CSP in the reference app.
+
+- **Changed behaviour, `htmx`:** with `htmx.Setup`, Back and Forward reload the page instead of restoring htmx's
+  history snapshot (`historyCacheSize: 0`, `refreshOnHistoryMiss`). This removes the CSP errors on Back/Forward under a
+  nonce policy and keeps record data out of sessionStorage; Back costs one full page load. Scripts in a swapped
+  response run only when the server nonced them for that response (the nonce is rewritten to the page's) (#150).
+- **`blocks/game` (new, #141):** `Level`, `LevelBadge` and `AvatarRing` with an XP bar (#147); `Leaderboard` with
+  medals, the own row marked and pinned, rank change and an optional podium (#152); `Achievements` with rarity,
+  earned/locked/secret states, progress and share of members (#154); `Streak` with a week strip that starts on the
+  locale's first weekday (#155); `Quests` with a claim form (hidden fields, optional htmx) and the `Reward` toast
+  (#157); `Celebrate` for a win, level up, achievement or birthday, with optional confetti, and `metric.Gradient`
+  (#159); a community home in Arcade at `/gamification/community` and a README section (#160). Medal and rarity
+  colours are tested tokens (`themes.Tiers`, `--kit-tier-*`; load `themes.SignalStyles()` for their dark tones);
+  every block meets AA in every theme, light and dark, works without JavaScript, animates only without reduced
+  motion and takes texts, numbers and plurals from the locale. Arcade adds glow and shine through
+  `--kit-game-glow` and `--kit-game-shine`. `progress.Props.ValueText` is new.
+- **`mcpapp` (new, #144): tabler-templ UIs as MCP Apps** in AI clients: resources `text/html;profile=mcp-app`, tool
+  results with HTML for the view and text for the model, a bridge for tool calls, prompts and links (#92);
+  self-contained resources from a `cmd/static` bundle (`UseBundle`, `Props.Bundle`, `Props.CDN`; ~715 KB) (#146);
+  the host's language and theme on every tool call (`mcpapp.Context`, `Props.RefreshOnLocale`) (#149); model
+  context, display mode, container size and permissions from the stable spec 2026-01-26 (#153); lists with sorting,
+  paging, search, filters and bulk actions as tool calls (`listpage.Config.MCPTool`, inline confirmation for
+  destructive actions) (#158); charts and assistant result actions in views (`Props.Charts` inlines ECharts, ~2 MB;
+  `assistant.ResultActions`) (#161); `examples/mcpserver`, a server with the official Go SDK in its own module
+  (#151); docs in `docs/mcp-apps.md` (#162). Not yet tried in a real client; the docs say how.
+- **Partial navigation, first steps (#145):** the reference app sends a strict per-request nonce CSP and its browser
+  check fails on any violation (#148); `plugin.Once` and a guarded `plugin.Start`; `detail`, `rowedit`, `upload`,
+  `sidepanel` and `sidebar` set themselves up once per page and again for swapped content, and the detail state is a
+  JSON data block instead of an inline script (#156).
+
 ## v0.29.0
 
 German as a first-class language across the kit, and tables for real data: sorting, filtering with the state in the
