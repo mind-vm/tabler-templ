@@ -135,6 +135,8 @@ type Messages struct {
 	Modals ModalsTexts
 	// Settings: the theme settings panel's default sections.
 	Settings SettingsTexts
+	// MCPApp: the texts of package mcpapp's bridge.
+	MCPApp MCPAppTexts
 	// Cookie banner's link, legal page's headings, error page's title and button, the loader's heading,
 	// and the CRM deals' button.
 	LearnMore   string
@@ -215,7 +217,7 @@ var (
 		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s", Complete: "%s Complete", OfTotal: "%s of total",
 		Step: "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
 		Assistant: assistantEnglish, Calendar: calendarEnglish,
-		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish,
+		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, MCPApp: mcpappEnglish,
 		LearnMore: "Learn more", Permissions: "Permissions", Limitations: "Limitations", Conditions: "Conditions",
 		ErrorTitle: "Oops… You just found an error page", TakeMeHome: "Take me home", PageLoader: "Page loader", DealActions: "Deal actions"}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
@@ -244,7 +246,7 @@ var (
 		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen", Complete: "%s abgeschlossen", OfTotal: "%s vom Ganzen",
 		Step: "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
 		Assistant: assistantGerman, Calendar: calendarGerman,
-		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman,
+		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, MCPApp: mcpappGerman,
 		LearnMore: "Mehr erfahren", Permissions: "Berechtigungen", Limitations: "Einschränkungen", Conditions: "Bedingungen",
 		ErrorTitle: "Ups… Sie haben eine Fehlerseite gefunden", TakeMeHome: "Zur Startseite", PageLoader: "Seite lädt", DealActions: "Deal-Aktionen"}
 )

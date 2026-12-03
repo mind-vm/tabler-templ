@@ -5,6 +5,8 @@
 //   - list_orders (model and view): the open orders; shows the resource ui://orders/list, and its result
 //     carries the table as HTML for the view and a summary as text for the model.
 //   - complete_order (view only): marks an order as done; the result is the order's new row.
+//   - refresh_orders (view only): the same table; the view calls it once with the host's language
+//     (Props.RefreshOnLocale), because the model's call carries none.
 //   - find_orders (view only): the search form's tool; the result is the table's body.
 //
 // cmd/demo mounts it at /mcpapp with a host simulation: the page plays the host (Claude, ChatGPT …), loads
@@ -23,6 +25,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/mcpapp"
 )
 
@@ -125,6 +128,8 @@ func (a *App) Tools() []Tool {
 	return []Tool{
 		{Name: "list_orders", Description: "Lists the orders, optionally filtered by a search text, and shows them as a table.",
 			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.ToolMeta(ResourceURI)},
+		{Name: "refresh_orders", Description: "The order table again, in the host's language.",
+			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.AppToolMeta()},
 		{Name: "find_orders", Description: "Search form of the order table.",
 			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.AppToolMeta()},
 		{Name: "complete_order", Description: "Marks an order as done.",
@@ -137,7 +142,8 @@ func (a *App) Resource(ctx context.Context, uri string) (map[string]any, error) 
 	if uri != ResourceURI {
 		return nil, fmt.Errorf("unknown resource %q", uri)
 	}
-	html, err := mcpapp.Page(ctx, mcpapp.Props{Title: "Orders", App: "orders", Version: "1.0.0", HostStyles: true}, shell())
+	html, err := mcpapp.Page(ctx, mcpapp.Props{Title: "Orders", App: "orders", Version: "1.0.0", HostStyles: true,
+		Lang: "en", RefreshOnLocale: "refresh_orders"}, shell())
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +151,11 @@ func (a *App) Resource(ctx context.Context, uri string) (map[string]any, error) 
 }
 
 // Call runs the tool name with args.
-func (a *App) Call(ctx context.Context, name string, args map[string]any) Result {
+//
+// meta is the _meta of the tools/call: mcpapp.Context turns the host's language in it into the context's
+// locale (German or English, English by default), so the fragments are in the host's language.
+func (a *App) Call(ctx context.Context, name string, args map[string]any, meta map[string]any) Result {
+	ctx = mcpapp.Context(ctx, meta, locale.English, locale.German)
 	str := func(k string) string { s, _ := args[k].(string); return s }
 	html := func(c templ.Component, text string) Result {
 		h, err := mcpapp.Render(ctx, c)
@@ -155,7 +165,7 @@ func (a *App) Call(ctx context.Context, name string, args map[string]any) Result
 		return Result{Content: []Content{{Type: "text", Text: text}}, Meta: mcpapp.ResultMeta(h)}
 	}
 	switch name {
-	case "list_orders":
+	case "list_orders", "refresh_orders":
 		q := str("query")
 		os := a.store.find(q)
 		return html(table(q, os), summary(os))
@@ -213,12 +223,13 @@ func Register(mux *http.ServeMux) *App {
 		var req struct {
 			Name      string         `json:"name"`
 			Arguments map[string]any `json:"arguments"`
+			Meta      map[string]any `json:"_meta"`
 		}
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		writeJSON(w, a.Call(r.Context(), req.Name, req.Arguments))
+		writeJSON(w, a.Call(r.Context(), req.Name, req.Arguments, req.Meta))
 	})
 	return a
 }

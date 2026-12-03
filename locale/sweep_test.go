@@ -28,6 +28,7 @@ import (
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/mapview"
+	"github.com/mind-vm/tabler-templ/mcpapp"
 	"github.com/mind-vm/tabler-templ/progress"
 	"github.com/mind-vm/tabler-templ/rating"
 	"github.com/mind-vm/tabler-templ/signature"
@@ -136,6 +137,7 @@ var sweepCases = map[string]templ.Component{
 	"dropzone":              dropzone.Dropzone(dropzone.Props{ID: "d"}),
 	"form help":             form.Help(form.HelpProps{Content: "x"}),
 	"mapview":               mapview.Map(mapview.Props{ID: "m"}),
+	"mcpapp document":       mcpapp.Document(mcpapp.Props{Title: "x"}),
 	"progress steps":        progress.Steps(progress.StepsProps{Count: 3, Active: 2}),
 	"rating":                rating.Rating(rating.Props{ID: "r", Name: "r"}),
 	"signature":             signature.Pad(signature.Props{ID: "s", Clear: true}),
@@ -177,6 +179,7 @@ func TestGermanComponentTexts(t *testing.T) {
 		assert.Contains(t, out, want)
 	}
 	assert.Contains(t, renderIn(t, de, progress.Steps(progress.StepsProps{Count: 2})), "Schritt 2")
+	assert.Contains(t, renderIn(t, de, mcpapp.Document(mcpapp.Props{Title: "x"})), `data-error="Fehler"`)
 	assert.Contains(t, renderIn(t, de, tag.Tag(tag.Props{Text: "Alpha", Removable: true})), `aria-label="Alpha entfernen"`)
 	assert.Contains(t, renderIn(t, de, carousel.Carousel(carousel.Props{ID: "c", Indicators: carousel.Lines}, []carousel.Slide{{Src: "a.jpg"}})), `aria-label="Folie 1"`)
 	assert.Contains(t, renderIn(t, de, dropzone.Dropzone(dropzone.Props{ID: "d"})), "Klicken Sie oder ziehen Sie")
