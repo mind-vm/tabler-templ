@@ -1,7 +1,7 @@
 // Screenshots of the reference app (examples/reference) at the desktop (1400 × 950) and on a phone
 // (390 × 844), with its dialogs and the panel open, into docs/screenshots/reference/; at 1366 and 1280 px
 // the pages are checked without pictures (GS-14). It fails when a page
-// scrolls sideways (GS-14), when the browser logs an error, or when a page loads anything from outside.
+// scrolls sideways (GS-14), when the page breaks its Content-Security-Policy (nonce only), when the browser logs an error, or when a page loads anything from outside.
 // Usage: node reference.mjs http://localhost:8080 ../../docs/screenshots/reference
 // scripts/reference.sh starts the demo and runs it.
 import { chromium } from "playwright";
@@ -122,6 +122,9 @@ for (const [size, options, { check = false, fieldsOnly = false } = {}] of sizes)
     page.on("console", (m) => { if (m.type() === "error" && !/status of (404|403|422)/.test(m.text())) problems.push(`${size} ${name}: console: ${m.text()}`); });
     page.on("pageerror", (e) => problems.push(`${size} ${name}: ${e.message}`));
     page.on("request", (r) => { if (!r.url().startsWith(origin) && !r.url().startsWith("data:")) problems.push(`${size} ${name}: loads from outside: ${r.url()}`); });
+    // The page sends a strict Content-Security-Policy (nonce only): any violation fails the run.
+    await page.exposeFunction("kitCSPViolation", (d) => problems.push(`${size} ${name}: CSP violation: ${d}`));
+    await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.kitCSPViolation(`${e.violatedDirective} blocked ${e.blockedURI || "inline"} ${e.sample || ""}`.trim())));
     // A new context per shot keeps the panel's cookie from one shot out of the next.
     await context.clearCookies();
     const res = await page.goto(ref + path, { waitUntil: "networkidle" });

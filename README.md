@@ -507,6 +507,9 @@ w.Header().Set("Content-Security-Policy", "script-src 'nonce-"+nonce+"' https://
 next.ServeHTTP(w, r.WithContext(templ.WithNonce(r.Context(), nonce)))
 ```
 
+The reference app (`examples/reference`) sends such a policy with a new nonce per request and serves everything
+itself, so it has no external origin at all (`reference.Policy`); `scripts/reference.sh` fails on any violation.
+
 Styles still need `'unsafe-inline'`: some components and blocks set `style=` attributes (widths, colors,
 images), and Tabler's and ECharts' scripts add styles at run time. (With a nonce in `style-src`, browsers
 ignore `'unsafe-inline'`, so leave the nonce out of `style-src` for now.) `csp_test.go` checks that every
