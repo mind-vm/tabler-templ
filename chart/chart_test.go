@@ -221,3 +221,15 @@ func TestScriptFitsAxisLabels(t *testing.T) {
 		}
 	}
 }
+
+// Charts in content an MCP App's bridge swaps in start on mcp:swapped, once, like on htmx:afterSettle; the
+// script is guarded, so rendering it again (in a swapped result) adds no second listener.
+func TestStartsInMCPAppSwaps(t *testing.T) {
+	out := render(t, Script())
+	if !strings.Contains(out, "'mcp:swapped'") || strings.Count(out, "window.tablerCharts = {") != 1 {
+		t.Error("the script does not start charts after mcp:swapped")
+	}
+	if !strings.Contains(out, "if (window.tablerCharts) return;") {
+		t.Error("the script is not idempotent")
+	}
+}

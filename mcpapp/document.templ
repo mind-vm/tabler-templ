@@ -33,6 +33,13 @@ type Props struct {
 	CDN bool
 	// Scripts loads Tabler's script (inline from the bundle), for dropdowns, modals, tooltips and the like.
 	Scripts bool
+	// Charts loads ECharts and the script that starts package chart's charts, also in the HTML a tool
+	// result swaps in (the script of a swapped result does not run, so the resource carries it). With a
+	// bundle ECharts is inline, from the file cmd/vendor writes (echarts@<version>/dist/echarts.min.js, at
+	// the bundle's root or under npm/: `go run ./cmd/vendor -out <bundle> chart`), about 1 MB more; without
+	// one it is linked on cdn.Base, whose origin the default CSP declares. Charts drawn on the server
+	// (chart/svg) need none of this.
+	Charts bool
 	// Head is added to the head after Tabler, e.g. the app's own CSS inline.
 	Head templ.Component
 	// HostStyles takes the host's colors, font and radius for Tabler's (hostContext.styles); without it
@@ -84,6 +91,9 @@ templ Document(p Props) {
 				@inlineScripts(b)
 			} else if p.Scripts {
 				@assets.Scripts()
+			}
+			if p.Charts {
+				@charts(bundleOf(p))
 			}
 			@bridge(p)
 		</body>

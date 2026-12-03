@@ -42,6 +42,13 @@ type Props struct {
 	CDN bool
 	// Scripts loads Tabler's script (inline from the bundle), for dropdowns, modals, tooltips and the like.
 	Scripts bool
+	// Charts loads ECharts and the script that starts package chart's charts, also in the HTML a tool
+	// result swaps in (the script of a swapped result does not run, so the resource carries it). With a
+	// bundle ECharts is inline, from the file cmd/vendor writes (echarts@<version>/dist/echarts.min.js, at
+	// the bundle's root or under npm/: `go run ./cmd/vendor -out <bundle> chart`), about 1 MB more; without
+	// one it is linked on cdn.Base, whose origin the default CSP declares. Charts drawn on the server
+	// (chart/svg) need none of this.
+	Charts bool
 	// Head is added to the head after Tabler, e.g. the app's own CSS inline.
 	Head templ.Component
 	// HostStyles takes the host's colors, font and radius for Tabler's (hostContext.styles); without it
@@ -92,7 +99,7 @@ func Document(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Lang).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 60, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 67, Col: 16}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -110,7 +117,7 @@ func Document(p Props) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(p.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 66, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 73, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -208,6 +215,12 @@ func Document(p Props) templ.Component {
 			}
 		} else if p.Scripts {
 			templ_7745c5c3_Err = assets.Scripts().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if p.Charts {
+			templ_7745c5c3_Err = charts(bundleOf(p)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -127,6 +127,8 @@
 	var swap = function (el, html, outer) {
 		if (!el || html == null) return;
 		var parent = el.parentNode;
+		// charts in the replaced content: ECharts keeps its instance and listeners after the element is gone
+		if (window.tablerCharts) window.tablerCharts.destroy(el);
 		if (outer) {
 			var t = document.createElement('template');
 			t.innerHTML = html;

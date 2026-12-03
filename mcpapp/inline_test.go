@@ -11,6 +11,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/static"
 )
 
@@ -21,6 +22,8 @@ import (
 const (
 	budgetCSS    = 800 << 10
 	budgetScript = 950 << 10
+	// Props.Charts adds ECharts 6 (echarts.min.js, 1.07 MiB) and the chart script: 1,106 KiB, 1,969 KiB in all.
+	budgetCharts = budgetScript + 1200<<10
 )
 
 // fixture is a small bundle in the layout cmd/static writes, with font fallbacks, repeated @font-face
@@ -65,9 +68,76 @@ func TestInlineDocument(t *testing.T) {
 	}
 }
 
+// echartsFixture is fixture plus the file cmd/vendor writes for ECharts, at the bundle's root or under npm/.
+func echartsFixture(dir string) fstest.MapFS {
+	b := fixture()
+	b[dir+"echarts@"+chart.Version+"/dist/echarts.min.js"] = &fstest.MapFile{Data: []byte(`window.echarts={init:1};"</script>"`)}
+	return b
+}
+
+// With Props.Charts the document carries ECharts and the script that starts the charts, once each and
+// before the bridge: the script of a swapped result does not run, so the resource must have it.
+func TestInlineCharts(t *testing.T) {
+	for _, dir := range []string{"", "npm/"} {
+		html := page(t, context.Background(), Props{Title: "x", Bundle: echartsFixture(dir), Charts: true})
+		if refs := externalRefs(html); len(refs) > 0 {
+			t.Errorf("%q: external references: %v", dir, refs)
+		}
+		if strings.Contains(html, "jsdelivr") || strings.Contains(html, "src=") {
+			t.Errorf("%q: the document loads something", dir)
+		}
+		if n := strings.Count(html, "window.echarts={init:1}"); n != 1 {
+			t.Errorf("%q: ECharts inline %d times", dir, n)
+		}
+		if !strings.Contains(html, `<\/script>`) {
+			t.Errorf("%q: a </script> inside ECharts is not escaped", dir)
+		}
+		if n := strings.Count(html, "window.tablerCharts = "); n != 1 {
+			t.Errorf("%q: the chart script %d times", dir, n)
+		}
+		if !strings.Contains(html, "mcp:swapped") {
+			t.Errorf("%q: charts are not started in swapped content", dir)
+		}
+		lib, start, bridge := strings.Index(html, "window.echarts="), strings.Index(html, "window.tablerCharts = "), strings.Index(html, "ui/initialize")
+		if !(lib < start && start < bridge) {
+			t.Errorf("%q: order library %d, chart script %d, bridge %d", dir, lib, start, bridge)
+		}
+	}
+	if html := page(t, context.Background(), Props{Title: "x", Bundle: fixture()}); strings.Contains(html, "window.tablerCharts = ") {
+		t.Error("the chart script without Props.Charts")
+	}
+}
+
+func TestInlineChartsNonce(t *testing.T) {
+	ctx := templ.WithNonce(context.Background(), "n0nce")
+	html := page(t, ctx, Props{Title: "x", Bundle: echartsFixture(""), Charts: true})
+	// the sheets, the icon sheet, the root rule, ECharts, the chart script and the bridge
+	if n := strings.Count(html, `nonce="n0nce"`); n != 6 {
+		t.Errorf("nonces: %d", n)
+	}
+}
+
+func TestInlineChartsMissing(t *testing.T) {
+	_, err := Page(context.Background(), Props{Title: "x", Bundle: fixture(), Charts: true}, templ.NopComponent)
+	if err == nil || !strings.Contains(err.Error(), "cmd/vendor") {
+		t.Errorf("a bundle without ECharts: %v", err)
+	}
+}
+
+// Without a bundle ECharts is linked on cdn.Base, which the default CSP declares.
+func TestChartsLinked(t *testing.T) {
+	html := page(t, context.Background(), Props{Title: "x", Charts: true})
+	if !strings.Contains(html, `src="`+chart.LibraryURL()+`"`) || strings.Count(html, "window.tablerCharts = ") != 1 {
+		t.Error("ECharts is not linked")
+	}
+	if got := jsonOf(t, ResourceMeta{}.Meta()); !strings.Contains(got, "cdn.jsdelivr.net") {
+		t.Errorf("meta = %s", got)
+	}
+}
+
 func TestInlineWithoutScripts(t *testing.T) {
 	html := page(t, context.Background(), Props{Title: "x", Bundle: fixture()})
-	if strings.Contains(html, "window.tabler") || strings.Count(html, "<script") != 1 {
+	if strings.Contains(html, "window.tabler=1") || strings.Count(html, "<script") != 1 {
 		t.Error("Tabler's script inline without Props.Scripts")
 	}
 }
@@ -141,6 +211,7 @@ func TestInlineRealBundle(t *testing.T) {
 	}{
 		{"css", Props{Title: "x", Bundle: b}, budgetCSS},
 		{"css and script", Props{Title: "x", Bundle: b, Scripts: true}, budgetScript},
+		{"charts", Props{Title: "x", Bundle: b, Scripts: true, Charts: true}, budgetCharts},
 		{"vendors", Props{Title: "x", Bundle: b, Assets: assets.Props{Vendors: true}}, budgetCSS + 200<<10},
 	} {
 		if c.p.Assets.Vendors {

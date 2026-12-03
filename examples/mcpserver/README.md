@@ -9,8 +9,8 @@ SDK is not a dependency of the kit and `go test ./...` at the root does not buil
 
 | MCP method | What the server answers |
 |---|---|
-| `resources/list`, `resources/read` | `ui://orders/list`, MIME type `text/html;profile=mcp-app`, the page from `mcpapp.Page`, `_meta.ui.csp` |
-| `tools/list` | `list_orders` with `_meta.ui.resourceUri`; `refresh_orders`, `bulk_orders`, `complete_order` with `_meta.ui.visibility: ["app"]` (only the view calls them) |
+| `resources/list`, `resources/read` | `ui://orders/list` and `ui://orders/insights` (charts), MIME type `text/html;profile=mcp-app`, the page from `mcpapp.Page`, `_meta.ui.csp` |
+| `tools/list` | `list_orders` with `_meta.ui.resourceUri`; `refresh_orders`, `bulk_orders`, `complete_order` with `_meta.ui.visibility: ["app"]` (only the view calls them); `order_insights` shows the chart view (`ui://orders/insights`), with the view-only `refresh_insights` and `complete_overdue` |
 | `tools/call` | text for the model (the summary) and the table as HTML in `_meta` (`mcpapp.MetaHTML`); the host's language arrives in the call's `_meta` |
 
 ## How `_meta` is carried
@@ -41,7 +41,13 @@ go run ./cmd/static -out /tmp/orders-static ./examples/mcpapp   # at the repo ro
 cd examples/mcpserver && go run . -static /tmp/orders-static
 ```
 
-The resource is then about 700 KB (Tabler's CSS inline) and its `_meta.ui` declares no origins.
+The resource is then about 700 KB (Tabler's CSS inline) and its `_meta.ui` declares no origins. The chart view
+(`mcpapp.Props.Charts`) also inlines ECharts, which `cmd/vendor` writes into the same folder (about 1.1 MB more,
+2 MB in all); without it in the bundle reading that resource fails:
+
+```sh
+go run ./cmd/vendor -out /tmp/orders-static chart
+```
 
 (`-static` calls `mcpapp.UseBundle`. In a program of your own, embed the folder instead, see package
 `mcpapp`'s `UseBundle`.)

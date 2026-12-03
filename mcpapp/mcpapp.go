@@ -34,7 +34,10 @@
 //	// → CallToolResult{content: [{type: "text", text: summary}], _meta: mcpapp.ResultMeta(table)}
 //
 // Scripts inside swapped HTML do not run; Tabler's own components (dropdowns, modals) work with
-// Props.Scripts. With a bundle (UseBundle, Props.Bundle: the files cmd/static writes) the document is
+// Props.Scripts. Charts of package chart (ECharts) need Props.Charts: the document then carries ECharts
+// (about 1.1 MB, inline with a bundle) and the script that starts the charts, also in swapped results (the
+// bridge announces them as mcp:swapped and frees the charts of replaced content). Charts of chart/svg need
+// nothing. With a bundle (UseBundle, Props.Bundle: the files cmd/static writes) the document is
 // self-contained: Tabler, the icon subset and its fonts are inline and the resource declares no origin.
 // Without one Document links Tabler on cdn.Base, and everything the page loads from outside must be
 // declared in the resource's CSP (ResourceMeta); the default declares the origin of cdn.Base. The host's

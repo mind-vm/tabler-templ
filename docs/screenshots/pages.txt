@@ -20,3 +20,4 @@ tasks
 email-inbox
 widgets
 themes 1600
+gamification/community 1400 ?theme-pack=arcade&theme=dark

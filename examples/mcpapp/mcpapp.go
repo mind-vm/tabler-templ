@@ -9,6 +9,12 @@
 //   - bulk_orders (view only): the bulk bar's tool; marks the ticked orders (id) as done or reopens them
 //     (action) and answers with the list.
 //   - complete_order (view only): a row's button; marks one order as done and answers with the list.
+//   - order_insights (model and view): the second view, ui://orders/insights: assistant result blocks
+//     (figures, an ECharts bar chart, a table), a donut drawn on the server with chart/svg, and buttons
+//     (insights.go). ECharts is inlined into the resource with a bundle (mcpapp.Props.Charts); the host
+//     simulation opens it with /mcpapp?tool=order_insights. complete_overdue (a button's tool call) and
+//     refresh_insights (the host's language) are its view-only tools; its other buttons send a prompt
+//     to the conversation and tell the model what the view shows.
 //   - refresh_orders (view only): the same list; the view calls it once with the host's language
 //     (Props.RefreshOnLocale), because the model's call carries none.
 //
@@ -181,16 +187,30 @@ func (a *App) Tools() []Tool {
 			InputSchema: schema(map[string]any{"action": str, "id": map[string]any{"type": []string{"string", "array"}}}, "action", "id"), Meta: mcpapp.AppToolMeta()},
 		{Name: "complete_order", Description: "Marks an order as done.",
 			InputSchema: schema(map[string]any{"id": str}, "id"), Meta: mcpapp.AppToolMeta()},
+		{Name: "order_insights", Description: "Shows the open orders as figures, a bar chart of the biggest ones, a donut by status and a table.",
+			InputSchema: object(map[string]any{}), Meta: mcpapp.ToolMeta(ChartResourceURI)},
+		{Name: "refresh_insights", Description: "The insights again, in the host's language.",
+			InputSchema: object(map[string]any{}), Meta: mcpapp.AppToolMeta()},
+		{Name: "complete_overdue", Description: "Marks every overdue order as done and answers with the insights.",
+			InputSchema: object(map[string]any{}), Meta: mcpapp.AppToolMeta()},
 	}
 }
 
 // Resource is the content of resources/read for uri.
 func (a *App) Resource(ctx context.Context, uri string) (map[string]any, error) {
-	if uri != ResourceURI {
+	var html string
+	var err error
+	switch uri {
+	case ResourceURI:
+		html, err = mcpapp.Page(ctx, mcpapp.Props{Title: "Orders", App: "orders", Version: "1.0.0", HostStyles: true,
+			Lang: "en", RefreshOnLocale: "refresh_orders"}, shell())
+	case ChartResourceURI:
+		// Charts: ECharts inline (with a bundle) and the script that starts the charts in swapped results.
+		html, err = mcpapp.Page(ctx, mcpapp.Props{Title: "Order insights", App: "order-insights", Version: "1.0.0", HostStyles: true,
+			Lang: "en", Charts: true, RefreshOnLocale: "refresh_insights"}, insightsShell())
+	default:
 		return nil, fmt.Errorf("unknown resource %q", uri)
 	}
-	html, err := mcpapp.Page(ctx, mcpapp.Props{Title: "Orders", App: "orders", Version: "1.0.0", HostStyles: true,
-		Lang: "en", RefreshOnLocale: "refresh_orders"}, shell())
 	if err != nil {
 		return nil, err
 	}
@@ -222,6 +242,19 @@ func (a *App) Call(ctx context.Context, name string, args map[string]any, meta m
 		return html(ordersCard(l, page), note+summary(l, page))
 	}
 	switch name {
+	case "order_insights", "refresh_insights", "complete_overdue":
+		t := insightTextsOf(ctx)
+		note := ""
+		if name == "complete_overdue" {
+			ids := insightsOf(a.store.all()).overdueIDs()
+			if len(ids) == 0 {
+				note = t.NoOverdue + "\n"
+			} else {
+				note = fmt.Sprintf("Marked as done: %d.\n", a.store.set(ids, true))
+			}
+		}
+		in := insightsOf(a.store.all())
+		return html(insightsView(in), note+in.summary())
 	case "list_orders", "refresh_orders":
 		return list("")
 	case "complete_order":
