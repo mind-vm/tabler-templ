@@ -157,28 +157,47 @@ func TestAnimationsOnlyForNoPreference(t *testing.T) {
 	css := renderRaw(t, context.Background(), game.Styles())
 	css = css[strings.Index(css, ">")+1 : strings.LastIndex(css, "<")]
 	const guard = "@media (prefers-reduced-motion:no-preference){"
-	i := strings.Index(css, guard)
-	require.GreaterOrEqual(t, i, 0)
-	open := 1
-	j := i + len(guard)
-	for ; j < len(css) && open > 0; j++ {
-		switch css[j] {
-		case '{':
-			open++
-		case '}':
-			open--
+	outside, guarded, blocks := css, "", 0
+	for {
+		i := strings.Index(outside, guard)
+		if i < 0 {
+			break
 		}
+		open := 1
+		j := i + len(guard)
+		for ; j < len(outside) && open > 0; j++ {
+			switch outside[j] {
+			case '{':
+				open++
+			case '}':
+				open--
+			}
+		}
+		require.Zero(t, open, "the media block is closed")
+		guarded += outside[i:j]
+		outside = outside[:i] + outside[j:]
+		blocks++
 	}
-	require.Zero(t, open, "the media block is closed")
-	outside := css[:i] + css[j:]
+	require.GreaterOrEqual(t, blocks, 1)
 	assert.NotContains(t, outside, "@keyframes")
 	assert.NotContains(t, outside, "animation")
 	assert.NotContains(t, outside, "transition")
-	assert.NotContains(t, css[i:j], "prefers-reduced-motion:reduce")
-	assert.Equal(t, 2, strings.Count(css, "@keyframes"))
-	assert.Equal(t, 1, strings.Count(css, guard), "one guard around all of them")
-	// No colour is written into the sheet: the theme's tokens only.
-	assert.NotRegexp(t, regexp.MustCompile(`#[0-9a-fA-F]{6}\b`), css)
+	assert.NotContains(t, guarded, "prefers-reduced-motion:reduce")
+	assert.GreaterOrEqual(t, strings.Count(guarded, "@keyframes"), 3)
+	assert.Equal(t, strings.Count(css, "@keyframes"), strings.Count(guarded, "@keyframes"), "every keyframe is guarded")
+	// No colour is written into the sheet but the fallbacks of the tier tokens: the theme's tokens only.
+	bare := regexp.MustCompile(`var\(--kit-tier-[a-z-]+,#[0-9a-fA-F]{3,6}\)`).ReplaceAllString(css, "")
+	assert.NotRegexp(t, regexp.MustCompile(`#[0-9a-fA-F]{6}\b`), bare)
+}
+
+// The tier fallbacks in the sheet are the values of themes.Tiers (the themes package tests that SignalCSS
+// writes the same); here: the sheet has one for every token it reads.
+func TestTierFallbacksPresent(t *testing.T) {
+	css := renderRaw(t, context.Background(), game.Styles())
+	for _, want := range []string{"var(--kit-tier-gold,#B07A00)", "var(--kit-tier-silver,#7A828E)", "var(--kit-tier-bronze,#A8612A)",
+		"var(--kit-tier-gold-on,#1F1500)", "var(--kit-tier-silver-on,#0F172A)", "var(--kit-tier-bronze-on,#FFFFFF)"} {
+		assert.Contains(t, css, want)
+	}
 }
 
 // The two hooks of a theme default to nothing.

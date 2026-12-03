@@ -1,0 +1,134 @@
+package main
+
+import (
+	"context"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	orders "github.com/mind-vm/tabler-templ/examples/mcpapp"
+	"github.com/mind-vm/tabler-templ/mcpapp"
+)
+
+func connect(t *testing.T) *mcp.ClientSession {
+	t.Helper()
+	ctx := context.Background()
+	ct, st := mcp.NewInMemoryTransports()
+	ss, err := newServer(orders.New(orders.NewStore())).Connect(ctx, st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ss.Close() })
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cs.Close() })
+	return cs
+}
+
+func ui(m mcp.Meta) map[string]any {
+	u, _ := m["ui"].(map[string]any)
+	return u
+}
+
+// The whole MCP App round trip over the SDK: the host reads the tool list, fetches the UI resource the
+// tool names, and calls the tool.
+func TestRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	cs := connect(t)
+
+	tools, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vis := map[string]any{}
+	var uri any
+	for _, tl := range tools.Tools {
+		vis[tl.Name] = ui(tl.Meta)["visibility"]
+		if tl.Name == "list_orders" {
+			uri = ui(tl.Meta)["resourceUri"]
+		}
+	}
+	if len(tools.Tools) != 4 || uri != orders.ResourceURI {
+		t.Fatalf("tools = %v, list_orders resourceUri = %v", vis, uri)
+	}
+	if v, _ := vis["complete_order"].([]any); len(v) != 1 || v[0] != mcpapp.VisibilityApp {
+		t.Errorf("complete_order visibility = %v, want [app]", vis["complete_order"])
+	}
+
+	list, err := cs.ListResources(ctx, nil)
+	if err != nil || len(list.Resources) != 1 || list.Resources[0].URI != orders.ResourceURI ||
+		list.Resources[0].MIMEType != mcpapp.MIMEType {
+		t.Fatalf("resources = %+v, %v", list, err)
+	}
+
+	res, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: uri.(string)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := res.Contents[0]
+	if c.MIMEType != mcpapp.MIMEType || !strings.Contains(strings.ToLower(c.Text), "<!doctype html>") {
+		t.Errorf("resource = %s, %.80s", c.MIMEType, c.Text)
+	}
+	if ui(c.Meta)["csp"] == nil {
+		t.Errorf("resource _meta has no ui.csp: %v", c.Meta)
+	}
+	if _, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: "ui://nope"}); err == nil {
+		t.Error("unknown resource did not fail")
+	}
+
+	call, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list_orders", Arguments: map[string]any{"query": "becker"}})
+	if err != nil || call.IsError {
+		t.Fatalf("list_orders: %v %+v", err, call)
+	}
+	if txt := call.Content[0].(*mcp.TextContent).Text; !strings.Contains(txt, "A-1001") || strings.Contains(txt, "A-1002") {
+		t.Errorf("text for the model = %q", txt)
+	}
+	if h, _ := call.Meta[mcpapp.MetaHTML].(string); !strings.Contains(h, "Becker GmbH") || !strings.Contains(h, "<table") {
+		t.Errorf("_meta html = %q", h)
+	}
+
+	// the view's tools: the host's language arrives in the call's _meta
+	de, err := cs.CallTool(ctx, &mcp.CallToolParams{
+		Meta:      mcp.Meta{mcpapp.MetaHost: map[string]any{"locale": "de-DE"}},
+		Name:      "refresh_orders",
+		Arguments: map[string]any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := de.Meta[mcpapp.MetaHTML].(string); !strings.Contains(h, "Bestellungen") {
+		t.Errorf("refresh_orders is not German: %.200s", h)
+	}
+	done, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "complete_order", Arguments: map[string]any{"id": "A-1003"}})
+	if err != nil || done.IsError || !strings.Contains(done.Content[0].(*mcp.TextContent).Text, "done") {
+		t.Errorf("complete_order = %+v, %v", done, err)
+	}
+	bad, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "complete_order", Arguments: map[string]any{"id": "X"}})
+	if err != nil || !bad.IsError {
+		t.Errorf("unknown order: %+v, %v", bad, err)
+	}
+}
+
+// The same server over streamable HTTP, as a remote host connects to it.
+func TestStreamableHTTP(t *testing.T) {
+	ctx := context.Background()
+	srv := httptest.NewServer(httpHandler(newServer(orders.New(orders.NewStore()))))
+	defer srv.Close()
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil).
+		Connect(ctx, &mcp.StreamableClientTransport{Endpoint: srv.URL + "/mcp"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	call, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "list_orders"})
+	if err != nil || call.IsError {
+		t.Fatalf("list_orders: %v %+v", err, call)
+	}
+	if h, _ := call.Meta[mcpapp.MetaHTML].(string); !strings.Contains(h, "<table") {
+		t.Errorf("_meta html = %.100q", h)
+	}
+}
