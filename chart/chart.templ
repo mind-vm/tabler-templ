@@ -10,7 +10,8 @@
 //
 // A chart is drawn when it comes near the screen, one chart at a time, so a page with many charts stays
 // responsive. Charts in content swapped in later (e.g. by htmx) start on htmx:afterSettle, or call
-// window.tablerCharts.init(element); window.tablerCharts.flush() draws all at once (it returns a promise).
+// window.tablerCharts.init(element) (in an MCP App, package mcpapp's bridge announces swapped content as
+// mcp:swapped, which starts them); window.tablerCharts.flush() draws all at once (it returns a promise).
 // The ECharts instance of a drawn chart is element.tablerChart.
 // Before removing or replacing content with charts in it, call window.tablerCharts.destroy(element): it
 // frees the drawn charts and drops the ones still waiting to be drawn.
@@ -583,6 +584,8 @@ templ Script() {
 				// ECharts loads with defer, before DOMContentLoaded.
 				document.readyState !== 'loading' ? init() : document.addEventListener('DOMContentLoaded', function () { init(); }, { once: true });
 				document.addEventListener('htmx:afterSettle', function (e) { init(e.target); });
+				// MCP Apps: package mcpapp's bridge swaps a tool's result in and announces it.
+				document.addEventListener('mcp:swapped', function (e) { init(e.target); });
 				document.addEventListener('click', function (e) {
 					var t = e.target.closest && e.target.closest('[data-chart-toggle]');
 					var el = t && document.getElementById('chart-' + t.getAttribute('data-chart-toggle'));

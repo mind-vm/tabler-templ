@@ -9,6 +9,8 @@
 	var theme = query.get('theme') === 'dark' ? 'dark' : 'light', lang = query.get('lang') === 'de' ? 'de-DE' : 'en-US';
 	var hostStyles = false, initialized = false, args = {}, mode = 'inline', maxHeight = Number(query.get('maxHeight')) || 4000, appModes = [];
 	var box = document.getElementById('frame-box');
+	// ?tool=order_insights plays the conversation that asked for the charts view; default the list.
+	var toolName = query.get('tool') === 'order_insights' ? 'order_insights' : 'list_orders';
 
 	var log = function (dir, m) {
 		var li = document.createElement('li');
@@ -79,7 +81,7 @@
 		args = toolArgs || {};
 		initialized = false;
 		fetch(base + '/tools').then(function (r) { return r.json(); }).then(function (tools) {
-			var tool = tools.find(function (t) { return t.name === 'list_orders'; });
+			var tool = tools.find(function (t) { return t.name === toolName; });
 			var uri = tool._meta.ui.resourceUri;
 			return fetch(base + '/resource?uri=' + encodeURIComponent(uri)).then(function (r) { return r.json(); });
 		}).then(function (res) {
@@ -110,7 +112,7 @@
 			case 'ui/notifications/initialized':
 				initialized = true;
 				notify('ui/notifications/tool-input', { arguments: args });
-				callTool('list_orders', args).then(function (r) { notify('ui/notifications/tool-result', r); });
+				callTool(toolName, args).then(function (r) { notify('ui/notifications/tool-result', r); });
 				return;
 			case 'ui/notifications/size-changed':
 				if (mode !== 'fullscreen') frame.style.height = Math.min(p.height, maxHeight) + 'px';

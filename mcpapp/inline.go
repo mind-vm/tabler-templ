@@ -3,6 +3,7 @@ package mcpapp
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"io/fs"
 	"path"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/static"
@@ -138,4 +140,31 @@ func inlineScripts(bundle fs.FS) templ.Component {
 		_, err = io.WriteString(w, csp.Open(ctx, "script")+s+"</script>")
 		return err
 	})
+}
+
+// echartsFile is where cmd/vendor leaves ECharts, relative to the bundle's root or its npm/ folder.
+func echartsFile() string { return "echarts@" + chart.Version + "/dist/echarts.min.js" }
+
+// charts renders ECharts and the script that starts the charts: inline from bundle, or, without one,
+// ECharts linked on cdn.Base.
+func charts(bundle fs.FS) templ.Component {
+	script := chart.Script()
+	if bundle == nil {
+		return templ.Join(chart.Library(), script)
+	}
+	lib := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		var js []byte
+		var err error
+		for _, dir := range []string{"", "npm/"} {
+			if js, err = fs.ReadFile(bundle, dir+echartsFile()); err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("mcpapp: Props.Charts needs ECharts in the bundle (go run ./cmd/vendor -out <bundle> chart): %w", err)
+		}
+		_, err = io.WriteString(w, csp.Open(ctx, "script")+strings.ReplaceAll(string(js), "</script", `<\/script`)+"</script>")
+		return err
+	})
+	return templ.Join(lib, script)
 }

@@ -213,3 +213,23 @@ func TestConversationRunExtra(t *testing.T) {
 		t.Errorf("data-extra without Extra")
 	}
 }
+
+// In an MCP App the buttons below the blocks call tools and speak to the conversation.
+func TestResultActions(t *testing.T) {
+	out := frag(t, ResultActions([]ResultAction{
+		{Label: "Complete", Icon: "ti-check", Primary: true, Tool: "complete_overdue", Args: map[string]any{"id": "A-1"}, Target: "[data-mcp-result]"},
+		{Label: "Explain", Prompt: "Explain the overdue orders"},
+		{Label: "Share", Context: "The user sees 3 orders"},
+	}))
+	for _, want := range []string{
+		`data-mcp-tool="complete_overdue"`, `data-mcp-target="[data-mcp-result]"`, `btn-primary`, `ti-check`,
+		`data-mcp-prompt="Explain the overdue orders"`, `data-mcp-context="The user sees 3 orders"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %s in %s", want, out)
+		}
+	}
+	if strings.Count(out, "<button") != 3 || strings.Contains(out, "data-mcp-tool=\"\"") {
+		t.Errorf("buttons: %s", out)
+	}
+}
