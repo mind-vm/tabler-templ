@@ -105,6 +105,9 @@ templ (a *App) scripts(p page) {
 	@rowedit.Script()
 	@upload.Script()
 	@sidepanel.Script()
+	if p.withHTMX {
+		@htmx.Setup()
+	}
 }
 
 templ (a *App) page(p page) {

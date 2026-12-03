@@ -444,7 +444,7 @@ func TestGS63_ReadOnly(t *testing.T) {
 		assert.Contains(t, body, "data-read-only", p)
 		assert.NotRegexp(t, `class="[^"]*kit-section-action`, body, p)
 		assert.NotContains(t, body, `data-tour="referenz.kunden.neu"`, p)
-		assert.NotContains(t, body, `class="modal `, p)
+		assert.NotContains(t, body, `id="dialog-`, p) // no kit dialog (htmx.Setup renders its own #htmx-dialog on the list)
 	}
 	got, _, _ := c.post(customerURL("K-1001")+"/stammdaten", url.Values{"name": {"X"}, "city": {"Y"}})
 	assert.Equal(t, http.StatusForbidden, got)

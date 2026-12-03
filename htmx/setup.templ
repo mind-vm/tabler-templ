@@ -25,7 +25,10 @@ type SetupProps struct {
 // Setup on the page renders its elements but adds no listeners):
 //   - the toast container (Toast, Error) and an empty dialog (a Tabler modal) that opens when content is
 //     swapped into it (hx-target={ htmx.Target(htmx.DialogContentID) }) and closes on CloseDialog;
-//   - htmx's configuration: 422 responses are swapped in (forms with errors), eval is off;
+//   - htmx's configuration: 422 responses are swapped in (forms with errors), eval is off, no history
+//     cache (Back and Forward reload the page);
+//   - Content-Security-Policy: a script in swapped content runs only if the server nonced it for that
+//     response (the nonce in the response's own policy header); htmx's inlineScriptNonce is not used;
 //   - toasts for a lost connection and for errors htmx would drop silently; a toast closes once an
 //     action in it (an Undo button with hx-post) succeeded;
 //   - Tabler after swaps: tooltips and popovers in new content start, charts in replaced content are torn
@@ -59,6 +62,18 @@ templ Setup(props ...SetupProps) {
 			var cfg = htmx.config;
 			cfg.allowEval = me.hasAttribute('data-allow-eval');
 			cfg.historyRestoreAsHxRequest = false;
+			// No history cache: Back and Forward to an entry htmx pushed load that URL as a whole page, with a fresh
+			// nonce and fresh data (no page HTML in sessionStorage, no scripts re-inserted from a snapshot).
+			cfg.historyCacheSize = 0;
+			cfg.refreshOnHistoryMiss = true;
+			// Scripts in swapped content carry the nonce of the response that delivered them; the page's policy
+			// allows only the page's own. The page's nonce is kept here.
+			var pageNonce = me.nonce || me.getAttribute('nonce') || '';
+			var responseNonce = function (xhr) {
+				var csp = xhr && xhr.getResponseHeader ? xhr.getResponseHeader('Content-Security-Policy') : null;
+				var m = csp && /(?:^|[\s;])script-src[^;]*?'nonce-([A-Za-z0-9+\/_=-]+)'/.exec(csp);
+				return m ? m[1] : '';
+			};
 			cfg.responseHandling = [
 				{ code: '204', swap: false },
 				{ code: '[23]..', swap: true },
@@ -100,6 +115,11 @@ templ Setup(props ...SetupProps) {
 			// htmx.Error answers with its real status and retargets the toast container: swap those in.
 			document.addEventListener('htmx:beforeSwap', function (e) {
 				var xhr = e.detail.xhr;
+				// Only elements the server nonced for this response get the page's nonce; markup without it stays blocked.
+				var rn = responseNonce(xhr);
+				if (rn && pageNonce && rn !== pageNonce && typeof e.detail.serverResponse === 'string') {
+					e.detail.serverResponse = e.detail.serverResponse.split('nonce="' + rn + '"').join('nonce="' + pageNonce + '"');
+				}
 				if (xhr && xhr.status >= 400 && xhr.getResponseHeader('HX-Retarget') === '#' + ids.toasts) {
 					e.detail.shouldSwap = true;
 					e.detail.isError = false;

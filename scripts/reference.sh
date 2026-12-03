@@ -14,3 +14,4 @@ until curl -fs "http://127.0.0.1:$port/reference" >/dev/null; do sleep 0.2; done
 cd scripts/screenshots
 [ -d node_modules ] || npm install --no-audit --no-fund
 node reference.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
+node htmx-nav.mjs "http://127.0.0.1:$port"
