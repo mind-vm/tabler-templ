@@ -1,0 +1,167 @@
+package main
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/activity"
+	"github.com/mind-vm/tabler-templ/blocks/game"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/listgroup"
+	"github.com/mind-vm/tabler-templ/themes"
+	"github.com/mind-vm/tabler-templ/toast"
+)
+
+// The community home of the gamification demo (issue #141, PR 7): the blocks of blocks/game together on
+// one page, the way a Discord-style community app would use them. Only kit components; the page sets no CSS
+// of its own. Best in Arcade: /gamification/community?theme-pack=arcade&theme=dark.
+
+func gameCommunityRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /gamification/community", func(w http.ResponseWriter, r *http.Request) {
+		templ.Handler(gameCommunityPage(gameRewardToast(r), time.Now())).ServeHTTP(w, r)
+	})
+}
+
+// gameServers are the communities of the member.
+var gameServers = []avatar.Props{
+	{Initials: "AG", Color: "purple"}, {Initials: "GO", Color: "azure"}, {Initials: "RS", Color: "green"}, {Initials: "DD", Color: "orange"},
+}
+
+templ gameChannel(href string, ic string, name string, active bool, unread int) {
+	@listgroup.Item(listgroup.ItemProps{Href: href, Active: active}) {
+		<div class="d-flex align-items-center gap-2">
+			@icon.Icon(ic)
+			<span class="flex-fill text-truncate">{ name }</span>
+			if unread > 0 {
+				@badge.Badge(badge.Props{Color: "primary", Pill: true}) {
+					{ itoaDemo(unread) }
+				}
+			}
+		</div>
+	}
+}
+
+templ gameChannels() {
+	<div class="card">
+		<div class="card-header">
+			<div>
+				<h3 class="card-title">Arcade Guild</h3>
+				<div class="card-subtitle">1,284 members · 96 online</div>
+			</div>
+		</div>
+		<div class="card-body">
+			<div class="d-flex gap-2 flex-wrap" role="group" aria-label="Servers">
+				for _, s := range gameServers {
+					@avatar.Avatar(s)
+				}
+			</div>
+		</div>
+		<div class="card-body pt-0 pb-2">
+			<div class="subheader">Text channels</div>
+		</div>
+		@listgroup.List(listgroup.Props{Flush: true, Nav: true, Label: "Channels", Hoverable: true}) {
+			@gameChannel("#general", "ti-hash", "general", true, 0)
+			@gameChannel("#help", "ti-hash", "help", false, 3)
+			@gameChannel("#showcase", "ti-hash", "showcase", false, 12)
+			@gameChannel("#announcements", "ti-speakerphone", "announcements", false, 0)
+		}
+		<div class="card-body pt-3 pb-2">
+			<div class="subheader">Voice</div>
+		</div>
+		@listgroup.List(listgroup.Props{Flush: true, Nav: true, Label: "Voice channels", Hoverable: true}) {
+			@gameChannel("#lounge", "ti-volume", "Lounge", false, 0)
+			@gameChannel("#co-op", "ti-headset", "Co-op night", false, 0)
+		}
+		<div class="card-footer">
+			<div class="d-flex align-items-center gap-3">
+				@game.AvatarRing(avatar.Props{Initials: "AL", Color: "azure", Size: avatar.SizeMedium}, game.LevelProps{Level: 12, XP: 1250, Need: 2000})
+				<div class="flex-fill">
+					<div class="fw-medium">Ada Lovelace</div>
+					<div class="text-secondary small">Night Owl</div>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+templ gameFeedText(who string, what string, title string) {
+	<strong>{ who }</strong> { what } <strong>{ title }</strong>
+}
+
+func gameFeed() []activity.Item {
+	return []activity.Item{
+		{Avatar: avatar.Props{Initials: "GH", Color: "pink"}, Text: gameFeedText("Grace Hopper", "unlocked", "Conversation starter"), Time: "2 minutes ago", Unread: true},
+		{Avatar: avatar.Props{Initials: "LT", Color: "green"}, Text: gameFeedText("Linus Torvalds", "reached level 10:", "Veteran"), Time: "18 minutes ago", Unread: true},
+		{Avatar: avatar.Props{Initials: "MH", Color: "orange"}, Text: gameFeedText("Margaret Hamilton", "finished the quest", "Help a newcomer"), Time: "1 hour ago"},
+		{Avatar: avatar.Props{Initials: "KJ", Color: "purple"}, Text: gameFeedText("Katherine Johnson", "joined", "Co-op night"), Time: "3 hours ago"},
+		{Avatar: avatar.Props{Initials: "AL", Color: "azure"}, Text: gameFeedText("You", "kept your streak for", "12 days"), Time: "Yesterday"},
+	}
+}
+
+templ gameCommunityCard(title string) {
+	<div class="card">
+		<div class="card-header">
+			<h3 class="card-title">{ title }</h3>
+		</div>
+		<div class="card-body">
+			{ children... }
+		</div>
+	</div>
+}
+
+templ gameCommunityPage(reward templ.Component, now time.Time) {
+	{{ p := frameProps("", "Community") }}
+	{{ p.Head = templ.Join(p.Head, htmx.Library()) }}
+	{{ p.Scripts = templ.Join(p.Scripts, htmx.Setup()) }}
+	{{
+		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Community",
+			Description: "A community home built from the blocks of blocks/game, best in Arcade (?theme-pack=arcade&theme=dark) and in German (?lang=de)."})
+	}}
+	@layout.Page(p) {
+		@themes.SignalStyles()
+		@csp.Style(gameTierCSS())
+		if reward != nil {
+			@toast.Container(toast.ContainerProps{Position: toast.BottomEnd}) {
+				@reward
+			}
+		}
+		<div class="row row-cards">
+			<div class="col-lg-3 order-lg-1">
+				@gameChannels()
+			</div>
+			<div class="col-lg-6 order-lg-2">
+				<div class="row row-cards">
+					<div class="col-12">
+						@gameCommunityCard("Your level") {
+							@game.Level(game.LevelProps{Level: 12, XP: 1250, Need: 2000, From: 1000, Total: 12500, Title: "Night Owl"})
+						}
+					</div>
+					<div class="col-12">
+						@game.Streak(game.StreakProps{Count: 12, Best: 30, Card: true, Days: gameWeek(ctx, false)})
+					</div>
+					<div class="col-12" id="quests">
+						@game.Quests(game.QuestsProps{Card: true, HTMX: true, Hidden: gameQuestHidden(), Now: now}, gameQuests(gameQuestList(now, false)[:4]))
+					</div>
+					<div class="col-12">
+						@activity.Card(activity.CardProps{Height: "none"}, gameFeed())
+					</div>
+				</div>
+			</div>
+			<div class="col-lg-3 order-lg-3">
+				<div class="row row-cards">
+					<div class="col-12">
+						@game.Leaderboard(game.LeaderboardProps{Card: true}, gameCommunityBoard())
+					</div>
+					<div class="col-12">
+						@game.Achievements(game.AchievementsProps{Title: "Recent achievements", Card: true, Compact: true}, gameAchievements()[:4])
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+}

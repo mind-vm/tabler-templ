@@ -87,6 +87,33 @@ func TestGamificationPage(t *testing.T) {
 	assert.Contains(t, de.Body.String(), "Aufgaben")
 }
 
+// The community home puts the blocks together, in both languages; a claim without JavaScript comes back to it.
+func TestCommunityPage(t *testing.T) {
+	en := get(t, "/gamification/community")
+	assert.Equal(t, http.StatusOK, en.Code)
+	for _, want := range []string{"Arcade Guild", "1,250 of 2,000 XP", "12,500 XP", "Recent achievements", `aria-label="Channels"`, "Claim reward"} {
+		assert.Contains(t, en.Body.String(), want)
+	}
+	de := get(t, "/gamification/community?lang=de")
+	assert.Equal(t, http.StatusOK, de.Code)
+	for _, want := range []string{"1.250 von 2.000 XP", "12.500 XP", "Bestenliste", "Belohnung abholen", "Aufgaben"} {
+		assert.Contains(t, de.Body.String(), want)
+	}
+	assert.Contains(t, get(t, "/gamification").Body.String(), `href="/gamification/community"`)
+
+	gameQuestReset(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/gamification/reset", nil))
+	defer gameQuestReset(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/gamification/reset", nil))
+	req := httptest.NewRequest(http.MethodPost, "/gamification/claim", strings.NewReader(url.Values{"quest": {"q-login"}, "csrf": {gameCSRF}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Referer", "http://example.test/gamification/community?lang=de")
+	w := httptest.NewRecorder()
+	handler().ServeHTTP(w, req)
+	assert.Equal(t, http.StatusSeeOther, w.Code)
+	assert.Contains(t, w.Header().Get("Location"), "/gamification/community?")
+	assert.Contains(t, w.Header().Get("Location"), "claimed=q-login")
+	assert.Contains(t, get(t, "/gamification/community?claimed=q-login").Body.String(), `role="status"`)
+}
+
 func postClaim(t *testing.T, id string, htmx bool) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/gamification/claim", strings.NewReader(url.Values{"quest": {id}, "csrf": {gameCSRF}}.Encode()))

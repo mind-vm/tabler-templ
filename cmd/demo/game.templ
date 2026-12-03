@@ -29,6 +29,7 @@ func gameRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /gamification/claim", gameClaimHandler)
 	mux.HandleFunc("POST /gamification/reset", gameQuestReset)
 	gameCelebrateRoutes(mux)
+	gameCommunityRoutes(mux)
 }
 
 templ gameLink() {
@@ -271,6 +272,11 @@ templ gamePage(reward templ.Component, now time.Time) {
 				}
 			</div>
 			@gameCelebrateSection()
+			<div class="col-12">
+				@gameSection("Community home", "The blocks together: /gamification/community is a Discord-style home built only from kit components, best in Arcade (?theme-pack=arcade&theme=dark).") {
+					<a href="/gamification/community" class="btn btn-primary">Open the community home</a>
+				}
+			</div>
 			<div class="col-12">
 				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The achievements use them for their rarity (common: grays, rare: blue, epic: epic, legendary: gold); the leaderboard follows.") {
 					<div class="row g-4">

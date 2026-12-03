@@ -104,12 +104,15 @@ func gameClaimHandler(w http.ResponseWriter, r *http.Request) {
 	gameClaims.done = append(gameClaims.done, id)
 	gameClaims.Unlock()
 	if !htmx.IsHTMX(r) {
-		q := url.Values{}
+		q, back := url.Values{}, "/gamification"
 		if ref, err := url.Parse(r.Referer()); err == nil {
 			q = ref.Query()
+			if ref.Path == "/gamification/community" {
+				back = ref.Path
+			}
 		}
 		q.Set("claimed", id)
-		htmx.Redirect(w, r, "/gamification?"+q.Encode()+"#quests")
+		htmx.Redirect(w, r, back+"?"+q.Encode()+"#quests")
 		return
 	}
 	found.Quest.State, found.Quest.Claim = game.QuestDone, nil
