@@ -116,6 +116,13 @@ func TestCall(t *testing.T) {
 	if txt := a.Call(ctx, "bulk_orders", map[string]any{"action": "reopen", "id": "A-1002"}, nil).Content[0].Text; !strings.Contains(txt, "Reopened: 1") {
 		t.Errorf("a single id is a string: %q", txt)
 	}
+	del := a.Call(ctx, "bulk_orders", map[string]any{"action": "delete", "id": []any{"A-1012"}}, nil)
+	if txt := del.Content[0].Text; !strings.Contains(txt, "Deleted: 1") || !strings.Contains(txt, "of 11") {
+		t.Errorf("delete: %q", txt)
+	}
+	if h := html(t, a.Call(ctx, "list_orders", nil, nil)); !strings.Contains(h, `data-kit-confirm="Delete the selected orders?"`) {
+		t.Error("the delete action has no question")
+	}
 	for _, args := range []map[string]any{{"action": "done"}, {"id": "A-1001"}, {"action": "drop", "id": "A-1001"}} {
 		if r := a.Call(ctx, "bulk_orders", args, nil); !r.IsError {
 			t.Errorf("bulk_orders %v: want an error", args)

@@ -53,13 +53,14 @@ func TestNonceRendered(t *testing.T) {
 		"confetti":   confetti.Burst(confetti.Props{}),
 		"datepicker": templ.Join(datepicker.Library(), datepicker.Script()),
 		"detail":     templ.Join(detail.Styles(), detail.Script(detail.ScriptConfig{})),
-		"game":       game.Styles(),
-		"form":       form.PasswordToggleScript(),
-		"htmx":       templ.Join(htmx.Library(), htmx.Setup()),
-		"icon":       icon.Styles(),
-		"invoice":    invoice.PrintButton(),
-		"layout":     templ.Join(layout.ThemeSettings(layout.ThemeSettingsProps{}), layout.ThemeToggle(layout.ThemeToggleProps{})),
-		"lightbox":   lightbox.Library(),
+		"game": templ.Join(game.Styles(), game.Quests(game.QuestsProps{HTMX: true}, []game.Quest{{Title: "Q", State: game.QuestClaimable, Claim: &game.Claim{Action: "/claim", Value: "q"}}}),
+			game.Reward(game.RewardProps{Amount: 50, Show: true})),
+		"form":     form.PasswordToggleScript(),
+		"htmx":     templ.Join(htmx.Library(), htmx.Setup()),
+		"icon":     icon.Styles(),
+		"invoice":  invoice.PrintButton(),
+		"layout":   templ.Join(layout.ThemeSettings(layout.ThemeSettingsProps{}), layout.ThemeToggle(layout.ThemeToggleProps{})),
+		"lightbox": lightbox.Library(),
 		"listpage": templ.Join(listpage.Card(listpage.New(httptest.NewRequest("GET", "/", nil), listpage.Config{Columns: []listpage.Column{{Key: "a", Label: "A", Sort: true}}})),
 			listpage.Table(listpage.New(httptest.NewRequest("GET", "/", nil), listpage.Config{}), listpage.TableProps{BulkForm: "bulk"}),
 			listpage.BulkBar(listpage.New(httptest.NewRequest("GET", "/", nil), listpage.Config{}), listpage.BulkProps{ID: "bulk", Action: "/b"})),
@@ -118,7 +119,7 @@ func TestNonceSource(t *testing.T) {
 			if strings.HasPrefix(strings.TrimSpace(line), "//") {
 				continue
 			}
-			if (strings.Contains(line, "<script") || strings.Contains(line, "<style")) && !strings.Contains(line, "csp.") {
+			if (strings.Contains(line, "<script") || strings.Contains(line, "<style")) && !strings.Contains(line, "csp.") && !strings.Contains(line, `<script type="application/json"`) { // JSON data is not executed
 				t.Errorf("%s:%d: <script> or <style> without csp: %s", path, i+1, strings.TrimSpace(line))
 			}
 		}

@@ -8,8 +8,6 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
-
-	"github.com/mind-vm/tabler-templ/internal/csp"
 )
 
 // State is what the page tells the dialog script after a failed save: which dialog opens again, the
@@ -46,8 +44,9 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
-// StateScript sets the state for Script (window.kitDialogState, or cfg.StateVar) with the nonce of
-// templ.WithNonce. Nothing when ID is empty.
+// StateScript renders the state for Script as data, <script type="application/json" data-kit-dialog-state>:
+// not executed, so it needs no nonce and works in content swapped in by htmx (Script reads it at once and
+// after each swap). Nothing when ID is empty. An app that sets window[ScriptConfig.StateVar] itself still works.
 func StateScript(s State, cfg ...ScriptConfig) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if s.ID == "" {
@@ -69,12 +68,7 @@ func StateScript(s State, cfg ...ScriptConfig) templ.Component {
 		if err != nil {
 			return err
 		}
-		_, err = io.WriteString(w, csp.Open(ctx, "script")+"window["+jsString(names["stateVar"])+"]="+string(b)+";</script>")
+		_, err = io.WriteString(w, `<script type="application/json" data-kit-dialog-state>`+string(b)+"</script>")
 		return err
 	})
-}
-
-func jsString(s string) string {
-	b, _ := json.Marshal(s)
-	return string(b)
 }

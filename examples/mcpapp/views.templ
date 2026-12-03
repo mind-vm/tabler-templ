@@ -20,16 +20,16 @@ import (
 // footer, the bulk bar) follow the locale by themselves, an app's texts do not.
 type texts struct {
 	Loading, Orders, Search, Order, Customer, Amount, Due, Reminders, ReminderPrompt string
-	Overdue, Done, DoneButton, Status, StatusOpen, StatusOverdue, StatusDone, Reopen, Fullscreen, ShareContext, ContextIntro string
+	Overdue, Done, DoneButton, Status, StatusOpen, StatusOverdue, StatusDone, Reopen, Delete, DeleteQuestion, Fullscreen, ShareContext, ContextIntro string
 }
 
 var (
 	textsEN = texts{"Loading orders…", "Orders", "Search…", "Order", "Customer", "Amount", "Due",
 		"Draft reminders", "Write a short reminder e-mail for each overdue order.", "overdue", "done", "Done",
-		"All states", "Open", "Overdue", "Done", "Reopen", "Full screen", "Tell the assistant", "The user is looking at the order list:"}
+		"All states", "Open", "Overdue", "Done", "Reopen", "Delete", "Delete the selected orders?", "Full screen", "Tell the assistant", "The user is looking at the order list:"}
 	textsDE = texts{"Bestellungen werden geladen …", "Bestellungen", "Suchen …", "Bestellung", "Kunde", "Betrag", "Fällig",
 		"Erinnerungen entwerfen", "Schreiben Sie für jede überfällige Bestellung eine kurze Erinnerungs-E-Mail.", "überfällig", "erledigt", "Erledigt",
-		"Alle Status", "Offen", "Überfällig", "Erledigt", "Wieder öffnen", "Vollbild", "Dem Assistenten mitteilen", "Der Nutzer sieht die Bestellliste:"}
+		"Alle Status", "Offen", "Überfällig", "Erledigt", "Wieder öffnen", "Löschen", "Die ausgewählten Bestellungen löschen?", "Vollbild", "Dem Assistenten mitteilen", "Der Nutzer sieht die Bestellliste:"}
 )
 
 func textsOf(ctx context.Context) texts {
@@ -101,6 +101,7 @@ templ ordersCard(l *listpage.List, os []Order) {
 		@listpage.BulkBar(l, listpage.BulkProps{ID: "bulk", Tool: "bulk_orders", Mobile: "sm"}) {
 			@listpage.BulkAction(listpage.BulkActionProps{Value: "done", Label: t.DoneButton, Icon: "ti-check"})
 			@listpage.BulkAction(listpage.BulkActionProps{Value: "reopen", Label: t.Reopen})
+			@listpage.BulkAction(listpage.BulkActionProps{Value: "delete", Label: t.Delete, Danger: true, Confirm: t.DeleteQuestion})
 		}
 		@listpage.Table(l, listpage.TableProps{
 			Props: table.Props{Card: true, VCenter: true, Mobile: "sm"}, Caption: t.Orders, BulkForm: "bulk",

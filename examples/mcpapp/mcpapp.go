@@ -95,6 +95,15 @@ func (s *Store) all() []Order {
 	return slices.Clone(s.orders)
 }
 
+// remove deletes the orders with these ids and returns how many were found.
+func (s *Store) remove(ids []string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := len(s.orders)
+	s.orders = slices.DeleteFunc(s.orders, func(o Order) bool { return slices.Contains(ids, o.ID) })
+	return n - len(s.orders)
+}
+
 // set marks the orders with these ids as done (or open again) and returns how many were found.
 func (s *Store) set(ids []string, done bool) int {
 	s.mu.Lock()
@@ -168,7 +177,7 @@ func (a *App) Tools() []Tool {
 			InputSchema: schema(nil), Meta: mcpapp.ToolMeta(ResourceURI)},
 		{Name: "refresh_orders", Description: "The order list again, in the host's language.",
 			InputSchema: schema(nil), Meta: mcpapp.AppToolMeta()},
-		{Name: "bulk_orders", Description: "Marks the ticked orders (id) as done (action done) or open again (action reopen).",
+		{Name: "bulk_orders", Description: "Marks the ticked orders (id) as done (action done), open again (action reopen) or deletes them (action delete).",
 			InputSchema: schema(map[string]any{"action": str, "id": map[string]any{"type": []string{"string", "array"}}}, "action", "id"), Meta: mcpapp.AppToolMeta()},
 		{Name: "complete_order", Description: "Marks an order as done.",
 			InputSchema: schema(map[string]any{"id": str}, "id"), Meta: mcpapp.AppToolMeta()},
@@ -224,8 +233,11 @@ func (a *App) Call(ctx context.Context, name string, args map[string]any, meta m
 	case "bulk_orders":
 		ids := listpage.SelectedArgs(args)
 		action, _ := args["action"].(string)
-		if len(ids) == 0 || (action != "done" && action != "reopen") {
-			return failed("bulk_orders needs the ids of orders and the action done or reopen")
+		if len(ids) == 0 || (action != "done" && action != "reopen" && action != "delete") {
+			return failed("bulk_orders needs the ids of orders and the action done, reopen or delete")
+		}
+		if action == "delete" {
+			return list(fmt.Sprintf("Deleted: %d.\n", a.store.remove(ids)))
 		}
 		n := a.store.set(ids, action == "done")
 		if action == "done" {

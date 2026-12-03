@@ -99,6 +99,8 @@ type Messages struct {
 	SelectRow      string
 	SelectedOf     Plural
 	ClearSelection string
+	// Yes confirms the question a bulk action asks in an MCP App (the sandbox has no dialogs); Cancel is above.
+	Yes string
 	// Tables: the status for screen readers while a list loads.
 	Loading string
 	// Components: the labels they fall back to when the prop is empty.
@@ -211,7 +213,7 @@ var (
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
 		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
-		SelectAllPage: "Select all rows on this page", SelectRow: "Select row", ClearSelection: "Clear selection", Loading: "Loading …",
+		SelectAllPage: "Select all rows on this page", SelectRow: "Select row", ClearSelection: "Clear selection", Yes: "Yes", Loading: "Loading …",
 		SelectedOf:  Plural{Zero: "None of {total} selected", One: "%d of {total} selected", Other: "%d of {total} selected"},
 		MoreActions: "More actions", Slide: "Slide", ColorValue: "Color value", Map: "Map",
 		DropzoneHint: "Click or drag files to upload", UploadFile: "Upload file", Progress: "Progress", Sounds: "Sounds",
@@ -240,7 +242,7 @@ var (
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
 		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
-		SelectAllPage: "Alle Zeilen dieser Seite auswählen", SelectRow: "Zeile auswählen", ClearSelection: "Auswahl aufheben", Loading: "Wird geladen …",
+		SelectAllPage: "Alle Zeilen dieser Seite auswählen", SelectRow: "Zeile auswählen", ClearSelection: "Auswahl aufheben", Yes: "Ja", Loading: "Wird geladen …",
 		SelectedOf:  Plural{Zero: "Keine von {total} ausgewählt", One: "%d von {total} ausgewählt", Other: "%d von {total} ausgewählt"},
 		MoreActions: "Weitere Aktionen", Slide: "Folie", ColorValue: "Farbwert", Map: "Karte",
 		DropzoneHint: "Klicken Sie oder ziehen Sie Dateien zum Hochladen hierher", UploadFile: "Datei hochladen", Progress: "Fortschritt", Sounds: "Töne",

@@ -1,6 +1,7 @@
 package listpage
 
 import (
+	"context"
 	"encoding/json"
 	"net/url"
 	"slices"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/mcpapp"
 )
 
@@ -23,8 +25,9 @@ import (
 //	// → CallToolResult{_meta: mcpapp.ResultMeta(html)}
 //
 // The scripts of a swapped card do not run in the view: put Scripts in the resource's page, once. A
-// question before a bulk action (BulkActionProps.Confirm uses window.confirm) cannot be asked either,
-// the host's sandbox has no dialogs; in MCP mode the confirmation is left out.
+// question before a bulk action (BulkActionProps.Confirm) cannot be asked with window.confirm, the
+// host's sandbox has no dialogs; in MCP mode Scripts asks inline instead: the first click turns the
+// bulk bar into the question with Yes and Cancel, and only Yes calls the tool.
 
 func (l *List) mcp() bool { return l.MCPTool != "" }
 
@@ -200,6 +203,15 @@ func (l *List) Act(tool string, extra map[string]any) templ.Attributes {
 		args[k] = v
 	}
 	return mcpapp.Tool(tool, args, mcpapp.Target("#"+l.ID, true))
+}
+
+// bulkTexts are the words of the inline confirmation of a bulk action (Scripts), on the bar in MCP mode.
+func (l *List) bulkTexts(ctx context.Context) templ.Attributes {
+	if !l.mcp() {
+		return nil
+	}
+	m := kit.T(ctx)
+	return templ.Attributes{"data-confirm-yes": m.Yes, "data-confirm-cancel": m.Cancel}
 }
 
 // link is the href of a link: where it leads on the web, nowhere in MCP mode (the attributes act).

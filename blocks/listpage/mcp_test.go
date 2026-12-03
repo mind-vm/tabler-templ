@@ -149,6 +149,24 @@ func TestBulkBarMCP(t *testing.T) {
 	assert.Contains(t, h, `{&#34;sort&#34;:&#34;-due&#34;,&#34;status&#34;:&#34;open&#34;}`, "the bulk call carries the state")
 	assert.NotContains(t, h, `name="return"`, "no return address in MCP mode")
 	assert.NotContains(t, h, "<script")
+	assert.Contains(t, h, `data-confirm-yes="Yes"`, "the words of the inline confirmation")
+	assert.Contains(t, h, `data-confirm-cancel="Cancel"`)
+
+	// The confirmation is a script and attributes of MCP mode only: the web bar has neither.
+	web := newList("/x", listpage.Config{Columns: tcols})
+	var wb strings.Builder
+	require.NoError(t, listpage.BulkBar(web, listpage.BulkProps{ID: "bulk", Action: "/b"}).Render(t.Context(), &wb))
+	assert.NotContains(t, wb.String(), "data-confirm-yes")
+	var sc strings.Builder
+	require.NoError(t, listpage.Scripts().Render(t.Context(), &sc))
+	for _, want := range []string{"data-kit-mcp-yes", "data-kit-confirm", "Escape", "data-kit-mcp-ok"} {
+		assert.Contains(t, sc.String(), want)
+	}
+
+	// A danger action keeps its question as data-kit-confirm, which the script asks before the call.
+	var ab strings.Builder
+	require.NoError(t, listpage.BulkAction(listpage.BulkActionProps{Value: "delete", Label: "Delete", Danger: true, Confirm: "Sure?"}).Render(t.Context(), &ab))
+	assert.Contains(t, ab.String(), `data-kit-confirm="Sure?"`)
 
 	// Rows tick into the form the call collects its ids from.
 	var tb strings.Builder

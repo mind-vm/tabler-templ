@@ -100,6 +100,30 @@ is("German call carries the host's locale", c && c._meta && c._meta["io.github.m
 is("German footer", /von 12/.test(await frame.locator("#orders .kit-list-footer").textContent()), true);
 is("German search", await frame.locator("#orders input[type=search]").getAttribute("placeholder"), "Suchen …");
 
+// A destructive bulk action asks first, inline (the sandbox has no dialogs): the first click calls no tool,
+// Cancel and Escape put the actions back, and only "Ja" calls the tool, once.
+const victim = await frame.locator("#orders tbody input[data-kit-select-row]").first().evaluate((e) => e.value);
+await frame.locator("#orders tbody input[data-kit-select-row]").first().check();
+const del = bar.locator("button[name=action][value=delete]");
+const before = calls.length;
+await del.click();
+await page.waitForTimeout(500);
+is("first click calls no tool", calls.length, before);
+const ask = frame.locator("[data-kit-mcp-ask]");
+is("question shown", (await ask.textContent()).includes("Die ausgewählten Bestellungen löschen?"), true);
+is("Yes and Cancel in German", (await ask.locator("button").allTextContents()), ["Ja", "Abbrechen"]);
+is("actions hidden while asking", await del.isHidden(), true);
+await ask.locator("[data-kit-mcp-no]").click();
+is("Cancel restores", [await ask.count(), await del.isVisible()], [0, true]);
+await del.click();
+await page.keyboard.press("Escape");
+is("Escape restores", [await ask.count(), await del.isVisible()], [0, true]);
+await del.click();
+c = await next("confirmed delete", () => ask.locator("[data-kit-mcp-yes]").click());
+is("delete call", c && [c.name, c.arguments.action, c.arguments.id], ["bulk_orders", "delete", victim]);
+is("exactly one call after the questions", calls.length, before + 1);
+is("order deleted", (await ids()).includes(victim), false);
+
 // Not once did the view navigate, load htmx or leave a page's worth of hx attributes behind.
 is("no navigations", navigations.filter((u) => u !== "about:srcdoc" && u !== "about:blank"), []);
 is("no htmx", await frame.locator("[hx-get],[hx-post],[hx-boost]").count(), 0);

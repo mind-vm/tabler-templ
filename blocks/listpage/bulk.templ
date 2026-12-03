@@ -63,6 +63,7 @@ templ BulkBar(l *List, p BulkProps) {
 		data-kit-bulk
 		{ l.bulkAttrs(p)... }
 		{ l.bulkAct(p.Tool)... }
+		{ l.bulkTexts(ctx)... }
 	>
 		if !l.mcp() {
 			<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>

@@ -68,6 +68,8 @@ func init() {
 		"game avatar ring":       game.AvatarRing(avatar.Props{Initials: "AL"}, game.LevelProps{Level: 3, XP: 40, Need: 100}),
 		"game achievements":      game.Achievements(game.AchievementsProps{Title: "Erfolge"}, []game.Achievement{{Title: "A", Rarity: game.RarityLegendary, Earned: true, EarnedAt: time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC), Share: 3.5, New: true}, {Title: "B", Progress: 1, Goal: 4, Rarity: game.RarityEpic}, {Secret: true}, {Title: "D", Rarity: game.RarityRare}}),
 		"game achievements mini": game.Achievements(game.AchievementsProps{Compact: true}, []game.Achievement{{Title: "A", Earned: true}, {Title: "B"}}),
+		"game quests":            game.Quests(game.QuestsProps{Title: "Aufgaben", Card: true, HTMX: true, Now: time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)}, []game.Quest{{Title: "A", Goal: 5, Progress: 2, Reward: "+5 XP", Due: time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)}, {Title: "B", Goal: 1, Progress: 1, State: game.QuestClaimable, Claim: &game.Claim{Action: "/c", Value: "b"}}, {Title: "C", State: game.QuestDone}, {Title: "D", Goal: 3, Due: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}}),
+		"game reward":            game.Reward(game.RewardProps{Amount: 50, Text: "A", Show: true, Level: &game.LevelProps{Level: 3, XP: 40, Need: 100}}),
 	} {
 		sweepCases[name] = c
 	}
