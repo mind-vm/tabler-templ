@@ -157,28 +157,33 @@ func TestAnimationsOnlyForNoPreference(t *testing.T) {
 	css := renderRaw(t, context.Background(), game.Styles())
 	css = css[strings.Index(css, ">")+1 : strings.LastIndex(css, "<")]
 	const guard = "@media (prefers-reduced-motion:no-preference){"
-	i := strings.Index(css, guard)
-	require.GreaterOrEqual(t, i, 0)
-	open := 1
-	j := i + len(guard)
-	for ; j < len(css) && open > 0; j++ {
-		switch css[j] {
-		case '{':
-			open++
-		case '}':
-			open--
+	outside, inside := css, ""
+	for n := 0; ; n++ {
+		i := strings.Index(outside, guard)
+		if i < 0 {
+			require.Positive(t, n, "there is a guard")
+			break
 		}
+		open, j := 1, i+len(guard)
+		for ; j < len(outside) && open > 0; j++ {
+			switch outside[j] {
+			case '{':
+				open++
+			case '}':
+				open--
+			}
+		}
+		require.Zero(t, open, "the media block is closed")
+		inside += outside[i:j]
+		outside = outside[:i] + outside[j:]
 	}
-	require.Zero(t, open, "the media block is closed")
-	outside := css[:i] + css[j:]
 	assert.NotContains(t, outside, "@keyframes")
 	assert.NotContains(t, outside, "animation")
 	assert.NotContains(t, outside, "transition")
-	assert.NotContains(t, css[i:j], "prefers-reduced-motion:reduce")
-	assert.Equal(t, 2, strings.Count(css, "@keyframes"))
-	assert.Equal(t, 1, strings.Count(css, guard), "one guard around all of them")
-	// No colour is written into the sheet: the theme's tokens only.
-	assert.NotRegexp(t, regexp.MustCompile(`#[0-9a-fA-F]{6}\b`), css)
+	assert.NotContains(t, inside, "prefers-reduced-motion:reduce")
+	assert.Equal(t, 3, strings.Count(inside, "@keyframes"), "grow, pop and shine")
+	// No colour is written into the sheet but the fallbacks of the kit's tokens: the theme's tokens only.
+	assert.NotRegexp(t, regexp.MustCompile(`#[0-9a-fA-F]{6}`), regexp.MustCompile(`var\(--kit-(tier|signal)-[a-z-]+,#[0-9a-fA-F]{6}\)`).ReplaceAllString(css, ""))
 }
 
 // The two hooks of a theme default to nothing.

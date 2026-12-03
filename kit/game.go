@@ -11,9 +11,31 @@ type GameTexts struct {
 	ToNext   string // what is left, fmt with the amount (with its unit) and the next level: "%s to level %s"
 	MaxLevel string // the top level, where there is no next one
 	Total    string // lifetime points, fmt with the amount (with its unit): "%s total"
+
+	// Achievements.
+	Achievements string // the list's label
+	Earned       string // an earned achievement
+	EarnedOn     string // an earned achievement with its date, fmt with the date: "Earned on %s"
+	Locked       string // an achievement not earned yet
+	Secret       string // the title of a secret one that is not earned
+	SecretHint   string // its text
+	New          string // the ribbon on a fresh achievement
+	ShareOf      string // the share of members who have it, fmt with the percentage: "%s of members have this"
+	EarnedCount  string // fmt with earned and total: "%s of %s earned"
+	ProgressOf   string // progress toward a goal, fmt with the two numbers: "%s of %s"
+	Rarity       RarityTexts
 }
 
+// RarityTexts are the names of the rarities of an achievement.
+type RarityTexts struct{ Common, Rare, Epic, Legendary string }
+
 var (
-	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total"}
-	gameGerman  = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt"}
+	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total",
+		Achievements: "Achievements", Earned: "Earned", EarnedOn: "Earned on %s", Locked: "Locked", Secret: "Hidden achievement", SecretHint: "Keep playing to find out.",
+		New: "New", ShareOf: "%s of members have this", EarnedCount: "%s of %s earned", ProgressOf: "%s of %s",
+		Rarity: RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"}}
+	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
+		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
+		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
+		Rarity: RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"}}
 )

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/blocks/game"
@@ -70,6 +71,23 @@ templ gameSection(title string, text string) {
 	</div>
 }
 
+// gameAchievements are the demo achievements: every rarity, earned, locked with progress, secret and new.
+func gameAchievements() []game.Achievement {
+	at := time.Date(2026, 11, 28, 9, 0, 0, 0, time.UTC)
+	return []game.Achievement{
+		{Title: "First steps", Description: "Finish the welcome tour.", Icon: "ti-walk", Earned: true, EarnedAt: at.AddDate(0, -2, 0), Share: 91.3},
+		{Title: "Conversation starter", Description: "Write 100 messages.", Icon: "ti-message", Rarity: game.RarityRare, Earned: true, EarnedAt: at.AddDate(0, -1, 0), Share: 42},
+		{Title: "Night owl", Description: "Be active after midnight on 7 days.", Icon: "ti-moon", Rarity: game.RarityEpic, Earned: true, EarnedAt: at, Share: 6.8, New: true},
+		{Title: "Founding member", Description: "Joined in the first month.", Icon: "ti-crown", Rarity: game.RarityLegendary, Earned: true, EarnedAt: at.AddDate(0, -3, 0), Share: 1.2, New: true},
+		{Title: "Regular", Description: "Visit on 30 days.", Icon: "ti-calendar-check", Progress: 21, Goal: 30, Share: 38.5},
+		{Title: "Helpful hand", Description: "Get 500 thanks.", Icon: "ti-heart-handshake", Rarity: game.RarityRare, Progress: 1250, Goal: 5000, Share: 12},
+		{Title: "Marathon", Description: "Keep a 100-day streak.", Icon: "ti-flame", Rarity: game.RarityEpic, Progress: 12, Goal: 100, Share: 2.4},
+		{Title: "Legend", Description: "Reach level 50.", Icon: "ti-trophy", Rarity: game.RarityLegendary, Progress: 12, Goal: 50, Share: 0.3},
+		{Title: "The cake", Description: "It is a lie.", Icon: "ti-cake", Rarity: game.RarityLegendary, Secret: true, Share: 0.1},
+		{Title: "Bug hunter", Description: "Report a bug that gets fixed.", Icon: "ti-bug", Secret: true, Earned: true, EarnedAt: at.AddDate(0, 0, -9), Share: 8},
+	}
+}
+
 templ gamePage() {
 	{{ p := frameProps("", "Gamification") }}
 	{{
@@ -77,6 +95,7 @@ templ gamePage() {
 			Description: "XP, levels and tier colours for community, game and learning apps. The app computes XP and levels; the kit renders them in every theme, best in Arcade (?theme-pack=arcade), in English and German (?lang=de)."})
 	}}
 	@layout.Page(p) {
+		@themes.SignalStyles()
 		@csp.Style(gameTierCSS())
 		<div class="row row-cards">
 			<div class="col-lg-6">
@@ -135,7 +154,20 @@ templ gamePage() {
 				}
 			</div>
 			<div class="col-12">
-				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The leaderboard and the achievements use them next.") {
+				@game.Achievements(game.AchievementsProps{Title: "Achievements", Card: true}, gameAchievements())
+			</div>
+			<div class="col-lg-6">
+				@gameSection("Compact", "AchievementsProps.Compact: an icon row for a profile. The texts are read out and shown as a tooltip; a dot marks the new ones.") {
+					@game.Achievements(game.AchievementsProps{Compact: true}, gameAchievements())
+				}
+			</div>
+			<div class="col-lg-6">
+				@gameSection("States", "Earned with its date, locked with progress toward the goal, secret until it is earned (title, rarity and progress stay hidden) and New with the ribbon. A legendary earned one shines in a theme that sets --kit-game-shine (Arcade), unless reduced motion is on.") {
+					@game.AchievementTile(game.Achievement{Title: "Founding member", Description: "Joined in the first month.", Icon: "ti-crown", Rarity: game.RarityLegendary, Earned: true, EarnedAt: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC), Share: 1.2, New: true})
+				}
+			</div>
+			<div class="col-12">
+				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The achievements use them for their rarity (common: grays, rare: blue, epic: epic, legendary: gold); the leaderboard follows.") {
 					<div class="row g-4">
 						<div class="col-sm-6 col-lg-3">
 							@gameTier("gold", "Gold", "1")
