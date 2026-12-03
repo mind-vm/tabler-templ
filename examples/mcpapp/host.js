@@ -7,7 +7,8 @@
 	var chat = document.getElementById('chat');
 	var query = new URLSearchParams(location.search);
 	var theme = query.get('theme') === 'dark' ? 'dark' : 'light', lang = query.get('lang') === 'de' ? 'de-DE' : 'en-US';
-	var hostStyles = false, initialized = false, args = {};
+	var hostStyles = false, initialized = false, args = {}, mode = 'inline', maxHeight = Number(query.get('maxHeight')) || 4000, appModes = [];
+	var box = document.getElementById('frame-box');
 
 	var log = function (dir, m) {
 		var li = document.createElement('li');
@@ -48,9 +49,20 @@
 			'--border-radius-md': '10px'
 		} : {};
 	};
+	// Fullscreen fills the window (a fixed height); inline is flexible up to maxHeight.
+	var dimensions = function () { return mode === 'fullscreen' ? { height: window.innerHeight } : { maxHeight: maxHeight }; };
+	var setMode = function (m) {
+		mode = m;
+		box.classList.toggle('position-fixed', m === 'fullscreen');
+		box.classList.toggle('top-0', m === 'fullscreen');
+		box.classList.toggle('start-0', m === 'fullscreen');
+		box.style.cssText = m === 'fullscreen' ? 'width:100vw;height:100vh;z-index:1050;margin:0' : '';
+		frame.style.height = m === 'fullscreen' ? '100%' : frame.style.height;
+		notify('ui/notifications/host-context-changed', { displayMode: m, containerDimensions: dimensions() });
+	};
 	var hostContext = function () {
-		return { theme: theme, styles: { variables: variables() }, displayMode: 'inline', availableDisplayModes: ['inline'],
-			containerDimensions: { maxHeight: 4000 }, locale: lang, timeZone: 'Europe/Berlin', platform: 'web' };
+		return { theme: theme, styles: { variables: variables() }, displayMode: mode, availableDisplayModes: ['inline', 'fullscreen'],
+			containerDimensions: dimensions(), locale: lang, timeZone: 'Europe/Berlin', platform: 'web' };
 	};
 
 	// The host builds the sandbox's CSP from the resource's _meta.ui.csp (default: nothing outside; data: for fonts, which a self-contained view inlines).
@@ -72,6 +84,11 @@
 			return fetch(base + '/resource?uri=' + encodeURIComponent(uri)).then(function (r) { return r.json(); });
 		}).then(function (res) {
 			var csp = '<meta http-equiv="Content-Security-Policy" content="' + policy(res._meta) + '">';
+			// The host grants what the resource asks for, as the iframe's allow attribute.
+			var perms = (res._meta && res._meta.ui && res._meta.ui.permissions) || {};
+			var allow = Object.keys(perms).map(function (k) { return k === 'clipboardWrite' ? 'clipboard-write' : k; }).join(' ');
+			if (allow) frame.setAttribute('allow', allow); else frame.removeAttribute('allow');
+			document.getElementById('permissions').textContent = allow || 'none';
 			frame.srcdoc = res.text.replace(/<head>/i, '<head>' + csp);
 			var border = res._meta && res._meta.ui && res._meta.ui.prefersBorder;
 			document.getElementById('frame-box').classList.toggle('border', border !== false);
@@ -86,8 +103,9 @@
 		var p = m.params || {};
 		switch (m.method) {
 			case 'ui/initialize':
+				appModes = (p.appCapabilities && p.appCapabilities.availableDisplayModes) || [];
 				reply(m.id, { protocolVersion: '2026-01-26', hostInfo: { name: 'tabler-templ demo host', version: '1.0.0' },
-					hostCapabilities: { openLinks: {}, serverTools: {}, logging: {} }, hostContext: hostContext() });
+					hostCapabilities: { openLinks: {}, serverTools: {}, logging: {}, updateModelContext: { text: {} } }, hostContext: hostContext() });
 				return;
 			case 'ui/notifications/initialized':
 				initialized = true;
@@ -95,7 +113,7 @@
 				callTool('list_orders', args).then(function (r) { notify('ui/notifications/tool-result', r); });
 				return;
 			case 'ui/notifications/size-changed':
-				frame.style.height = Math.min(p.height, 4000) + 'px';
+				if (mode !== 'fullscreen') frame.style.height = Math.min(p.height, maxHeight) + 'px';
 				return;
 			case 'tools/call':
 				callTool(p.name, p.arguments, p._meta).then(function (r) { reply(m.id, r); }, function (err) { fail(m.id, err.message); });
@@ -108,6 +126,21 @@
 				b.textContent = text;
 				chat.appendChild(b);
 				reply(m.id, {});
+				return;
+			case 'ui/update-model-context':
+				// The latest update replaces the earlier ones; the model reads it at its next turn.
+				if (!p.content && !p.structuredContent) { fail(m.id, 'Invalid content format'); return; }
+				document.getElementById('model-context').textContent = (p.content || []).map(function (c) { return c.text || ''; }).join(' ') ||
+					JSON.stringify(p.structuredContent);
+				reply(m.id, {});
+				return;
+			case 'ui/request-display-mode':
+				// Only a mode the host offers and the view declared; otherwise the current one.
+				var want = p.mode;
+				if (['inline', 'fullscreen'].indexOf(want) >= 0 && appModes.indexOf(want) >= 0 && want !== mode) {
+					reply(m.id, { mode: want });
+					setMode(want);
+				} else reply(m.id, { mode: mode });
 				return;
 			case 'ui/open-link':
 				if (!/^https?:\/\//.test(p.url)) { fail(m.id, 'Invalid URL'); return; }
@@ -144,6 +177,16 @@
 		// Views take them with mcpapp.Props.HostStyles, as the demo's does.
 		notify('ui/notifications/host-context-changed', { styles: { variables: variables() } });
 	});
+
+	document.getElementById('limit-height').addEventListener('click', function (e) {
+		var on = maxHeight === 4000;
+		maxHeight = on ? 240 : 4000;
+		e.currentTarget.classList.toggle('active', on);
+		e.currentTarget.setAttribute('aria-pressed', String(on));
+		if (mode === 'inline') frame.style.height = Math.min(parseInt(frame.style.height, 10) || 0, maxHeight) + 'px';
+		notify('ui/notifications/host-context-changed', { containerDimensions: dimensions() });
+	});
+	window.addEventListener('resize', function () { if (mode === 'fullscreen') notify('ui/notifications/host-context-changed', { containerDimensions: dimensions() }); });
 
 	document.documentElement.setAttribute('data-bs-theme', theme);
 	open({});
