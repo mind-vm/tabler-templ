@@ -66,6 +66,7 @@ form/widget.templ 2
 iconlist/iconlist.templ 1
 lightbox/lightbox.templ 1
 modal/dialog.templ 1
+mcpapp/document.templ 1
 offcanvas/offcanvas.templ 1
 progress/progress.templ 2
 rating/rating.templ 1
