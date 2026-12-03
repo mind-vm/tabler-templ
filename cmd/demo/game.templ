@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/blocks/game"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/nav"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/themes"
@@ -44,6 +47,30 @@ func gameTierCSS() string {
 			".demo-tier-%[1]s .demo-tier-ring{border-color:var(--kit-tier-%[1]s,%[2]s)}", n, t.Dot, t.On, t.Text)
 	}
 	return b.String()
+}
+
+// gameWeek is the streak's demo week: the days before today were done, but one frozen and one missed. With
+// risk, today is still to do.
+func gameWeek(ctx context.Context, risk bool) []game.Day {
+	now := time.Now()
+	return game.Week(locale.From(ctx), now, func(d time.Time) game.DayState {
+		switch {
+		case d.Year() == now.Year() && d.YearDay() == now.YearDay():
+			if risk {
+				return ""
+			}
+			return game.DayDone
+		case d.Before(now):
+			switch now.Sub(d) / (24 * time.Hour) {
+			case 1:
+				return game.DayMissed
+			case 2:
+				return game.DayFrozen
+			}
+			return game.DayDone
+		}
+		return ""
+	})
 }
 
 // gameBoard is the leaderboard's demo data: the top five of a week.
@@ -177,6 +204,14 @@ templ gamePage() {
 				@gameSection("Podium", "Props.Podium shows the top three as a podium; the list goes on with place four. The order in the page is the rank order, the podium is only CSS.") {
 					@game.Leaderboard(game.LeaderboardProps{Title: "This week", Podium: true, Self: &game.Entry{Rank: 9, Name: "You", Avatar: avatar.Props{Initials: "ME", Color: "teal"}, Score: 1450, Change: 5}}, gameBoard(2))
 				}
+			</div>
+			<div class="col-lg-6">
+				@gameSection("Streak", "game.Streak: the day count and a week strip. Each day has its own glyph (check, cross, snowflake, flame, dashed ring), the weekdays come from the locale (Monday first in German) and each reads out as “Monday: completed”. game.Week builds the seven days.") {
+					@game.Streak(game.StreakProps{Count: 12, Best: 30, Days: gameWeek(ctx, false)})
+				}
+			</div>
+			<div class="col-lg-6">
+				@game.Streak(game.StreakProps{Count: 12, Best: 30, AtRisk: true, Card: true, Title: "Streak at risk", Days: gameWeek(ctx, true), Class: "h-100"})
 			</div>
 			<div class="col-12">
 				@gameSection("Tier colours", "themes.Tiers: --kit-tier-gold, -silver, -bronze and -epic, with -text and -on, set by themes.SignalCSS. They mean the same in every theme and keep AA in light and dark. The leaderboard and the achievements use them next.") {

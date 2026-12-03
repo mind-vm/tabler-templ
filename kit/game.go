@@ -19,11 +19,25 @@ type GameTexts struct {
 	RankUp      string // before the places gained, read out: "Rank up by"
 	RankDown    string // before the places lost, read out: "Rank down by"
 	NoEntries   string // an empty leaderboard
+
+	Streak     Plural // the day count of a streak, with the count as %d: "12-day streak"; Zero: "No streak yet"
+	BestStreak Plural // the record, with the count as %d: "Best: 30 days"
+	AtRisk     string // the hint when today's activity is still missing
+	ThisWeek   string // the label of the week strip
+	DayDone    string // a day's state, read out after the weekday: "Monday: completed"
+	DayMissed  string
+	DayFrozen  string
+	DayToday   string
+	DayFuture  string
 }
 
 var (
 	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total",
-		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet"}
+		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet",
+		Streak: Plural{Zero: "No streak yet", One: "%d-day streak", Other: "%d-day streak"}, BestStreak: Plural{One: "Best: %d day", Other: "Best: %d days"},
+		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
-		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge"}
+		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge",
+		Streak: Plural{Zero: "Noch keine Serie", One: "%d Tag in Folge", Other: "%d Tage in Folge"}, BestStreak: Plural{One: "Rekord: %d Tag", Other: "Rekord: %d Tage"},
+		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch"}
 )

@@ -3,6 +3,7 @@ package locale_test
 import (
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/stretchr/testify/assert"
@@ -62,6 +63,8 @@ func init() {
 		"game badge":             game.LevelBadge(3),
 		"game leaderboard":       game.Leaderboard(game.LeaderboardProps{Podium: true, Card: true, Self: &game.Entry{Rank: 9, Name: "Ada", Score: 10, Change: 2}}, []game.Entry{{Name: "A", Score: 5, Change: -1}, {Name: "B", Score: 4}, {Name: "C", Score: 3}, {Name: "D", Score: 2, Self: true}}),
 		"game leaderboard empty": game.Leaderboard(game.LeaderboardProps{}, nil),
+		"game streak":            game.Streak(game.StreakProps{Count: 3, Best: 9, AtRisk: true, Card: true, Title: "Streak", Days: game.Week(locale.German, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC), nil)}),
+		"game streak empty":      game.Streak(game.StreakProps{}),
 		"game avatar ring":       game.AvatarRing(avatar.Props{Initials: "AL"}, game.LevelProps{Level: 3, XP: 40, Need: 100}),
 	} {
 		sweepCases[name] = c
