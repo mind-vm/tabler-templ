@@ -66,6 +66,8 @@ func init() {
 		"game streak":            game.Streak(game.StreakProps{Count: 3, Best: 9, AtRisk: true, Card: true, Title: "Streak", Days: game.Week(locale.German, time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC), nil)}),
 		"game streak empty":      game.Streak(game.StreakProps{}),
 		"game avatar ring":       game.AvatarRing(avatar.Props{Initials: "AL"}, game.LevelProps{Level: 3, XP: 40, Need: 100}),
+		"game achievements":      game.Achievements(game.AchievementsProps{Title: "Erfolge"}, []game.Achievement{{Title: "A", Rarity: game.RarityLegendary, Earned: true, EarnedAt: time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC), Share: 3.5, New: true}, {Title: "B", Progress: 1, Goal: 4, Rarity: game.RarityEpic}, {Secret: true}, {Title: "D", Rarity: game.RarityRare}}),
+		"game achievements mini": game.Achievements(game.AchievementsProps{Compact: true}, []game.Achievement{{Title: "A", Earned: true}, {Title: "B"}}),
 	} {
 		sweepCases[name] = c
 	}

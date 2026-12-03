@@ -1,0 +1,125 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/progress"
+	"github.com/mind-vm/tabler-templ/ribbon"
+)
+
+// achMedal is the icon tile of an achievement: its icon or picture on the colour of its rarity.
+templ achMedal(a Achievement) {
+	<span class="kit-ach-icon" aria-hidden="true">
+		if a.Image != "" && !a.hidden() {
+			<img src={ a.Image } alt="" loading="lazy"/>
+		} else {
+			@icon.Icon(a.glyph())
+		}
+	</span>
+}
+
+// AchievementTile is one achievement: its medal in the colour of its rarity, title, description, and
+// either the date it was earned or "Locked" with the progress toward it. A secret one that is not earned
+// says "Hidden achievement". The colour never carries the rarity alone: it is written out.
+templ AchievementTile(a Achievement) {
+	@Styles()
+	<div class={ a.classes() }>
+		if a.New {
+			@ribbon.Ribbon(ribbon.Props{Text: kit.T(ctx).Game.New})
+		}
+		@achMedal(a)
+		<div class="kit-ach-body">
+			<div class="kit-ach-title">
+				if a.Href != "" && !a.hidden() {
+					<a href={ templ.SafeURL(a.Href) } class="stretched-link">{ a.title(ctx) }</a>
+				} else {
+					{ a.title(ctx) }
+				}
+			</div>
+			if d := a.description(ctx); d != "" {
+				<div class="kit-ach-desc">{ d }</div>
+			}
+			if a.hasProgress() {
+				<div class="kit-ach-progress">
+					@progress.Progress(progress.Props{
+						Value:     a.pct(),
+						Size:      progress.SizeSmall,
+						Label:     a.title(ctx),
+						ValueText: a.progressText(ctx),
+					})
+					<span class="kit-ach-count">{ a.progressText(ctx) }</span>
+				</div>
+			}
+			<div class="kit-ach-meta">
+				<span class="kit-ach-status">
+					if a.Earned {
+						@icon.Icon("ti-circle-check")
+					} else {
+						@icon.Icon("ti-lock")
+					}
+					{ a.status(ctx) }
+				</span>
+				if !a.hidden() {
+					<span class="kit-ach-rarity">{ rarityText(ctx, a.rarity()) }</span>
+				}
+				if a.Share > 0 && !a.hidden() {
+					<span class="kit-ach-share">{ a.shareText(ctx) }</span>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+// compactItem is an achievement as an icon only; its texts are read out and shown as a tooltip.
+templ compactItem(a Achievement) {
+	<div class={ a.classes() + " kit-ach-mini" } title={ a.title(ctx) + ", " + a.status(ctx) }>
+		if a.New {
+			<span class="kit-ach-dot" aria-hidden="true"></span>
+		}
+		@achMedal(a)
+		<span class="visually-hidden">{ a.title(ctx) }, { rarityText(ctx, a.rarity()) }, { a.status(ctx) }</span>
+	</div>
+}
+
+templ achievementList(p AchievementsProps, items []Achievement) {
+	<ul class={ gridClasses(p) } aria-label={ kit.T(ctx).Game.Achievements } { gridAttrs(p)... }>
+		for _, a := range items {
+			<li>
+				if p.Compact {
+					@compactItem(a)
+				} else {
+					@AchievementTile(a)
+				}
+			</li>
+		}
+	</ul>
+}
+
+// Achievements is a list of achievements as a grid of tiles, or with Compact as a row of icons. A Title adds
+// a heading with "3 of 12 earned"; Card puts it in a card.
+templ Achievements(p AchievementsProps, items []Achievement) {
+	@Styles()
+	if p.Card {
+		<div class="card" { p.Attributes... }>
+			if p.Title != "" {
+				<div class="card-header">
+					<h3 class="card-title">{ p.Title }</h3>
+					<div class="card-options kit-ach-summary">{ summary(ctx, items) }</div>
+				</div>
+			}
+			<div class="card-body">
+				@achievementList(p, items)
+			</div>
+		</div>
+	} else {
+		<div { p.Attributes... }>
+			if p.Title != "" {
+				<div class="d-flex align-items-baseline justify-content-between mb-3">
+					<h3 class="m-0">{ p.Title }</h3>
+					<span class="kit-ach-summary">{ summary(ctx, items) }</span>
+				</div>
+			}
+			@achievementList(p, items)
+		</div>
+	}
+}

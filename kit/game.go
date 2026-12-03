@@ -20,6 +20,19 @@ type GameTexts struct {
 	RankDown    string // before the places lost, read out: "Rank down by"
 	NoEntries   string // an empty leaderboard
 
+	// Achievements.
+	Achievements string // the list's label
+	Earned       string // an earned achievement
+	EarnedOn     string // an earned achievement with its date, fmt with the date: "Earned on %s"
+	Locked       string // an achievement not earned yet
+	Secret       string // the title of a secret one that is not earned
+	SecretHint   string // its text
+	New          string // the ribbon on a fresh achievement
+	ShareOf      string // the share of members who have it, fmt with the percentage: "%s of members have this"
+	EarnedCount  string // fmt with earned and total: "%s of %s earned"
+	ProgressOf   string // progress toward a goal, fmt with the two numbers: "%s of %s"
+	Rarity       RarityTexts
+
 	Streak     Plural // the day count of a streak, with the count as %d: "12-day streak"; Zero: "No streak yet"
 	BestStreak Plural // the record, with the count as %d: "Best: 30 days"
 	AtRisk     string // the hint when today's activity is still missing
@@ -31,12 +44,21 @@ type GameTexts struct {
 	DayFuture  string
 }
 
+// RarityTexts are the names of the rarities of an achievement.
+type RarityTexts struct{ Common, Rare, Epic, Legendary string }
+
 var (
 	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total",
+		Achievements: "Achievements", Earned: "Earned", EarnedOn: "Earned on %s", Locked: "Locked", Secret: "Hidden achievement", SecretHint: "Keep playing to find out.",
+		New: "New", ShareOf: "%s of members have this", EarnedCount: "%s of %s earned", ProgressOf: "%s of %s",
+		Rarity:      RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"},
 		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet",
 		Streak: Plural{Zero: "No streak yet", One: "%d-day streak", Other: "%d-day streak"}, BestStreak: Plural{One: "Best: %d day", Other: "Best: %d days"},
 		AtRisk: "Be active today to keep your streak", ThisWeek: "This week", DayDone: "completed", DayMissed: "missed", DayFrozen: "streak freeze", DayToday: "today", DayFuture: "upcoming"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
+		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
+		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
+		Rarity:      RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"},
 		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge",
 		Streak: Plural{Zero: "Noch keine Serie", One: "%d Tag in Folge", Other: "%d Tage in Folge"}, BestStreak: Plural{One: "Rekord: %d Tag", Other: "Rekord: %d Tage"},
 		AtRisk: "Bleiben Sie heute aktiv, um Ihre Serie zu halten", ThisWeek: "Diese Woche", DayDone: "erledigt", DayMissed: "verpasst", DayFrozen: "Serienschutz", DayToday: "heute", DayFuture: "folgt noch"}
