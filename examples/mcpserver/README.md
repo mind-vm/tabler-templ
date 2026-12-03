@@ -4,6 +4,9 @@ A real MCP server, built on the official Go SDK
 ([`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk) v1.9.0), that
 serves the order list of [`examples/mcpapp`](../mcpapp) as an MCP App.
 
+The guide to MCP Apps with tabler-templ (concepts, bundle sizes, security, what is verified) is
+[docs/mcp-apps.md](../../docs/mcp-apps.md); see also the [root README](../../README.md#mcp-apps).
+
 It is a nested module (its own `go.mod`, with `replace github.com/mind-vm/tabler-templ => ../..`), so the
 SDK is not a dependency of the kit and `go test ./...` at the root does not build it.
 
