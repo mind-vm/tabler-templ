@@ -13,6 +13,7 @@ import (
 	"context"
 	_ "embed"
 	"io"
+	"io/fs"
 
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -29,10 +30,16 @@ type Props struct {
 	// App names the view in ui/initialize (appInfo); default Title.
 	App     string
 	Version string // appInfo.version
-	// Assets are Tabler's stylesheets (from cdn.Base: declare its origin in ResourceMeta.CSP, the default
-	// does).
+	// Assets are Tabler's stylesheets: inline from the bundle, or linked from cdn.Base (declare its origin
+	// in ResourceMeta.CSP, the default does).
 	Assets assets.Props
-	// Scripts loads Tabler's script, for dropdowns, modals, tooltips and the like.
+	// Bundle is the root of what cmd/static wrote; the document inlines Tabler, the icon subset and its
+	// fonts from it, so it needs no CSP domains. Default: the bundle of UseBundle; without one the
+	// document links Tabler on cdn.Base.
+	Bundle fs.FS
+	// CDN links Tabler on cdn.Base even when a bundle is set.
+	CDN bool
+	// Scripts loads Tabler's script (inline from the bundle), for dropdowns, modals, tooltips and the like.
 	Scripts bool
 	// Head is added to the head after Tabler, e.g. the app's own CSS inline.
 	Head templ.Component
@@ -74,7 +81,7 @@ func Document(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Lang).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 42, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 49, Col: 16}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -92,7 +99,7 @@ func Document(p Props) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(p.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 48, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 55, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -102,17 +109,24 @@ func Document(p Props) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = assets.Head(p.Assets).Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = kitCSS().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = icon.Styles().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if b := bundleOf(p); b != nil {
+			templ_7745c5c3_Err = inlineHead(b, p).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else {
+			templ_7745c5c3_Err = assets.Head(p.Assets).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = kitCSS().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = icon.Styles().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		if p.Head != nil {
 			templ_7745c5c3_Err = p.Head.Render(ctx, templ_7745c5c3_Buffer)
@@ -176,7 +190,12 @@ func Document(p Props) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if p.Scripts {
+		if b := bundleOf(p); p.Scripts && b != nil {
+			templ_7745c5c3_Err = inlineScripts(b).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		} else if p.Scripts {
 			templ_7745c5c3_Err = assets.Scripts().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

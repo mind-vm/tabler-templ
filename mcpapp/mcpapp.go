@@ -30,8 +30,11 @@
 //	// → CallToolResult{content: [{type: "text", text: summary}], _meta: mcpapp.ResultMeta(table)}
 //
 // Scripts inside swapped HTML do not run; Tabler's own components (dropdowns, modals) work with
-// Props.Scripts. Everything the page loads from outside must be declared in the resource's CSP
-// (ResourceMeta); the default declares the origin of cdn.Base.
+// Props.Scripts. With a bundle (UseBundle, Props.Bundle: the files cmd/static writes) the document is
+// self-contained: Tabler, the icon subset and its fonts are inline and the resource declares no origin.
+// Without one Document links Tabler on cdn.Base, and everything the page loads from outside must be
+// declared in the resource's CSP (ResourceMeta); the default declares the origin of cdn.Base. The host's
+// sandbox adds no nonce: the inline styles and scripts rely on its 'unsafe-inline', as the bridge does.
 package mcpapp
 
 import (
@@ -98,10 +101,18 @@ func (c CSP) empty() bool {
 	return len(c.ConnectDomains)+len(c.ResourceDomains)+len(c.FrameDomains)+len(c.BaseURIDomains) == 0
 }
 
-// DefaultCSP allows the origin of cdn.Base (jsDelivr by default), where Document loads Tabler from. With
-// a relative cdn.Base (the app serves Tabler itself) it is empty: the sandbox cannot reach the app by a
-// relative path, so set cdn.Base to the app's absolute URL or inline the CSS (Props.Head).
+// DefaultCSP allows the origin of cdn.Base (jsDelivr by default), where Document loads Tabler from without
+// a bundle. With a bundle (UseBundle) the document is self-contained and it is empty. With a relative
+// cdn.Base it is empty too: the sandbox cannot reach the app by a relative path, so use a bundle or set
+// cdn.Base to the app's absolute URL.
 func DefaultCSP() CSP {
+	if defaultBundle.Load() != nil {
+		return CSP{}
+	}
+	return cdnCSP()
+}
+
+func cdnCSP() CSP {
 	u, err := url.Parse(cdn.Base)
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return CSP{}
@@ -114,6 +125,8 @@ type ResourceMeta struct {
 	// CSP is what the view may load; the zero value means DefaultCSP. NoCSP declares nothing.
 	CSP   CSP
 	NoCSP bool
+	// CDN declares the origin of cdn.Base even with a bundle, for documents with Props.CDN.
+	CDN bool
 	// PrefersBorder asks the host for a border and a background around the view (true) or none (false);
 	// nil leaves it to the host.
 	PrefersBorder *bool
@@ -127,6 +140,9 @@ func (m ResourceMeta) Meta() map[string]any {
 	c := m.CSP
 	if c.empty() && !m.NoCSP {
 		c = DefaultCSP()
+		if m.CDN {
+			c = cdnCSP()
+		}
 	}
 	if !c.empty() {
 		csp := map[string]any{}
