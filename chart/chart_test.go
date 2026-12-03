@@ -229,7 +229,7 @@ func TestStartsInMCPAppSwaps(t *testing.T) {
 	if !strings.Contains(out, "'mcp:swapped'") || strings.Count(out, "window.tablerCharts = {") != 1 {
 		t.Error("the script does not start charts after mcp:swapped")
 	}
-	if !strings.Contains(out, "if (window.tablerCharts) return;") {
+	if !strings.Contains(out, `if (k["start:chart"]) return;`) {
 		t.Error("the script is not idempotent")
 	}
 }
