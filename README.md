@@ -693,6 +693,9 @@ table, _ := mcpapp.Render(ctx, orderTable(orders))
 
 - `Tool` calls a tool (`tools/call`) on click or submit; the HTML in the result's `_meta` goes into `Target`
   (inside or in place). Forms are sent by the bridge, also in a sandbox without `allow-forms`.
+- Lists: `listpage.Config{MCPTool: "list_orders"}` makes sorting, paging, page size, search, filters and
+  Reset call that tool with the list state as arguments (`listpage.NewFromArgs` reads them back) and swap
+  the returned card; `BulkProps.Tool` does the same for the bulk bar. Put `listpage.Scripts()` in the resource.
 - `Prompt` writes into the conversation (`ui/message`); links open through the host (`ui/open-link`).
 - The view takes the host's light or dark theme; with `Props.HostStyles` also its colors, font and radius.
   It reports its height, so the host sizes the frame.

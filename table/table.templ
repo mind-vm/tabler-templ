@@ -99,6 +99,8 @@ type SortLinkProps struct {
 	Dir   Sort   // direction this column is sorted in now, Unsorted for another column
 	ID    string // optional id, so that a swap can keep the focus on the link
 	Class string
+	// Attributes are added to the link, e.g. what makes it call a tool in an MCP App.
+	Attributes templ.Attributes
 }
 
 // SortLink is the link of a server-sorted column header (table-sort): Tabler styles it with the arrow
@@ -111,6 +113,7 @@ templ SortLink(p SortLinkProps) {
 		if p.ID != "" {
 			id={ p.ID }
 		}
+		{ p.Attributes... }
 	>
 		{ children... }
 		switch p.Dir {

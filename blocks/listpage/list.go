@@ -53,6 +53,12 @@ type Config struct {
 	Live bool
 	// Lazy makes the card fetch itself once the page is loaded (HTMX only); put Loading inside it.
 	Lazy bool
+
+	// MCPTool turns on MCP mode (mcp.go): inside an MCP App view the list's own links and forms (sort,
+	// page, page size, search, filters, reset) call this tool with the list state as arguments, and the
+	// tool's result, the card again, replaces the card. HTMX, Live and Lazy are ignored then; the card has
+	// an id (ID, "list" by default) for the swap.
+	MCPTool string
 }
 
 // List is the state of one list page.
@@ -76,6 +82,13 @@ type List struct {
 
 // New reads search, filters and page from the request. Unknown filter values count as "all".
 func New(r *http.Request, c Config, filters ...Filter) *List {
+	return newList(r.URL.Path, r.URL.Query(), c, filters)
+}
+
+func newList(path string, q url.Values, c Config, filters []Filter) *List {
+	if c.MCPTool != "" {
+		c.HTMX, c.Live, c.Lazy = false, false, false
+	}
 	if c.PageParam == "" {
 		c.PageParam = "page"
 	}
@@ -91,12 +104,11 @@ func New(r *http.Request, c Config, filters ...Filter) *List {
 	if c.SizeParam == "" {
 		c.SizeParam = "size"
 	}
-	q := r.URL.Query()
 	ownID := c.ID != ""
 	if c.ID == "" {
 		c.ID = "list"
 	}
-	l := &List{Config: c, ownID: ownID, Path: r.URL.Path, Query: strings.TrimSpace(q.Get(c.QueryParam)), Filters: filters}
+	l := &List{Config: c, ownID: ownID, Path: path, Query: strings.TrimSpace(q.Get(c.QueryParam)), Filters: filters}
 	for i, f := range l.Filters {
 		l.Filters[i].Value = ""
 		for _, o := range f.Options {

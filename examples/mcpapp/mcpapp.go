@@ -2,12 +2,15 @@
 // functions with the shapes of MCP (Tools, Resource), so an MCP server (e.g. the official Go SDK) can
 // serve them as they are:
 //
-//   - list_orders (model and view): the open orders; shows the resource ui://orders/list, and its result
-//     carries the table as HTML for the view and a summary as text for the model.
-//   - complete_order (view only): marks an order as done; the result is the order's new row.
-//   - refresh_orders (view only): the same table; the view calls it once with the host's language
+//   - list_orders (model and view): the orders as a listpage list in MCP mode; shows the resource
+//     ui://orders/list. Its arguments are the list's state (query, status, sort, page, size): sorting,
+//     paging, search and the filter in the view call it again, and its result carries the card as HTML
+//     for the view and a summary of the page as text for the model.
+//   - bulk_orders (view only): the bulk bar's tool; marks the ticked orders (id) as done or reopens them
+//     (action) and answers with the list.
+//   - complete_order (view only): a row's button; marks one order as done and answers with the list.
+//   - refresh_orders (view only): the same list; the view calls it once with the host's language
 //     (Props.RefreshOnLocale), because the model's call carries none.
-//   - find_orders (view only): the search form's tool; the result is the table's body.
 //
 // cmd/demo mounts it at /mcpapp with a host simulation: the page plays the host (Claude, ChatGPT …), loads
 // the resource into a sandboxed iframe, answers the bridge's requests and calls the tools through
@@ -25,6 +28,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/mcpapp"
 )
@@ -52,6 +56,9 @@ type Store struct {
 	orders []Order
 }
 
+// pageSize is the number of orders per page.
+const pageSize = 5
+
 // NewStore is a store with sample orders.
 func NewStore() *Store {
 	return &Store{orders: []Order{
@@ -60,31 +67,49 @@ func NewStore() *Store {
 		{ID: "A-1003", Customer: "Café Lindenhof", Item: "Menu boards", Amount: 540, Due: "2026-11-20"},
 		{ID: "A-1004", Customer: "Nordwind Reisen", Item: "Window film", Amount: 1290, Due: "2026-11-24"},
 		{ID: "A-1005", Customer: "Grünwerk", Item: "Vehicle lettering", Amount: 3150, Due: "2026-12-02"},
+		{ID: "A-1006", Customer: "Autohaus Weber", Item: "Showroom banner", Amount: 1780, Due: "2026-12-05"},
+		{ID: "A-1007", Customer: "Bäckerei Schmidt", Item: "Shop window lettering", Amount: 420, Due: "2026-12-08"},
+		{ID: "A-1008", Customer: "Stadtwerke Süd", Item: "Wayfinding signs", Amount: 5200, Due: "2026-12-12"},
+		{ID: "A-1009", Customer: "Fischer & Söhne", Item: "Van wrap", Amount: 2950, Due: "2026-12-15"},
+		{ID: "A-1010", Customer: "Hotel Seeblick", Item: "Lobby signage", Amount: 1640, Due: "2026-12-19"},
+		{ID: "A-1011", Customer: "Praxis Dr. Lang", Item: "Door plates", Amount: 310, Due: "2026-12-22"},
+		{ID: "A-1012", Customer: "Sportverein Eintracht", Item: "Event banners", Amount: 980, Due: "2027-01-08"},
 	}}
 }
 
-func (s *Store) find(q string) []Order {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	q = strings.ToLower(strings.TrimSpace(q))
-	var out []Order
-	for _, o := range s.orders {
-		if q == "" || strings.Contains(strings.ToLower(o.ID+" "+o.Customer+" "+o.Item), q) {
-			out = append(out, o)
-		}
+// status is what the list's filter compares: open, overdue or done.
+func (o Order) status() string {
+	switch {
+	case o.Done:
+		return "done"
+	case o.Overdue:
+		return "overdue"
 	}
-	return out
+	return "open"
 }
 
-func (s *Store) complete(id string) (Order, bool) {
+// all is a copy of the orders.
+func (s *Store) all() []Order {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	i := slices.IndexFunc(s.orders, func(o Order) bool { return o.ID == id })
-	if i < 0 {
-		return Order{}, false
+	return slices.Clone(s.orders)
+}
+
+// set marks the orders with these ids as done (or open again) and returns how many were found.
+func (s *Store) set(ids []string, done bool) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for i := range s.orders {
+		if slices.Contains(ids, s.orders[i].ID) {
+			s.orders[i].Done = done
+			if done {
+				s.orders[i].Overdue = false
+			}
+			n++
+		}
 	}
-	s.orders[i].Done, s.orders[i].Overdue = true, false
-	return s.orders[i], true
+	return n
 }
 
 // Tool is a tool's declaration as in tools/list.
@@ -125,15 +150,28 @@ func object(props map[string]any, required ...string) map[string]any {
 // Tools are the declarations for tools/list.
 func (a *App) Tools() []Tool {
 	str := map[string]any{"type": "string"}
+	t := textsEN
+	schema := func(more map[string]any, required ...string) map[string]any {
+		s := listpage.Schema(config(t), statusFilter(t))
+		props := s["properties"].(map[string]any)
+		for k, v := range more {
+			props[k] = v
+		}
+		if len(required) > 0 {
+			s["required"] = required
+		}
+		return s
+	}
 	return []Tool{
-		{Name: "list_orders", Description: "Lists the orders, optionally filtered by a search text, and shows them as a table.",
-			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.ToolMeta(ResourceURI)},
-		{Name: "refresh_orders", Description: "The order table again, in the host's language.",
-			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.AppToolMeta()},
-		{Name: "find_orders", Description: "Search form of the order table.",
-			InputSchema: object(map[string]any{"query": str}), Meta: mcpapp.AppToolMeta()},
+		{Name: "list_orders", Description: "Lists the orders and shows them as a table. query searches, status is open, overdue or done, " +
+			"sort is a column (id, customer, amount, due; a leading - sorts descending), page and size choose the rows.",
+			InputSchema: schema(nil), Meta: mcpapp.ToolMeta(ResourceURI)},
+		{Name: "refresh_orders", Description: "The order list again, in the host's language.",
+			InputSchema: schema(nil), Meta: mcpapp.AppToolMeta()},
+		{Name: "bulk_orders", Description: "Marks the ticked orders (id) as done (action done) or open again (action reopen).",
+			InputSchema: schema(map[string]any{"action": str, "id": map[string]any{"type": []string{"string", "array"}}}, "action", "id"), Meta: mcpapp.AppToolMeta()},
 		{Name: "complete_order", Description: "Marks an order as done.",
-			InputSchema: object(map[string]any{"id": str}, "id"), Meta: mcpapp.AppToolMeta()},
+			InputSchema: schema(map[string]any{"id": str}, "id"), Meta: mcpapp.AppToolMeta()},
 	}
 }
 
@@ -156,7 +194,6 @@ func (a *App) Resource(ctx context.Context, uri string) (map[string]any, error) 
 // locale (German or English, English by default), so the fragments are in the host's language.
 func (a *App) Call(ctx context.Context, name string, args map[string]any, meta map[string]any) Result {
 	ctx = mcpapp.Context(ctx, meta, locale.English, locale.German)
-	str := func(k string) string { s, _ := args[k].(string); return s }
 	html := func(c templ.Component, text string) Result {
 		h, err := mcpapp.Render(ctx, c)
 		if err != nil {
@@ -164,44 +201,62 @@ func (a *App) Call(ctx context.Context, name string, args map[string]any, meta m
 		}
 		return Result{Content: []Content{{Type: "text", Text: text}}, Meta: mcpapp.ResultMeta(h)}
 	}
+	// list is the list for the state in args, as the card and as the summary for the model; note
+	// leads the summary (what the tool did).
+	list := func(note string) Result {
+		t := textsOf(ctx)
+		l := listpage.NewFromArgs(args, config(t), statusFilter(t))
+		page := listpage.Paginate(l, listpage.SortRows(l, a.store.all(), sorts), func(o Order) bool {
+			return (l.Value("status") == "" || o.status() == l.Value("status")) &&
+				listpage.Contains(l.Query, o.ID, o.Customer, o.Item)
+		})
+		return html(ordersCard(l, page), note+summary(l, page))
+	}
 	switch name {
 	case "list_orders", "refresh_orders":
-		q := str("query")
-		os := a.store.find(q)
-		return html(table(q, os), summary(os))
-	case "find_orders":
-		os := a.store.find(str("query"))
-		return html(rows(os), summary(os))
+		return list("")
 	case "complete_order":
-		o, ok := a.store.complete(str("id"))
-		if !ok {
-			return failed("no order " + str("id"))
+		id, _ := args["id"].(string)
+		if a.store.set([]string{id}, true) == 0 {
+			return failed("no order " + id)
 		}
-		return html(row(o), o.ID+" is done.")
+		return list(id + " is done.\n")
+	case "bulk_orders":
+		ids := listpage.SelectedArgs(args)
+		action, _ := args["action"].(string)
+		if len(ids) == 0 || (action != "done" && action != "reopen") {
+			return failed("bulk_orders needs the ids of orders and the action done or reopen")
+		}
+		n := a.store.set(ids, action == "done")
+		if action == "done" {
+			return list(fmt.Sprintf("Marked as done: %d.\n", n))
+		}
+		return list(fmt.Sprintf("Reopened: %d.\n", n))
 	}
 	return failed("unknown tool " + name)
+}
+
+// sorts orders the list by the key of its sort.
+var sorts = map[string]func(a, b Order) int{
+	"id":       func(a, b Order) int { return strings.Compare(a.ID, b.ID) },
+	"customer": func(a, b Order) int { return strings.Compare(strings.ToLower(a.Customer), strings.ToLower(b.Customer)) },
+	"amount":   func(a, b Order) int { return a.Amount - b.Amount },
+	"due":      func(a, b Order) int { return strings.Compare(a.Due, b.Due) },
 }
 
 func failed(msg string) Result {
 	return Result{Content: []Content{{Type: "text", Text: msg}}, IsError: true}
 }
 
-// summary is what the model reads instead of the table.
-func summary(os []Order) string {
+// summary is what the model reads instead of the table: the page of the list.
+func summary(l *listpage.List, os []Order) string {
 	if len(os) == 0 {
 		return "No orders."
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d orders:\n", len(os))
+	fmt.Fprintf(&b, "Orders %d-%d of %d (page %d of %d):\n", l.From, l.To, l.Total, l.Page, l.Pages)
 	for _, o := range os {
-		state := "open"
-		switch {
-		case o.Done:
-			state = "done"
-		case o.Overdue:
-			state = "overdue"
-		}
-		fmt.Fprintf(&b, "- %s %s, %s, %d EUR, due %s, %s\n", o.ID, o.Customer, o.Item, o.Amount, o.Due, state)
+		fmt.Fprintf(&b, "- %s %s, %s, %d EUR, due %s, %s\n", o.ID, o.Customer, o.Item, o.Amount, o.Due, o.status())
 	}
 	return b.String()
 }
