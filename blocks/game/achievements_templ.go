@@ -16,8 +16,8 @@ import (
 	"github.com/mind-vm/tabler-templ/ribbon"
 )
 
-// medal is the icon tile of an achievement: its icon or picture on the colour of its rarity.
-func medal(a Achievement) templ.Component {
+// achMedal is the icon tile of an achievement: its icon or picture on the colour of its rarity.
+func achMedal(a Achievement) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -140,7 +140,7 @@ func AchievementTile(a Achievement) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = medal(a).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = achMedal(a).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -404,7 +404,7 @@ func compactItem(a Achievement) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = medal(a).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = achMedal(a).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

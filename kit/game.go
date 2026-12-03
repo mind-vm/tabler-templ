@@ -12,6 +12,14 @@ type GameTexts struct {
 	MaxLevel string // the top level, where there is no next one
 	Total    string // lifetime points, fmt with the amount (with its unit): "%s total"
 
+	Leaderboard string // the leaderboard's default title
+	Podium      string // the label of the top three above the list: "Top 3"
+	Rank        string // a place, read out, fmt with the number: "Rank %s"
+	You         string // the label of the viewer's own row
+	RankUp      string // before the places gained, read out: "Rank up by"
+	RankDown    string // before the places lost, read out: "Rank down by"
+	NoEntries   string // an empty leaderboard
+
 	// Achievements.
 	Achievements string // the list's label
 	Earned       string // an earned achievement
@@ -33,9 +41,11 @@ var (
 	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total",
 		Achievements: "Achievements", Earned: "Earned", EarnedOn: "Earned on %s", Locked: "Locked", Secret: "Hidden achievement", SecretHint: "Keep playing to find out.",
 		New: "New", ShareOf: "%s of members have this", EarnedCount: "%s of %s earned", ProgressOf: "%s of %s",
-		Rarity: RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"}}
+		Rarity:      RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"},
+		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
 		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
 		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
-		Rarity: RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"}}
+		Rarity:      RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"},
+		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge"}
 )

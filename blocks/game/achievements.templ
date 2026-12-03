@@ -7,8 +7,8 @@ import (
 	"github.com/mind-vm/tabler-templ/ribbon"
 )
 
-// medal is the icon tile of an achievement: its icon or picture on the colour of its rarity.
-templ medal(a Achievement) {
+// achMedal is the icon tile of an achievement: its icon or picture on the colour of its rarity.
+templ achMedal(a Achievement) {
 	<span class="kit-ach-icon" aria-hidden="true">
 		if a.Image != "" && !a.hidden() {
 			<img src={ a.Image } alt="" loading="lazy"/>
@@ -27,7 +27,7 @@ templ AchievementTile(a Achievement) {
 		if a.New {
 			@ribbon.Ribbon(ribbon.Props{Text: kit.T(ctx).Game.New})
 		}
-		@medal(a)
+		@achMedal(a)
 		<div class="kit-ach-body">
 			<div class="kit-ach-title">
 				if a.Href != "" && !a.hidden() {
@@ -76,7 +76,7 @@ templ compactItem(a Achievement) {
 		if a.New {
 			<span class="kit-ach-dot" aria-hidden="true"></span>
 		}
-		@medal(a)
+		@achMedal(a)
 		<span class="visually-hidden">{ a.title(ctx) }, { rarityText(ctx, a.rarity()) }, { a.status(ctx) }</span>
 	</div>
 }
