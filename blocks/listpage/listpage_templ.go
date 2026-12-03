@@ -850,55 +850,13 @@ func Scripts() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Var34 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 48, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 49, ">\n\t\t\tdocument.addEventListener(\"change\", function (e) {\n\t\t\t\tvar t = e.target;\n\t\t\t\tif (t.matches && t.matches(\"[data-kit-list-submit]\") && t.form && t.form.hasAttribute(\"data-mcp-tool\")) {\n\t\t\t\t\tt.form.dispatchEvent(new SubmitEvent(\"submit\", { bubbles: true, cancelable: true }));\n\t\t\t\t}\n\t\t\t});\n\t\t\t// A bulk action with a question (data-kit-confirm): the first click turns the bar's actions into the\n\t\t\t// question with Yes and Cancel; only Yes lets the click through to the bridge, which calls the tool.\n\t\t\t(function () {\n\t\t\t\tfunction restore(bar) {\n\t\t\t\t\tvar a = bar.querySelector(\"[data-kit-mcp-ask]\");\n\t\t\t\t\tif (!a) return null;\n\t\t\t\t\ta.remove();\n\t\t\t\t\tbar.querySelectorAll(\"[data-kit-mcp-hidden]\").forEach(function (b) { b.hidden = false; b.removeAttribute(\"data-kit-mcp-hidden\"); });\n\t\t\t\t\tvar src = bar.querySelector(\"[data-kit-mcp-src]\");\n\t\t\t\t\tif (src) src.removeAttribute(\"data-kit-mcp-src\");\n\t\t\t\t\treturn src;\n\t\t\t\t}\n\t\t\t\tfunction button(cls, text, attr) {\n\t\t\t\t\tvar b = document.createElement(\"button\");\n\t\t\t\t\tb.type = \"button\";\n\t\t\t\t\tb.className = \"btn \" + cls;\n\t\t\t\t\tb.textContent = text;\n\t\t\t\t\tb.setAttribute(attr, \"\");\n\t\t\t\t\treturn b;\n\t\t\t\t}\n\t\t\t\tdocument.addEventListener(\"click\", function (e) {\n\t\t\t\t\tvar yes = e.target.closest(\"[data-kit-mcp-yes]\"), no = e.target.closest(\"[data-kit-mcp-no]\");\n\t\t\t\t\tif (yes || no) {\n\t\t\t\t\t\te.preventDefault();\n\t\t\t\t\t\te.stopImmediatePropagation();\n\t\t\t\t\t\tvar src = restore((yes || no).closest(\"form[data-kit-bulk]\"));\n\t\t\t\t\t\tif (src) {\n\t\t\t\t\t\t\tif (yes) { src.setAttribute(\"data-kit-mcp-ok\", \"\"); src.click(); } else src.focus();\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar b = e.target.closest(\"button[data-kit-confirm]\"), bar = b && b.closest(\"form[data-kit-bulk][data-mcp-tool]\");\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tif (b.hasAttribute(\"data-kit-mcp-ok\")) { b.removeAttribute(\"data-kit-mcp-ok\"); return; }\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\te.stopImmediatePropagation();\n\t\t\t\t\trestore(bar);\n\t\t\t\t\tbar.querySelectorAll(\"button[type=submit]\").forEach(function (x) { x.hidden = true; x.setAttribute(\"data-kit-mcp-hidden\", \"\"); });\n\t\t\t\t\tb.setAttribute(\"data-kit-mcp-src\", \"\");\n\t\t\t\t\tvar ask = document.createElement(\"span\");\n\t\t\t\t\task.className = \"d-flex flex-wrap align-items-center gap-2\";\n\t\t\t\t\task.setAttribute(\"data-kit-mcp-ask\", \"\");\n\t\t\t\t\task.setAttribute(\"role\", \"alertdialog\");\n\t\t\t\t\tvar q = document.createElement(\"span\");\n\t\t\t\t\tq.textContent = b.getAttribute(\"data-kit-confirm\");\n\t\t\t\t\tvar y = button(\"btn-danger\", bar.getAttribute(\"data-confirm-yes\") || \"Yes\", \"data-kit-mcp-yes\");\n\t\t\t\t\tvar n = button(\"btn-ghost-secondary\", bar.getAttribute(\"data-confirm-cancel\") || \"Cancel\", \"data-kit-mcp-no\");\n\t\t\t\t\task.append(q, y, n);\n\t\t\t\t\tbar.insertBefore(ask, bar.querySelector(\"[data-kit-bulk-clear]\"));\n\t\t\t\t\tn.focus();\n\t\t\t\t}, true);\n\t\t\t\tdocument.addEventListener(\"keydown\", function (e) {\n\t\t\t\t\tif (e.key !== \"Escape\") return;\n\t\t\t\t\tvar a = document.querySelector(\"[data-kit-mcp-ask]\");\n\t\t\t\t\tif (!a) return;\n\t\t\t\t\tvar src = restore(a.closest(\"form[data-kit-bulk]\"));\n\t\t\t\t\tif (src) src.focus();\n\t\t\t\t});\n\t\t\t})();\n\t\t\t// A swapped card has no selection; the selection script shows its state on pageshow.\n\t\t\tdocument.addEventListener(\"mcp:swapped\", function () { window.dispatchEvent(new Event(\"pageshow\")); });\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = mcpOnce.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Once("list-mcp", listMCPJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
-
-var mcpOnce = templ.NewOnceHandle()
 
 var styles = csp.Sheet("blocks/listpage", css)
 
@@ -1028,5 +986,74 @@ const listJS = `(function () {
 	});
 	document.addEventListener("htmx:historyRestore", idle);
 })();`
+
+// listMCPJS is the script of list-mcp (plugin.Once: once per page, however often it is rendered).
+const listMCPJS = `document.addEventListener("change", function (e) {
+	var t = e.target;
+	if (t.matches && t.matches("[data-kit-list-submit]") && t.form && t.form.hasAttribute("data-mcp-tool")) {
+		t.form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+	}
+});
+// A bulk action with a question (data-kit-confirm): the first click turns the bar's actions into the
+// question with Yes and Cancel; only Yes lets the click through to the bridge, which calls the tool.
+(function () {
+	function restore(bar) {
+		var a = bar.querySelector("[data-kit-mcp-ask]");
+		if (!a) return null;
+		a.remove();
+		bar.querySelectorAll("[data-kit-mcp-hidden]").forEach(function (b) { b.hidden = false; b.removeAttribute("data-kit-mcp-hidden"); });
+		var src = bar.querySelector("[data-kit-mcp-src]");
+		if (src) src.removeAttribute("data-kit-mcp-src");
+		return src;
+	}
+	function button(cls, text, attr) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "btn " + cls;
+		b.textContent = text;
+		b.setAttribute(attr, "");
+		return b;
+	}
+	document.addEventListener("click", function (e) {
+		var yes = e.target.closest("[data-kit-mcp-yes]"), no = e.target.closest("[data-kit-mcp-no]");
+		if (yes || no) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			var src = restore((yes || no).closest("form[data-kit-bulk]"));
+			if (src) {
+				if (yes) { src.setAttribute("data-kit-mcp-ok", ""); src.click(); } else src.focus();
+			}
+			return;
+		}
+		var b = e.target.closest("button[data-kit-confirm]"), bar = b && b.closest("form[data-kit-bulk][data-mcp-tool]");
+		if (!bar) return;
+		if (b.hasAttribute("data-kit-mcp-ok")) { b.removeAttribute("data-kit-mcp-ok"); return; }
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		restore(bar);
+		bar.querySelectorAll("button[type=submit]").forEach(function (x) { x.hidden = true; x.setAttribute("data-kit-mcp-hidden", ""); });
+		b.setAttribute("data-kit-mcp-src", "");
+		var ask = document.createElement("span");
+		ask.className = "d-flex flex-wrap align-items-center gap-2";
+		ask.setAttribute("data-kit-mcp-ask", "");
+		ask.setAttribute("role", "alertdialog");
+		var q = document.createElement("span");
+		q.textContent = b.getAttribute("data-kit-confirm");
+		var y = button("btn-danger", bar.getAttribute("data-confirm-yes") || "Yes", "data-kit-mcp-yes");
+		var n = button("btn-ghost-secondary", bar.getAttribute("data-confirm-cancel") || "Cancel", "data-kit-mcp-no");
+		ask.append(q, y, n);
+		bar.insertBefore(ask, bar.querySelector("[data-kit-bulk-clear]"));
+		n.focus();
+	}, true);
+	document.addEventListener("keydown", function (e) {
+		if (e.key !== "Escape") return;
+		var a = document.querySelector("[data-kit-mcp-ask]");
+		if (!a) return;
+		var src = restore(a.closest("form[data-kit-bulk]"));
+		if (src) src.focus();
+	});
+})();
+// A swapped card has no selection; the selection script shows its state on pageshow.
+document.addEventListener("mcp:swapped", function () { window.dispatchEvent(new Event("pageshow")); });`
 
 var _ = templruntime.GeneratedTemplate
