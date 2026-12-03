@@ -288,6 +288,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 | `blocks/invoice` | `Invoice` (from, to, lines, totals, note), `PrintButton` |
 | `blocks/billing` | `Card`, `Plan` (usage), `Invoices`, `Methods`, `Cancel`, `CheckoutPage`, `CardForm` |
 | `blocks/metric` | Dashboard cards: `Card` (label, time `Range`, value, trend, note, chart, progress), `Overview` (total with a multi-series chart and legend), `ChartCard` (titled chart, side `Values`), `Small` (icon or avatar with a number), `Tile` (CRM stat), `IconCard` (stat with icon, count-up), `Gauge`, `Ticker` |
+| `blocks/game` | Gamification (see [Gamification](#gamification)): `Level`, `LevelBadge`, `AvatarRing`, `Leaderboard`, `Streak`, `Achievements`, `Quests`, `Reward`, `Celebrate` |
 | `blocks/dashboard` | Cards of Tabler's dashboard: `Welcome`, `Usage` (storage), `ChartTable` with `Goal` and `Commits`, `Banner`, `Visits` (pages with sparklines), `Bars` (traffic by source), `Tasks`, `Checklist`, `Leaderboard`, `Sponsor` |
 | `blocks/crm` | `Deals`, `Funnel` (pipeline), `Activity`, `Risks` (churn) |
 | `blocks/crypto` | `Markets` (coin table), `Orders` (order book), `OrderForm` (buy/sell), `ChartCard` with a time-frame `Switch` |
@@ -589,6 +590,47 @@ over the theme's. A theme of your own is a `themes.Theme` value (e.g. `Primary: 
 `cmd/new -theme violet` starts an app with one.
 
 ![The ready-made themes in light and dark mode](docs/screenshots/themes.png)
+
+## Gamification
+
+`blocks/game` renders what a community, game or learning app shows about progress. The app owns the numbers: it
+counts XP, decides the level and the state of a quest, and passes them in. The kit has **no level helper** on
+purpose, because every app has its own level curve. Texts, plurals and numbers come from the locale (English
+and German; German says "Level", "XP", "Aufgaben" and "Bestenliste").
+
+| Block | What it shows |
+|---|---|
+| `Level`, `LevelBadge`, `AvatarRing` | The level badge, rank, XP bar and what is left (sizes small to large, the top level with a full bar, `LevelUp` pops the badge); the badge alone for a user menu; an avatar with a progress ring and the level in its corner |
+| `Leaderboard` | An ordered list with medals for the top three, rank changes, the viewer's own row (`Self`, tinted and `aria-current`, pinned below a gap when not in the list), an optional podium and a period switch |
+| `Streak`, `Week` | The day count with a week strip: done, missed, frozen, today, still to do; `Week` builds the seven days with the weekdays of the locale |
+| `Achievements`, `AchievementTile` | Tiles by rarity (common, rare, epic, legendary) as earned, locked with progress, secret or new; `Compact` is an icon row for a profile |
+| `Quests`, `QuestItem` | Quests with progress, reward and time left, as open, completed (with a claim button), claimed or expired; the claim is a POST form (`Hidden` carries your CSRF field), with optional htmx |
+| `Reward`, `RewardBody` | The toast after a claim: the XP gained, optionally with a level bar |
+| `Celebrate` | A win, a level-up, an achievement or a birthday on a card gradient, with optional confetti; `metric.Gradient` is the matching stat card |
+
+```go
+@game.Level(game.LevelProps{Level: 12, XP: 1250, Need: 2000, From: 1000, Total: 12500, Title: "Night Owl"})
+@game.Streak(game.StreakProps{Count: 12, Best: 30, Card: true,
+	Days: game.Week(locale.From(ctx), time.Now(), func(d time.Time) game.DayState { return stateOf(d) })})
+@game.Quests(game.QuestsProps{Card: true, HTMX: true, Hidden: csrfField, Now: time.Now()}, quests)
+@game.Leaderboard(game.LeaderboardProps{Card: true}, entries)
+```
+
+![A community home in Arcade: channels, level, streak, quests, activity, leaderboard and achievements](docs/screenshots/gamification-community.png)
+
+The demo shows every block at `/gamification` and the blocks together as a Discord-style community home at
+`/gamification/community`, built only from kit components (best with `?theme-pack=arcade&theme=dark`).
+
+**Theming:**
+
+- The blocks work in every theme. Arcade adds a glow (`--kit-game-glow`) and a shine on legendary
+  achievements (`--kit-game-shine`); a theme of your own can set the two custom properties the same way.
+- The tier colours (`--kit-tier-gold`, `-silver`, `-bronze`, `-epic`, each with `-text` and `-on`) are set by
+  `themes.SignalCSS`. Load `themes.SignalStyles()` in the page so they apply in dark mode too; they keep AA
+  contrast in light and dark.
+- Reduced motion: the XP bar does not grow, the badge does not pop, the shine and the confetti stay off.
+- Without JavaScript everything is plain HTML: the claim form posts and redirects, the reward toast is part of
+  the next page.
 
 ## Texts and languages
 
