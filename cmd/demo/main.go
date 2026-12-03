@@ -10,6 +10,7 @@ import (
 	"log"
 	"maps"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/mind-vm/tabler-templ/examples/crud"
 	mcpappdemo "github.com/mind-vm/tabler-templ/examples/mcpapp"
 	"github.com/mind-vm/tabler-templ/examples/reference"
+	"github.com/mind-vm/tabler-templ/mcpapp"
 
 	"github.com/mind-vm/tabler-templ/versions"
 
@@ -120,7 +122,11 @@ func handler() http.Handler {
 func main() {
 	addr := flag.String("addr", "localhost:8080", "listen address")
 	vendored := flag.String("vendor", "", "serve Tabler and the plugins from this folder (made by cmd/vendor) instead of jsDelivr")
+	bundle := flag.String("static", "", "inline Tabler into the MCP App resource from this folder (made by cmd/static) instead of linking jsDelivr")
 	flag.Parse()
+	if *bundle != "" {
+		mcpapp.UseBundle(os.DirFS(*bundle))
+	}
 	if *vendored != "" {
 		cdn.Base = "/npm/"
 		vendorDir = *vendored

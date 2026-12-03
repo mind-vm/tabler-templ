@@ -28,8 +28,11 @@ func filledFontURL() string {
 
 // FilledCSS loads the filled webfont for icons with Filled. The webfont's own stylesheet cannot be used
 // next to the outline one: it redefines every .ti icon.
-func FilledCSS() string {
-	return `@font-face{font-family:"tabler-icons-filled";font-style:normal;font-weight:400;font-display:block;src:url("` + filledFontURL() + `") format("woff2")}` +
+func FilledCSS() string { return FilledCSSAt(filledFontURL()) }
+
+// FilledCSSAt is FilledCSS with the font at url, e.g. a data: URL for a page that loads nothing from outside.
+func FilledCSSAt(url string) string {
+	return `@font-face{font-family:"tabler-icons-filled";font-style:normal;font-weight:400;font-display:block;src:url("` + url + `") format("woff2")}` +
 		`.ti.ti-filled{font-family:"tabler-icons-filled"!important;font-style:normal}`
 }
 

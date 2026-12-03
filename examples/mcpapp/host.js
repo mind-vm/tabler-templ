@@ -47,13 +47,13 @@
 			containerDimensions: { maxHeight: 4000 }, locale: 'en-US', platform: 'web' };
 	};
 
-	// The host builds the sandbox's CSP from the resource's _meta.ui.csp (default: nothing outside).
+	// The host builds the sandbox's CSP from the resource's _meta.ui.csp (default: nothing outside; data: for fonts, which a self-contained view inlines).
 	var policy = function (meta) {
 		var c = (meta && meta.ui && meta.ui.csp) || {};
 		var res = (c.resourceDomains || []).join(' ');
 		var conn = (c.connectDomains || []).join(' ') || "'none'";
 		return "default-src 'none'; script-src 'self' 'unsafe-inline' " + res + "; style-src 'self' 'unsafe-inline' " + res +
-			"; img-src 'self' data: " + res + "; font-src 'self' " + res + "; media-src 'self' data: " + res +
+			"; img-src 'self' data: " + res + "; font-src 'self' data: " + res + "; media-src 'self' data: " + res +
 			'; connect-src ' + conn + "; frame-src 'none'; object-src 'none'; base-uri 'self'";
 	};
 

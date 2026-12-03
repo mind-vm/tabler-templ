@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"io"
+	"io/fs"
 
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -20,10 +21,16 @@ type Props struct {
 	// App names the view in ui/initialize (appInfo); default Title.
 	App     string
 	Version string // appInfo.version
-	// Assets are Tabler's stylesheets (from cdn.Base: declare its origin in ResourceMeta.CSP, the default
-	// does).
+	// Assets are Tabler's stylesheets: inline from the bundle, or linked from cdn.Base (declare its origin
+	// in ResourceMeta.CSP, the default does).
 	Assets assets.Props
-	// Scripts loads Tabler's script, for dropdowns, modals, tooltips and the like.
+	// Bundle is the root of what cmd/static wrote; the document inlines Tabler, the icon subset and its
+	// fonts from it, so it needs no CSP domains. Default: the bundle of UseBundle; without one the
+	// document links Tabler on cdn.Base.
+	Bundle fs.FS
+	// CDN links Tabler on cdn.Base even when a bundle is set.
+	CDN bool
+	// Scripts loads Tabler's script (inline from the bundle), for dropdowns, modals, tooltips and the like.
 	Scripts bool
 	// Head is added to the head after Tabler, e.g. the app's own CSS inline.
 	Head templ.Component
@@ -46,9 +53,13 @@ templ Document(p Props) {
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
 			<title>{ p.Title }</title>
-			@assets.Head(p.Assets)
-			@kitCSS()
-			@icon.Styles()
+			if b := bundleOf(p); b != nil {
+				@inlineHead(b, p)
+			} else {
+				@assets.Head(p.Assets)
+				@kitCSS()
+				@icon.Styles()
+			}
 			if p.Head != nil {
 				@p.Head
 			}
@@ -58,7 +69,9 @@ templ Document(p Props) {
 			<div class={ kit.Or(p.Class, "p-3") } data-mcp-root>
 				{ children... }
 			</div>
-			if p.Scripts {
+			if b := bundleOf(p); p.Scripts && b != nil {
+				@inlineScripts(b)
+			} else if p.Scripts {
 				@assets.Scripts()
 			}
 			@bridge(p)
