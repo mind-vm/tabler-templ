@@ -8,24 +8,28 @@ import (
 	"time"
 
 	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/mcpapp"
+	"github.com/mind-vm/tabler-templ/table"
 )
 
-// texts are the view's own texts in the demo's two languages: the kit's components follow the locale by
-// themselves, an app's texts do not.
+// texts are the view's own texts in the demo's two languages: the kit's components (search, "Reset", the
+// footer, the bulk bar) follow the locale by themselves, an app's texts do not.
 type texts struct {
-	Loading, Orders, Search, SearchLabel, SearchButton, Order, Customer, Amount, Due, Reminders, ReminderPrompt string
-	None, Overdue, Done, DoneButton, Fullscreen, ShareContext, ContextIntro                                   string
+	Loading, Orders, Search, Order, Customer, Amount, Due, Reminders, ReminderPrompt string
+	Overdue, Done, DoneButton, Status, StatusOpen, StatusOverdue, StatusDone, Reopen, Delete, DeleteQuestion, Fullscreen, ShareContext, ContextIntro string
 }
 
 var (
-	textsEN = texts{"Loading orders…", "Orders", "Search…", "Search orders", "Search", "Order", "Customer", "Amount", "Due",
-		"Draft reminders", "Write a short reminder e-mail for each overdue order.", "No orders found.", "overdue", "done", "Done", "Full screen", "Tell the assistant", "The user is looking at the order list:"}
-	textsDE = texts{"Bestellungen werden geladen …", "Bestellungen", "Suchen …", "Bestellungen suchen", "Suchen", "Bestellung", "Kunde", "Betrag", "Fällig",
-		"Erinnerungen entwerfen", "Schreiben Sie für jede überfällige Bestellung eine kurze Erinnerungs-E-Mail.", "Keine Bestellungen gefunden.", "überfällig", "erledigt", "Erledigt", "Vollbild", "Dem Assistenten mitteilen", "Der Nutzer sieht die Bestellliste:"}
+	textsEN = texts{"Loading orders…", "Orders", "Search…", "Order", "Customer", "Amount", "Due",
+		"Draft reminders", "Write a short reminder e-mail for each overdue order.", "overdue", "done", "Done",
+		"All states", "Open", "Overdue", "Done", "Reopen", "Delete", "Delete the selected orders?", "Full screen", "Tell the assistant", "The user is looking at the order list:"}
+	textsDE = texts{"Bestellungen werden geladen …", "Bestellungen", "Suchen …", "Bestellung", "Kunde", "Betrag", "Fällig",
+		"Erinnerungen entwerfen", "Schreiben Sie für jede überfällige Bestellung eine kurze Erinnerungs-E-Mail.", "überfällig", "erledigt", "Erledigt",
+		"Alle Status", "Offen", "Überfällig", "Erledigt", "Wieder öffnen", "Löschen", "Die ausgewählten Bestellungen löschen?", "Vollbild", "Dem Assistenten mitteilen", "Der Nutzer sieht die Bestellliste:"}
 )
 
 func textsOf(ctx context.Context) texts {
@@ -43,12 +47,14 @@ func due(ctx context.Context, iso string) string {
 	return iso
 }
 
-// shell is the resource: the card with a spinner where the tool's table goes. The host may cache it, so
-// it holds no data.
+// shell is the resource: a card with a spinner where the tool's list goes. The host may cache it, so it
+// holds no data. The scripts of the list's controls belong here: scripts inside a swapped card do not run.
 templ shell() {
 	{{ t := textsOf(ctx) }}
-	<div class="card">
-		<div { mcpapp.Result()... }>
+	@listpage.Styles()
+	@listpage.Scripts()
+	<div { mcpapp.Result()... }>
+		<div class="card">
 			<div class="card-body text-center text-secondary py-5">
 				<div class="spinner-border spinner-border-sm me-2" role="status"></div>
 				{ t.Loading }
@@ -66,82 +72,93 @@ func contextOf(t texts, os []Order) string {
 	return t.ContextIntro + " " + strings.Join(ids, ", ")
 }
 
-// table is list_orders' result: search, the orders and a question for the model.
-templ table(query string, os []Order) {
+// config is the list: sorting, paging, search and the status filter all call list_orders with the state
+// as arguments (listpage's MCP mode), and the ticked rows go to bulk_orders.
+func config(t texts) listpage.Config {
+	return listpage.Config{
+		ID: "orders", MCPTool: "list_orders", QueryParam: "query", Placeholder: t.Search,
+		PageSize: pageSize, PageSizes: []int{5, 10}, DefaultSort: "due",
+		Columns: []listpage.Column{
+			{Key: "id", Label: t.Order, Sort: true, Class: "text-nowrap"},
+			{Key: "customer", Label: t.Customer, Sort: true},
+			{Key: "amount", Label: t.Amount, Sort: true, DescFirst: true, Num: true, Class: "text-nowrap"},
+			{Key: "due", Label: t.Due, Sort: true},
+			{Label: t.Done, HideLabel: true},
+		},
+	}
+}
+
+func statusFilter(t texts) listpage.Filter {
+	return listpage.Filter{Name: "status", Label: t.Status, Options: []listpage.Option{
+		{Value: "open", Label: t.StatusOpen}, {Value: "overdue", Label: t.StatusOverdue}, {Value: "done", Label: t.StatusDone}}}
+}
+
+// ordersCard is the result of list_orders: search and filter, the orders with their checkboxes and bulk
+// bar, the page numbers, and a question for the model.
+templ ordersCard(l *listpage.List, os []Order) {
 	{{ t := textsOf(ctx) }}
-	<div class="card-header">
-		<h3 class="card-title">{ t.Orders }</h3>
-		<div class="card-actions">
-			<form class="d-flex gap-2" { mcpapp.Tool("find_orders", nil, mcpapp.Target("#orders", false))... }>
-				<input class="form-control form-control-sm" type="search" name="query" value={ query } placeholder={ t.Search } aria-label={ t.SearchLabel }/>
-				<button class="btn btn-sm" type="submit">{ t.SearchButton }</button>
-			</form>
+	@listpage.Card(l) {
+		@listpage.BulkBar(l, listpage.BulkProps{ID: "bulk", Tool: "bulk_orders", Mobile: "sm"}) {
+			@listpage.BulkAction(listpage.BulkActionProps{Value: "done", Label: t.DoneButton, Icon: "ti-check"})
+			@listpage.BulkAction(listpage.BulkActionProps{Value: "reopen", Label: t.Reopen})
+			@listpage.BulkAction(listpage.BulkActionProps{Value: "delete", Label: t.Delete, Danger: true, Confirm: t.DeleteQuestion})
+		}
+		@listpage.Table(l, listpage.TableProps{
+			Props: table.Props{Card: true, VCenter: true, Mobile: "sm"}, Caption: t.Orders, BulkForm: "bulk",
+			Rows: listpage.Rows(os, func(o Order) listpage.Row { return orderRow(l, o) }),
+		})
+		<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+			<button class="btn btn-primary btn-sm" type="button" { mcpapp.Prompt(t.ReminderPrompt)... }>
+				@icon.Icon("ti-mail")
+				{ t.Reminders }
+			</button>
+			<button class="btn btn-sm" type="button" { mcpapp.ModelContext(contextOf(t, os))... }>
+				@icon.Icon("ti-message-share")
+				{ t.ShareContext }
+			</button>
+			<button class="btn btn-sm" type="button" hidden { mcpapp.Fullscreen()... }>
+				@icon.Icon("ti-maximize")
+				{ t.Fullscreen }
+			</button>
+			<a class="btn btn-ghost-secondary btn-sm" href="https://tabler.io">Tabler</a>
 		</div>
-	</div>
-	<div class="table-responsive">
-		<table class="table table-vcenter card-table">
-			<thead>
-				<tr><th>{ t.Order }</th><th>{ t.Customer }</th><th class="text-end">{ t.Amount }</th><th>{ t.Due }</th><th></th></tr>
-			</thead>
-			<tbody id="orders">
-				@rows(os)
-			</tbody>
-		</table>
-	</div>
-	<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-		<button class="btn btn-primary btn-sm" type="button" { mcpapp.Prompt(t.ReminderPrompt)... }>
-			@icon.Icon("ti-mail")
-			{ t.Reminders }
-		</button>
-		<button class="btn btn-sm" type="button" { mcpapp.ModelContext(contextOf(t, os))... }>
-			@icon.Icon("ti-message-share")
-			{ t.ShareContext }
-		</button>
-		<button class="btn btn-sm" type="button" hidden { mcpapp.Fullscreen()... }>
-			@icon.Icon("ti-maximize")
-			{ t.Fullscreen }
-		</button>
-		<a class="btn btn-ghost-secondary btn-sm" href="https://tabler.io">Tabler</a>
-	</div>
-}
-
-templ rows(os []Order) {
-	{{ t := textsOf(ctx) }}
-	for _, o := range os {
-		@row(o)
-	}
-	if len(os) == 0 {
-		<tr><td colspan="5" class="text-secondary text-center py-4">{ t.None }</td></tr>
 	}
 }
 
-// row is one order; complete_order answers with it and the button swaps it in place.
-templ row(o Order) {
+func orderRow(l *listpage.List, o Order) listpage.Row {
+	return listpage.Row{ID: o.ID, Label: o.Customer, Attributes: templ.Attributes{"id": "order-" + o.ID}, Cells: []templ.Component{
+		templ.Raw(templ.EscapeString(o.ID)), customerCell(o), amountCell(o), dueCell(o), actionCell(l, o),
+	}}
+}
+
+templ customerCell(o Order) {
+	<div>{ o.Customer }</div>
+	<div class="text-secondary small">{ o.Item }</div>
+}
+
+templ amountCell(o Order) {
+	{ locale.From(ctx).Money(float64(o.Amount), "EUR") }
+}
+
+templ dueCell(o Order) {
 	{{ t := textsOf(ctx) }}
-	<tr id={ "order-" + o.ID }>
-		<td class="text-secondary text-nowrap">{ o.ID }</td>
-		<td>
-			<div>{ o.Customer }</div>
-			<div class="text-secondary small">{ o.Item }</div>
-		</td>
-		<td class="text-end text-nowrap">{ locale.From(ctx).Money(float64(o.Amount), "EUR") }</td>
-		<td>
-			{ due(ctx, o.Due) }
-			if o.Overdue {
-				<span class="badge bg-red-lt ms-1">{ t.Overdue }</span>
-			}
-		</td>
-		<td class="text-end">
-			if o.Done {
-				<span class="badge bg-green-lt">{ t.Done }</span>
-			} else {
-				<button class="btn btn-sm" type="button" { mcpapp.Tool("complete_order", map[string]any{"id": o.ID}, mcpapp.Target("#order-"+o.ID, true))... }>
-					@icon.Icon("ti-check")
-					{ t.DoneButton }
-				</button>
-			}
-		</td>
-	</tr>
+	{ due(ctx, o.Due) }
+	if o.Overdue {
+		<span class="badge bg-red-lt ms-1">{ t.Overdue }</span>
+	}
+}
+
+// actionCell is the order's button: complete_order with the list's state, answered with the card.
+templ actionCell(l *listpage.List, o Order) {
+	{{ t := textsOf(ctx) }}
+	if o.Done {
+		<span class="badge bg-green-lt">{ t.Done }</span>
+	} else {
+		<button class="btn btn-sm" type="button" { l.Act("complete_order", map[string]any{"id": o.ID})... }>
+			@icon.Icon("ti-check")
+			{ t.DoneButton }
+		</button>
+	}
 }
 
 //go:embed host.js

@@ -113,6 +113,37 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// The list's state travels as tool arguments over the SDK: sorting, paging, search, the filter and the
+// bulk bar each come back as the card with the right rows.
+func TestListState(t *testing.T) {
+	ctx := context.Background()
+	cs := connect(t)
+	call := func(name string, args map[string]any) (ids []string, text string) {
+		t.Helper()
+		res, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+		if err != nil || res.IsError {
+			t.Fatalf("%s %v: %v %+v", name, args, err, res)
+		}
+		h, _ := res.Meta[mcpapp.MetaHTML].(string)
+		for _, part := range strings.Split(h, `<tr id="order-`)[1:] {
+			ids = append(ids, part[:strings.Index(part, `"`)])
+		}
+		return ids, res.Content[0].(*mcp.TextContent).Text
+	}
+	if ids, _ := call("list_orders", map[string]any{"sort": "-amount"}); strings.Join(ids, " ") != "A-1008 A-1005 A-1009 A-1001 A-1006" {
+		t.Errorf("sort -amount: %v", ids)
+	}
+	if ids, txt := call("list_orders", map[string]any{"page": 3}); strings.Join(ids, " ") != "A-1011 A-1012" || !strings.Contains(txt, "page 3 of 3") {
+		t.Errorf("page 3: %v %q", ids, txt)
+	}
+	if ids, _ := call("list_orders", map[string]any{"query": "banner", "status": "open"}); strings.Join(ids, " ") != "A-1006 A-1012" {
+		t.Errorf("search and filter: %v", ids)
+	}
+	if _, txt := call("bulk_orders", map[string]any{"action": "done", "id": []string{"A-1001", "A-1002"}, "status": "overdue"}); !strings.Contains(txt, "Marked as done: 2") || !strings.Contains(txt, "No orders.") {
+		t.Errorf("bulk_orders: %q", txt)
+	}
+}
+
 // The same server over streamable HTTP, as a remote host connects to it.
 func TestStreamableHTTP(t *testing.T) {
 	ctx := context.Background()

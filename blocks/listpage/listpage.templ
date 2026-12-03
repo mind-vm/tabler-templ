@@ -49,7 +49,7 @@ templ Card(l *List) {
 templ Search(l *List) {
 	@Styles()
 	{{ m := kit.T(ctx) }}
-	<form method="get" action={ templ.URL(l.Path) } class="kit-list-search" role="search" { l.boost()... }>
+	<form method="get" action={ templ.URL(l.Path) } class="kit-list-search" role="search" { l.boost()... } { l.resetAct()... }>
 		<div class="input-icon kit-list-query">
 			<span class="input-icon-addon">
 				@icon.Icon("ti-search")
@@ -59,7 +59,7 @@ templ Search(l *List) {
 		</div>
 		{{ sorts := l.sortOptions(m) }}
 		for _, h := range l.hidden() {
-			if len(sorts) == 0 || h[0] != l.SortParam {
+			if !l.mcp() && (len(sorts) == 0 || h[0] != l.SortParam) {
 				<input type="hidden" name={ h[0] } value={ h[1] }/>
 			}
 		}
@@ -79,12 +79,12 @@ templ Search(l *List) {
 			{ m.Search }
 		}
 		if l.Active() {
-			@button.Button(button.Props{Href: l.ResetLink(), Variant: button.VariantGhost}) {
+			@button.Button(button.Props{Href: l.resetHref(), Variant: button.VariantGhost, Attributes: l.resetAct()}) {
 				{ m.Reset }
 			}
 		}
 	</form>
-	if len(l.Filters) > 0 || len(sorts) > 0 {
+	if (len(l.Filters) > 0 || len(sorts) > 0) && !l.mcp() {
 		@submitScript()
 	}
 }
@@ -211,7 +211,7 @@ templ Footer(l *List) {
 			if len(l.PageSizes) > 1 {
 				@sizeForm(l)
 			}
-			@pagination.Pagination(pagination.Props{Page: l.Page, Pages: l.Pages, Href: l.Link, Class: "m-0"})
+			@pagination.Pagination(pagination.Props{Page: l.Page, Pages: l.Pages, Href: l.pageHref, LinkAttrs: l.pageAct, Class: "m-0"})
 		</div>
 	}
 }
@@ -221,9 +221,11 @@ templ Footer(l *List) {
 // the script of the filters submits it when the choice changes, boosted with htmx like the other controls.
 templ sizeForm(l *List) {
 	{{ m := kit.T(ctx) }}
-	<form method="get" action={ templ.URL(l.Path) } class="kit-list-sizes text-secondary" { l.boost()... }>
-		for _, h := range l.sizeHidden() {
-			<input type="hidden" name={ h[0] } value={ h[1] }/>
+	<form method="get" action={ templ.URL(l.Path) } class="kit-list-sizes text-secondary" { l.boost()... } { l.sizeAct()... }>
+		if !l.mcp() {
+			for _, h := range l.sizeHidden() {
+				<input type="hidden" name={ h[0] } value={ h[1] }/>
+			}
 		}
 		<label for={ l.sizeID() }>{ m.RowsPerPage }</label>
 		<select id={ l.sizeID() } name={ l.SizeParam } class="form-select form-select-sm" data-kit-list-submit>
@@ -237,10 +239,92 @@ templ sizeForm(l *List) {
 			</button>
 		</noscript>
 	</form>
-	if !l.HTMX {
+	if !l.HTMX && !l.mcp() {
 		@submitScript()
 	}
 }
+
+// Scripts are the scripts of the list's controls (the filters and the page size that submit on change,
+// the selection of the bulk bar) for MCP mode, where the scripts inside a swapped card do not run:
+// render them once in the resource's page (the body given to mcpapp.Page). The selection is shown again
+// after every swap. A form's own submit is blocked in the host's sandbox, so a change sends the submit
+// event to the bridge, which turns it into the tool call.
+templ Scripts() {
+	@bulkScript()
+	@mcpOnce.Once() {
+		<script { csp.Nonce(ctx)... }>
+			document.addEventListener("change", function (e) {
+				var t = e.target;
+				if (t.matches && t.matches("[data-kit-list-submit]") && t.form && t.form.hasAttribute("data-mcp-tool")) {
+					t.form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+				}
+			});
+			// A bulk action with a question (data-kit-confirm): the first click turns the bar's actions into the
+			// question with Yes and Cancel; only Yes lets the click through to the bridge, which calls the tool.
+			(function () {
+				function restore(bar) {
+					var a = bar.querySelector("[data-kit-mcp-ask]");
+					if (!a) return null;
+					a.remove();
+					bar.querySelectorAll("[data-kit-mcp-hidden]").forEach(function (b) { b.hidden = false; b.removeAttribute("data-kit-mcp-hidden"); });
+					var src = bar.querySelector("[data-kit-mcp-src]");
+					if (src) src.removeAttribute("data-kit-mcp-src");
+					return src;
+				}
+				function button(cls, text, attr) {
+					var b = document.createElement("button");
+					b.type = "button";
+					b.className = "btn " + cls;
+					b.textContent = text;
+					b.setAttribute(attr, "");
+					return b;
+				}
+				document.addEventListener("click", function (e) {
+					var yes = e.target.closest("[data-kit-mcp-yes]"), no = e.target.closest("[data-kit-mcp-no]");
+					if (yes || no) {
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						var src = restore((yes || no).closest("form[data-kit-bulk]"));
+						if (src) {
+							if (yes) { src.setAttribute("data-kit-mcp-ok", ""); src.click(); } else src.focus();
+						}
+						return;
+					}
+					var b = e.target.closest("button[data-kit-confirm]"), bar = b && b.closest("form[data-kit-bulk][data-mcp-tool]");
+					if (!bar) return;
+					if (b.hasAttribute("data-kit-mcp-ok")) { b.removeAttribute("data-kit-mcp-ok"); return; }
+					e.preventDefault();
+					e.stopImmediatePropagation();
+					restore(bar);
+					bar.querySelectorAll("button[type=submit]").forEach(function (x) { x.hidden = true; x.setAttribute("data-kit-mcp-hidden", ""); });
+					b.setAttribute("data-kit-mcp-src", "");
+					var ask = document.createElement("span");
+					ask.className = "d-flex flex-wrap align-items-center gap-2";
+					ask.setAttribute("data-kit-mcp-ask", "");
+					ask.setAttribute("role", "alertdialog");
+					var q = document.createElement("span");
+					q.textContent = b.getAttribute("data-kit-confirm");
+					var y = button("btn-danger", bar.getAttribute("data-confirm-yes") || "Yes", "data-kit-mcp-yes");
+					var n = button("btn-ghost-secondary", bar.getAttribute("data-confirm-cancel") || "Cancel", "data-kit-mcp-no");
+					ask.append(q, y, n);
+					bar.insertBefore(ask, bar.querySelector("[data-kit-bulk-clear]"));
+					n.focus();
+				}, true);
+				document.addEventListener("keydown", function (e) {
+					if (e.key !== "Escape") return;
+					var a = document.querySelector("[data-kit-mcp-ask]");
+					if (!a) return;
+					var src = restore(a.closest("form[data-kit-bulk]"));
+					if (src) src.focus();
+				});
+			})();
+			// A swapped card has no selection; the selection script shows its state on pageshow.
+			document.addEventListener("mcp:swapped", function () { window.dispatchEvent(new Event("pageshow")); });
+		</script>
+	}
+}
+
+var mcpOnce = templ.NewOnceHandle()
 
 var styles = csp.Sheet("blocks/listpage", css)
 

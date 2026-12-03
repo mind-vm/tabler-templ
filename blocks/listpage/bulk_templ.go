@@ -29,6 +29,10 @@ type BulkProps struct {
 	// Action is where the form posts to. The handler reads Selected and the button's name/value, does
 	// its work and calls Return.
 	Action string
+	// Tool is the tool the form calls in MCP mode (Config.MCPTool) instead of posting to Action: with the
+	// list's state, the ticked rows (id, one string or a list: SelectedArgs) and the pressed button
+	// (action, or BulkActionProps.Name) as arguments. Its result, the card again, replaces the card.
+	Tool string
 	// Rows is the number of rows on this page, the "y" of "x of y selected"; 0 takes it from Paginate.
 	Rows int
 	// Class is added to the bar.
@@ -72,9 +76,11 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = rowedit.Script().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if !l.mcp() {
+			templ_7745c5c3_Err = rowedit.Script().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		m := kit.T(ctx)
 		n := p.Rows
@@ -92,7 +98,7 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.ID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 53, Col: 11}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 59, Col: 11}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -105,7 +111,7 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(p.Action)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 55, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 61, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {
@@ -137,6 +143,14 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "form", l.bulkAct(p.Tool))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "form", l.bulkTexts(ctx))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -147,41 +161,47 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "><input type=\"hidden\" name=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, ">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		var templ_7745c5c3_Var6 string
-		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ReturnParam).Resolve(ctx)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 60, Col: 41}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" value=\"")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		var templ_7745c5c3_Var7 string
-		templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(l.Link(l.Page)).Resolve(ctx)
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 60, Col: 66}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\"> ")
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if !l.mcp() {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<input type=\"hidden\" name=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var6 string
+			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ReturnParam).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 69, Col: 42}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" value=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(l.Link(l.Page)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 69, Col: 67}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\"> ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<label class=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<label class=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -199,7 +219,7 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" data-kit-select-all-label hidden")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" data-kit-select-all-label hidden")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -213,46 +233,46 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "><input type=\"checkbox\" class=\"form-check-input\" form=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "><input type=\"checkbox\" class=\"form-check-input\" form=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.ID).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 62, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 72, Col: 62}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" data-kit-select-all> <span class=\"form-check-label\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" data-kit-select-all> <span class=\"form-check-label\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(m.SelectAllPage)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 63, Col: 51}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 73, Col: 51}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "</span></label> <span class=\"kit-list-bulk-count text-secondary\" aria-live=\"polite\" data-kit-bulk-count data-texts=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</span></label> <span class=\"kit-list-bulk-count text-secondary\" aria-live=\"polite\" data-kit-bulk-count data-texts=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(selectedTexts(ctx, n)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 65, Col: 124}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 75, Col: 124}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" hidden></span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" hidden></span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -260,7 +280,7 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<button type=\"reset\" class=\"btn btn-ghost-secondary ms-auto\" data-kit-bulk-clear>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<button type=\"reset\" class=\"btn btn-ghost-secondary ms-auto\" data-kit-bulk-clear>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -268,26 +288,28 @@ func BulkBar(l *List, p BulkProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, " ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(m.ClearSelection)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 69, Col: 21}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 79, Col: 21}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</button></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</button></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = bulkScript().Render(ctx, templ_7745c5c3_Buffer)
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
+		if !l.mcp() {
+			templ_7745c5c3_Err = bulkScript().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 		}
 		return nil
 	})
@@ -337,7 +359,7 @@ func bulkScript() templ.Component {
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 				templ_7745c5c3_Buffer := templ.GetBuffer()
 				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<script")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<script")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -355,7 +377,7 @@ func bulkScript() templ.Component {
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, ">\n\t\t\t(function () {\n\t\t\t\t\"use strict\";\n\t\t\t\t// htmx may run this script again (a history restore): once is enough.\n\t\t\t\tif (window.kitBulkInit) return;\n\t\t\t\twindow.kitBulkInit = true;\n\t\t\t\tvar Q = function (id, sel) { return document.querySelectorAll(sel + '[form=\"' + id + '\"]'); };\n\t\t\t\tfunction update(id) {\n\t\t\t\t\tvar rows = Q(id, \"input[data-kit-select-row]\"), n = 0;\n\t\t\t\t\trows.forEach(function (c) {\n\t\t\t\t\t\tif (c.checked) n++;\n\t\t\t\t\t\tvar tr = c.closest(\"tr\");\n\t\t\t\t\t\tif (tr) tr.classList.toggle(\"table-active\", c.checked);\n\t\t\t\t\t});\n\t\t\t\t\tQ(id, \"input[data-kit-select-all]\").forEach(function (a) {\n\t\t\t\t\t\ta.hidden = false;\n\t\t\t\t\t\tif (a.parentNode.hasAttribute(\"data-kit-select-all-label\")) a.parentNode.hidden = false;\n\t\t\t\t\t\ta.checked = rows.length > 0 && n === rows.length;\n\t\t\t\t\t\ta.indeterminate = n > 0 && n < rows.length;\n\t\t\t\t\t});\n\t\t\t\t\tvar bar = document.getElementById(id);\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tvar count = bar.querySelector(\"[data-kit-bulk-count]\");\n\t\t\t\t\tif (count) {\n\t\t\t\t\t\ttry { count.textContent = JSON.parse(count.getAttribute(\"data-texts\"))[n] || \"\"; } catch (e) {}\n\t\t\t\t\t\tcount.hidden = false;\n\t\t\t\t\t}\n\t\t\t\t\tbar.querySelectorAll(\"button[type=submit]\").forEach(function (b) { b.disabled = n === 0; });\n\t\t\t\t\tvar clear = bar.querySelector(\"[data-kit-bulk-clear]\");\n\t\t\t\t\tif (clear) clear.hidden = n === 0;\n\t\t\t\t}\n\t\t\t\tfunction all() {\n\t\t\t\t\tdocument.querySelectorAll(\"form[data-kit-bulk]\").forEach(function (f) { update(f.getAttribute(\"id\")); });\n\t\t\t\t}\n\t\t\t\tdocument.addEventListener(\"change\", function (e) {\n\t\t\t\t\tvar t = e.target, id = t.getAttribute && t.getAttribute(\"form\");\n\t\t\t\t\tif (!id) return;\n\t\t\t\t\tif (t.matches(\"input[data-kit-select-all]\")) {\n\t\t\t\t\t\tQ(id, \"input[data-kit-select-row]\").forEach(function (c) { c.checked = t.checked; });\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t} else if (t.matches(\"input[data-kit-select-row]\")) {\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tdocument.addEventListener(\"reset\", function (e) {\n\t\t\t\t\tif (e.target.matches && e.target.matches(\"form[data-kit-bulk]\")) setTimeout(function () { update(e.target.getAttribute(\"id\")); }, 0);\n\t\t\t\t});\n\t\t\t\twindow.addEventListener(\"pageshow\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:afterSettle\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:historyRestore\", all);\n\t\t\t\tif (document.readyState === \"loading\") document.addEventListener(\"DOMContentLoaded\", all); else all();\n\t\t\t})();\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, ">\n\t\t\t(function () {\n\t\t\t\t\"use strict\";\n\t\t\t\t// htmx may run this script again (a history restore): once is enough.\n\t\t\t\tif (window.kitBulkInit) return;\n\t\t\t\twindow.kitBulkInit = true;\n\t\t\t\tvar Q = function (id, sel) { return document.querySelectorAll(sel + '[form=\"' + id + '\"]'); };\n\t\t\t\tfunction update(id) {\n\t\t\t\t\tvar rows = Q(id, \"input[data-kit-select-row]\"), n = 0;\n\t\t\t\t\trows.forEach(function (c) {\n\t\t\t\t\t\tif (c.checked) n++;\n\t\t\t\t\t\tvar tr = c.closest(\"tr\");\n\t\t\t\t\t\tif (tr) tr.classList.toggle(\"table-active\", c.checked);\n\t\t\t\t\t});\n\t\t\t\t\tQ(id, \"input[data-kit-select-all]\").forEach(function (a) {\n\t\t\t\t\t\ta.hidden = false;\n\t\t\t\t\t\tif (a.parentNode.hasAttribute(\"data-kit-select-all-label\")) a.parentNode.hidden = false;\n\t\t\t\t\t\ta.checked = rows.length > 0 && n === rows.length;\n\t\t\t\t\t\ta.indeterminate = n > 0 && n < rows.length;\n\t\t\t\t\t});\n\t\t\t\t\tvar bar = document.getElementById(id);\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tvar count = bar.querySelector(\"[data-kit-bulk-count]\");\n\t\t\t\t\tif (count) {\n\t\t\t\t\t\ttry { count.textContent = JSON.parse(count.getAttribute(\"data-texts\"))[n] || \"\"; } catch (e) {}\n\t\t\t\t\t\tcount.hidden = false;\n\t\t\t\t\t}\n\t\t\t\t\tbar.querySelectorAll(\"button[type=submit]\").forEach(function (b) { b.disabled = n === 0; });\n\t\t\t\t\tvar clear = bar.querySelector(\"[data-kit-bulk-clear]\");\n\t\t\t\t\tif (clear) clear.hidden = n === 0;\n\t\t\t\t}\n\t\t\t\tfunction all() {\n\t\t\t\t\tdocument.querySelectorAll(\"form[data-kit-bulk]\").forEach(function (f) { update(f.getAttribute(\"id\")); });\n\t\t\t\t}\n\t\t\t\tdocument.addEventListener(\"change\", function (e) {\n\t\t\t\t\tvar t = e.target, id = t.getAttribute && t.getAttribute(\"form\");\n\t\t\t\t\tif (!id) return;\n\t\t\t\t\tif (t.matches(\"input[data-kit-select-all]\")) {\n\t\t\t\t\t\tQ(id, \"input[data-kit-select-row]\").forEach(function (c) { c.checked = t.checked; });\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t} else if (t.matches(\"input[data-kit-select-row]\")) {\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tdocument.addEventListener(\"reset\", function (e) {\n\t\t\t\t\tif (e.target.matches && e.target.matches(\"form[data-kit-bulk]\")) setTimeout(function () { update(e.target.getAttribute(\"id\")); }, 0);\n\t\t\t\t});\n\t\t\t\twindow.addEventListener(\"pageshow\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:afterSettle\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:historyRestore\", all);\n\t\t\t\tif (document.readyState === \"loading\") document.addEventListener(\"DOMContentLoaded\", all); else all();\n\t\t\t})();\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -415,7 +437,7 @@ func BulkAction(p BulkActionProps) templ.Component {
 			var templ_7745c5c3_Var18 string
 			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(p.Label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 160, Col: 11}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 172, Col: 11}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 			if templ_7745c5c3_Err != nil {

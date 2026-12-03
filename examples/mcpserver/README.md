@@ -10,7 +10,7 @@ SDK is not a dependency of the kit and `go test ./...` at the root does not buil
 | MCP method | What the server answers |
 |---|---|
 | `resources/list`, `resources/read` | `ui://orders/list`, MIME type `text/html;profile=mcp-app`, the page from `mcpapp.Page`, `_meta.ui.csp` |
-| `tools/list` | `list_orders` with `_meta.ui.resourceUri`; `refresh_orders`, `find_orders`, `complete_order` with `_meta.ui.visibility: ["app"]` (only the view calls them) |
+| `tools/list` | `list_orders` with `_meta.ui.resourceUri`; `refresh_orders`, `bulk_orders`, `complete_order` with `_meta.ui.visibility: ["app"]` (only the view calls them) |
 | `tools/call` | text for the model (the summary) and the table as HTML in `_meta` (`mcpapp.MetaHTML`); the host's language arrives in the call's `_meta` |
 
 ## How `_meta` is carried
