@@ -20,16 +20,16 @@ import (
 // footer, the bulk bar) follow the locale by themselves, an app's texts do not.
 type texts struct {
 	Loading, Orders, Search, Order, Customer, Amount, Due, Reminders, ReminderPrompt string
-	Overdue, Done, DoneButton, Status, StatusOpen, StatusOverdue, StatusDone, Reopen string
+	Overdue, Done, DoneButton, Status, StatusOpen, StatusOverdue, StatusDone, Reopen, Fullscreen, ShareContext, ContextIntro string
 }
 
 var (
 	textsEN = texts{"Loading orders…", "Orders", "Search…", "Order", "Customer", "Amount", "Due",
 		"Draft reminders", "Write a short reminder e-mail for each overdue order.", "overdue", "done", "Done",
-		"All states", "Open", "Overdue", "Done", "Reopen"}
+		"All states", "Open", "Overdue", "Done", "Reopen", "Full screen", "Tell the assistant", "The user is looking at the order list:"}
 	textsDE = texts{"Bestellungen werden geladen …", "Bestellungen", "Suchen …", "Bestellung", "Kunde", "Betrag", "Fällig",
 		"Erinnerungen entwerfen", "Schreiben Sie für jede überfällige Bestellung eine kurze Erinnerungs-E-Mail.", "überfällig", "erledigt", "Erledigt",
-		"Alle Status", "Offen", "Überfällig", "Erledigt", "Wieder öffnen"}
+		"Alle Status", "Offen", "Überfällig", "Erledigt", "Wieder öffnen", "Vollbild", "Dem Assistenten mitteilen", "Der Nutzer sieht die Bestellliste:"}
 )
 
 func textsOf(ctx context.Context) texts {
@@ -61,6 +61,15 @@ templ shell() {
 			</div>
 		</div>
 	</div>
+}
+
+// contextOf is what the model is told about the view (ui/update-model-context): the orders on screen.
+func contextOf(t texts, os []Order) string {
+	ids := make([]string, len(os))
+	for i, o := range os {
+		ids[i] = o.ID
+	}
+	return t.ContextIntro + " " + strings.Join(ids, ", ")
 }
 
 // config is the list: sorting, paging, search and the status filter all call list_orders with the state
@@ -101,6 +110,14 @@ templ ordersCard(l *listpage.List, os []Order) {
 			<button class="btn btn-primary btn-sm" type="button" { mcpapp.Prompt(t.ReminderPrompt)... }>
 				@icon.Icon("ti-mail")
 				{ t.Reminders }
+			</button>
+			<button class="btn btn-sm" type="button" { mcpapp.ModelContext(contextOf(t, os))... }>
+				@icon.Icon("ti-message-share")
+				{ t.ShareContext }
+			</button>
+			<button class="btn btn-sm" type="button" hidden { mcpapp.Fullscreen()... }>
+				@icon.Icon("ti-maximize")
+				{ t.Fullscreen }
 			</button>
 			<a class="btn btn-ghost-secondary btn-sm" href="https://tabler.io">Tabler</a>
 		</div>
@@ -177,6 +194,7 @@ templ hostPage() {
 													<button class="btn btn-sm" type="button" data-theme="dark">Dark</button>
 												</div>
 												<button class="btn btn-sm" type="button" id="host-styles" aria-pressed="false">Host styles</button>
+												<button class="btn btn-sm" type="button" id="limit-height" aria-pressed="false">Max height 240</button>
 											</div>
 										</div>
 										<div class="card-body">
@@ -187,8 +205,14 @@ templ hostPage() {
 											<div class="chat-bubbles" id="chat">
 												<div class="chat-bubble chat-bubble-me ms-auto" style="max-width:24rem">Show me the open orders.</div>
 											</div>
-											<div class="my-3 border rounded" id="frame-box">
+											<div class="my-3 border rounded bg-body" id="frame-box">
 												<iframe id="view" title="Orders (MCP App)" sandbox="allow-scripts" style="display:block;width:100%;height:120px;border:0"></iframe>
+											</div>
+											<div class="small text-secondary">
+												Permissions granted (iframe <code>allow</code>): <code id="permissions">none</code>
+											</div>
+											<div class="small text-secondary mt-1">
+												Model context from the view: <span id="model-context" class="text-body">none</span>
 											</div>
 										</div>
 									</div>

@@ -14,6 +14,7 @@ import (
 	_ "embed"
 	"io"
 	"io/fs"
+	"strings"
 
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -46,7 +47,10 @@ type Props struct {
 	// HostStyles takes the host's colors, font and radius for Tabler's (hostContext.styles); without it
 	// only the host's light or dark theme is applied and the view keeps Tabler's look.
 	HostStyles bool
-	Class      string // classes of the root element, default "p-3"
+	// DisplayModes are the display modes the view supports (ui/initialize appCapabilities); default inline
+	// and fullscreen. A host switches only to a mode in the list.
+	DisplayModes []string
+	Class        string // classes of the root element, default "p-3"
 	// RefreshOnLocale names an app-only tool that renders the same result as the tool that opened the view
 	// (it gets that tool's arguments). The model's first call carries no host language, so its result is in
 	// the server's; after it arrives the view calls this tool once, with the host's locale, and swaps the
@@ -88,7 +92,7 @@ func Document(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Lang).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 56, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 60, Col: 16}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -106,7 +110,7 @@ func Document(p Props) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(p.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 62, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 66, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -221,7 +225,9 @@ func Document(p Props) templ.Component {
 }
 
 // Inside the frame the page has no height of its own: the host sizes the iframe from the root's height.
-const rootCSS = `html,body{min-height:0;height:auto;background:transparent}body{margin:0}[data-mcp-root]{display:flow-root;background:var(--tblr-body-bg)}`
+const rootCSS = `html,body{min-height:0;height:auto;background:transparent}body{margin:0}[data-mcp-root]{display:flow-root;background:var(--tblr-body-bg)}` +
+	`[data-mcp-root][data-mcp-bounded]{height:var(--mcp-height,auto);max-height:var(--mcp-max-height,none);width:var(--mcp-width,auto);max-width:var(--mcp-max-width,none);overflow:auto}` +
+	`[data-mcp-display][hidden]{display:none!important}`
 
 // kitCSS is every sheet of the kit inline when the app serves them as a file (csp.SetExternal): the
 // sandbox cannot load the app's file.
@@ -250,6 +256,11 @@ func bridge(p Props) templ.Component {
 		if p.RefreshOnLocale != "" {
 			open += attr("data-refresh", p.RefreshOnLocale)
 		}
+		modes := p.DisplayModes
+		if modes == nil {
+			modes = []string{DisplayInline, DisplayFullscreen}
+		}
+		open += attr("data-display-modes", strings.Join(modes, ","))
 		if p.HostStyles {
 			open += " data-host-styles"
 		}
