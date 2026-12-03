@@ -118,7 +118,7 @@ func TestNonceSource(t *testing.T) {
 			if strings.HasPrefix(strings.TrimSpace(line), "//") {
 				continue
 			}
-			if (strings.Contains(line, "<script") || strings.Contains(line, "<style")) && !strings.Contains(line, "csp.") {
+			if (strings.Contains(line, "<script") || strings.Contains(line, "<style")) && !strings.Contains(line, "csp.") && !strings.Contains(line, `<script type="application/json"`) { // JSON data is not executed
 				t.Errorf("%s:%d: <script> or <style> without csp: %s", path, i+1, strings.TrimSpace(line))
 			}
 		}

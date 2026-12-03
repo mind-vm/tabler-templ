@@ -340,9 +340,15 @@ templ customersPage(r *http.Request, l *listpage.List, rows []Customer) {
 script after `Scripts`. Texts come from `kit.Messages` (Search, Reset, "of", Breadcrumbs, Edit, Cancel, Create, NoEntries, SignIn, Username, Password …).
 
 The detail script is the kit's second script (after the sidebar's). The server and the script exchange
-the dialog's state after a failed save: the page sets a global variable (default `kitDialogState`) to
-`{"id": …, "error": …, "values": {field: [values]}}`, and the forms carry hidden fields with the dialog's
+the dialog's state after a failed save: `detail.StateScript` renders it as data, `<script type="application/json"
+data-kit-dialog-state>{"id": …, "error": …, "values": {field: [values]}}</script>` (not executed, so it needs no nonce
+and works in content swapped in by htmx; a page that sets the global `kitDialogState` itself still works), and the forms carry hidden fields with the dialog's
 ID and the page to return to. `ScriptConfig` renames all of them for apps that already have their own.
+
+The scripts of `detail`, `rowedit`, `upload`, `blocks/sidepanel` and `sidebar` can be rendered again inside content
+that htmx swaps in (partial navigation): their listeners on `document` are added once per page (`window.kitInit`),
+and what binds to elements (dialogs, drop zones, the panel) is set up once per element (`data-kit-ready`) on page
+load and after each swap. Further scripts follow in later releases.
 
 ### Lists for real data
 
