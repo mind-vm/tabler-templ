@@ -9,6 +9,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/game"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/nav"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/themes"
 )
@@ -43,6 +44,35 @@ func gameTierCSS() string {
 			".demo-tier-%[1]s .demo-tier-ring{border-color:var(--kit-tier-%[1]s,%[2]s)}", n, t.Dot, t.On, t.Text)
 	}
 	return b.String()
+}
+
+// gameBoard is the leaderboard's demo data: the top five of a week.
+func gameBoard(self int) []game.Entry {
+	es := []game.Entry{
+		{Name: "Ada Lovelace", Href: "#", Avatar: avatar.Props{Initials: "AL", Color: "azure"}, Score: 12500, Note: "Level 12 · 42 quests", Change: 2},
+		{Name: "Grace Hopper", Href: "#", Avatar: avatar.Props{Initials: "GH", Color: "pink"}, Score: 11200, Note: "Level 11 · 38 quests", Change: -1},
+		{Name: "Linus Torvalds", Href: "#", Avatar: avatar.Props{Initials: "LT", Color: "green"}, Score: 9800, Note: "Level 10 · 31 quests"},
+		{Name: "Margaret Hamilton", Href: "#", Avatar: avatar.Props{Initials: "MH", Color: "orange"}, Score: 4210, Note: "Level 7 · 12 quests", Change: 1},
+		{Name: "Katherine Johnson", Href: "#", Avatar: avatar.Props{Initials: "KJ", Color: "purple"}, Score: 3980, Note: "Level 7 · 11 quests", Change: -3},
+	}
+	if self > 0 {
+		es[self-1].Self = true
+	}
+	return es
+}
+
+templ gamePeriod() {
+	@nav.Segmented(nav.SegmentedProps{}) {
+		@nav.Segment(nav.SegmentProps{Href: "#week", Active: true}) {
+			Week
+		}
+		@nav.Segment(nav.SegmentProps{Href: "#month"}) {
+			Month
+		}
+		@nav.Segment(nav.SegmentProps{Href: "#all"}) {
+			All time
+		}
+	}
 }
 
 templ gameTier(name string, label string, glyph string) {
@@ -132,6 +162,20 @@ templ gamePage() {
 						@game.AvatarRing(avatar.Props{Initials: "MC", Color: "orange", Size: avatar.SizeXL}, game.LevelProps{Level: 5, XP: 40, Need: 100})
 						@game.AvatarRing(avatar.Props{Initials: "ET", Color: "purple", Size: avatar.Size2XL}, game.LevelProps{Level: 50, Need: 0})
 					</div>
+				}
+			</div>
+			<div class="col-lg-6">
+				@game.Leaderboard(game.LeaderboardProps{Period: gamePeriod(), Card: true, Class: "h-100"}, gameBoard(3))
+			</div>
+			<div class="col-lg-6">
+				@gameSection("Leaderboard", "game.Leaderboard: an ordered list with the place as the item's value. Medals for the top three use the tier tokens, rank changes use trending, and the viewer's own row is tinted, labelled “You” and carries aria-current (here the third row).") {
+					<p class="text-secondary small">Props.Self pins the viewer's own entry below a gap when it is not in the list; NoMedals leaves the medals out.</p>
+					@game.Leaderboard(game.LeaderboardProps{Title: "Pinned own row", Unit: "points", NoMedals: true, Self: &game.Entry{Rank: 128, Name: "You", Href: "#", Avatar: avatar.Props{Initials: "ME", Color: "teal"}, Score: 640, Note: "Level 3 · 1 quest", Change: -4}}, gameBoard(0)[:3])
+				}
+			</div>
+			<div class="col-12">
+				@gameSection("Podium", "Props.Podium shows the top three as a podium; the list goes on with place four. The order in the page is the rank order, the podium is only CSS.") {
+					@game.Leaderboard(game.LeaderboardProps{Title: "This week", Podium: true, Self: &game.Entry{Rank: 9, Name: "You", Avatar: avatar.Props{Initials: "ME", Color: "teal"}, Score: 1450, Change: 5}}, gameBoard(2))
 				}
 			</div>
 			<div class="col-12">

@@ -3,7 +3,7 @@ package game
 import "github.com/mind-vm/tabler-templ/internal/csp"
 
 // styles is the package's sheet, rendered once per page by Styles.
-var styles = csp.Sheet("blocks/game", css)
+var styles = csp.Sheet("blocks/game", css+leaderboardCSS)
 
 // The sheet takes colours from the theme's tokens only. The blocks that follow use the tier tokens (--kit-tier-*) with the values of
 // themes.Tiers as fallbacks, as package mark does for its markings. The two hooks --kit-game-glow and

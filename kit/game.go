@@ -11,9 +11,19 @@ type GameTexts struct {
 	ToNext   string // what is left, fmt with the amount (with its unit) and the next level: "%s to level %s"
 	MaxLevel string // the top level, where there is no next one
 	Total    string // lifetime points, fmt with the amount (with its unit): "%s total"
+
+	Leaderboard string // the leaderboard's default title
+	Podium      string // the label of the top three above the list: "Top 3"
+	Rank        string // a place, read out, fmt with the number: "Rank %s"
+	You         string // the label of the viewer's own row
+	RankUp      string // before the places gained, read out: "Rank up by"
+	RankDown    string // before the places lost, read out: "Rank down by"
+	NoEntries   string // an empty leaderboard
 }
 
 var (
-	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total"}
-	gameGerman  = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt"}
+	gameEnglish = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s of %s", ToNext: "%s to level %s", MaxLevel: "Max level", Total: "%s total",
+		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet"}
+	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
+		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge"}
 )

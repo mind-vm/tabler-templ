@@ -1,0 +1,127 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/trending"
+)
+
+// medal is the rank on a gold, silver or bronze disc. Screen readers get the rank from the text beside it.
+templ medal(e Entry) {
+	<span class={ "kit-game-medal kit-game-medal-" + itoa(e.Rank) } aria-hidden="true">{ num(ctx, e.Rank) }</span>
+}
+
+// who is the name (a link when it has an Href), the "You" label for the viewer and the note.
+templ who(e Entry) {
+	<span class="kit-game-who">
+		<span class="kit-game-nameline">
+			if e.Href != "" {
+				<a class="kit-game-name" href={ templ.SafeURL(e.Href) }>{ e.Name }</a>
+			} else {
+				<span class="kit-game-name">{ e.Name }</span>
+			}
+			if e.Self {
+				<span class="kit-game-you">{ kit.T(ctx).Game.You }</span>
+			}
+		</span>
+		if e.Note != "" {
+			<span class="kit-game-note text-secondary">{ e.Note }</span>
+		}
+	</span>
+}
+
+templ change(e Entry) {
+	if e.Change != 0 {
+		@trending.Trending(changeProps(ctx, e))
+	}
+}
+
+// row is one place of the list.
+templ row(p LeaderboardProps, e Entry) {
+	<li value={ itoa(e.Rank) } class={ rowClasses(e, false) } { selfAttrs(e)... }>
+		<span class="kit-game-rank">
+			<span class="visually-hidden">{ rankText(ctx, e) }</span>
+			if medalled(p, e) {
+				@medal(e)
+			} else {
+				<span aria-hidden="true">{ num(ctx, e.Rank) }</span>
+			}
+		</span>
+		@avatar.Avatar(rowAvatar(e))
+		@who(e)
+		@change(e)
+		<span class="kit-game-score">{ scoreText(ctx, p, e) }</span>
+	</li>
+}
+
+// step is one place of the podium: avatar, name and score above a step with the medal.
+templ step(p LeaderboardProps, e Entry) {
+	<li value={ itoa(e.Rank) } class={ rowClasses(e, true) } { selfAttrs(e)... }>
+		<span class="visually-hidden">{ rankText(ctx, e) }</span>
+		@avatar.Avatar(podiumAvatar(e))
+		@who(e)
+		<span class="kit-game-score">{ scoreText(ctx, p, e) }</span>
+		@change(e)
+		<span class="kit-game-step" aria-hidden="true">
+			if medalled(p, e) {
+				@medal(e)
+			} else {
+				<span class="kit-game-rank kit-game-rank-plain">{ num(ctx, e.Rank) }</span>
+			}
+		</span>
+	</li>
+}
+
+templ list(p LeaderboardProps, b board) {
+	if len(b.podium) > 0 {
+		<ol class="kit-game-podium" aria-label={ kit.T(ctx).Game.Podium }>
+			for _, e := range b.podium {
+				@step(p, e)
+			}
+		</ol>
+	}
+	if len(b.rows) > 0 || b.pinned != nil {
+		<ol class="kit-game-rows" aria-label={ p.title(ctx) }>
+			for _, e := range b.rows {
+				@row(p, e)
+			}
+			if b.pinned != nil {
+				if b.gap {
+					<li class="kit-game-gap" role="presentation" aria-hidden="true">⋮</li>
+				}
+				@row(p, *b.pinned)
+			}
+		</ol>
+	}
+	if b.empty() {
+		<p class="kit-game-empty text-secondary">{ kit.T(ctx).Game.NoEntries }</p>
+	}
+}
+
+// Leaderboard ranks players: medals for the top three, the viewer's own row tinted and announced, the own
+// row pinned below a gap when it is outside the list, and the change of rank beside the score. Everything
+// is static HTML: ordered lists with the place as the item's value.
+templ Leaderboard(p LeaderboardProps, entries []Entry) {
+	{{ b := layout(p, entries) }}
+	@Styles()
+	<div class={ kit.Classes("kit-game-board", kit.If(p.Card, "card"), p.Class) } { p.Attributes... }>
+		if p.Card {
+			<div class="card-header">
+				<h3 class="card-title">{ p.title(ctx) }</h3>
+				if p.Period != nil {
+					<div class="card-actions">
+						@p.Period
+					</div>
+				}
+			</div>
+		} else {
+			<div class="kit-game-board-head">
+				<h3 class="kit-game-board-title">{ p.title(ctx) }</h3>
+				if p.Period != nil {
+					@p.Period
+				}
+			</div>
+		}
+		@list(p, b)
+	</div>
+}
