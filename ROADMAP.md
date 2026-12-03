@@ -9,7 +9,7 @@ A ticked box matches the Tabler original; *partial* means usable, with the missi
 | | Status |
 |---|---|
 | Components | 67 done, 0 partial, 0 open (of 67) |
-| Blocks | 142 done, 0 partial, 37 open (of 179) |
+| Blocks | 145 done, 0 partial, 34 open (of 179) |
 | Preview pages | 145 done, 1 partial, 1 open (of 147) |
 
 ## Plan
@@ -131,7 +131,7 @@ Composed parts of the preview, from [`shared/components`](https://github.com/tab
 - [x] [cards/ForgotPasswordCard](https://github.com/tabler/tabler/blob/dev/shared/components/cards/ForgotPasswordCard.astro) — `blocks/auth`
 - [x] [cards/GalleryPhoto](https://github.com/tabler/tabler/blob/dev/shared/components/cards/GalleryPhoto.astro) — `blocks/gallery`
 - [x] [cards/Gauge](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Gauge.astro) — `blocks/metric`
-- [ ] [cards/HappyBirthday](https://github.com/tabler/tabler/blob/dev/shared/components/cards/HappyBirthday.astro)
+- [x] [cards/HappyBirthday](https://github.com/tabler/tabler/blob/dev/shared/components/cards/HappyBirthday.astro) — `blocks/game`, Celebrate, KindBirthday
 - [ ] [cards/Icons](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Icons.astro)
 - [x] [cards/IconsBanner](https://github.com/tabler/tabler/blob/dev/shared/components/cards/IconsBanner.astro) — `blocks/dashboard`
 - [x] [cards/InvoiceCard](https://github.com/tabler/tabler/blob/dev/shared/components/cards/InvoiceCard.astro) — `blocks/invoice`
@@ -160,7 +160,7 @@ Composed parts of the preview, from [`shared/components`](https://github.com/tab
 - [x] [cards/SocialTraffic](https://github.com/tabler/tabler/blob/dev/shared/components/cards/SocialTraffic.astro) — `blocks/dashboard`
 - [x] [cards/Sponsor](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Sponsor.astro) — `blocks/dashboard`
 - [x] [cards/StatCard](https://github.com/tabler/tabler/blob/dev/shared/components/cards/StatCard.astro) — `blocks/metric`
-- [ ] [cards/StatGradient](https://github.com/tabler/tabler/blob/dev/shared/components/cards/StatGradient.astro)
+- [x] [cards/StatGradient](https://github.com/tabler/tabler/blob/dev/shared/components/cards/StatGradient.astro) — `blocks/metric`, Gradient
 - [x] [cards/StatusMonitoring](https://github.com/tabler/tabler/blob/dev/shared/components/cards/StatusMonitoring.astro) — `blocks/metric`
 - [x] [cards/StorageUsage](https://github.com/tabler/tabler/blob/dev/shared/components/cards/StorageUsage.astro) — `blocks/dashboard`
 - [x] [cards/Subscribe](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Subscribe.astro) — `blocks/users`
@@ -180,7 +180,7 @@ Composed parts of the preview, from [`shared/components`](https://github.com/tab
 - [x] [cards/UsersListHeaders](https://github.com/tabler/tabler/blob/dev/shared/components/cards/UsersListHeaders.astro) — `blocks/cards`
 - [ ] [cards/Weather](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Weather.astro)
 - [x] [cards/Welcome](https://github.com/tabler/tabler/blob/dev/shared/components/cards/Welcome.astro) — `blocks/dashboard`
-- [ ] [cards/YouWin](https://github.com/tabler/tabler/blob/dev/shared/components/cards/YouWin.astro)
+- [x] [cards/YouWin](https://github.com/tabler/tabler/blob/dev/shared/components/cards/YouWin.astro) — `blocks/game`, Celebrate, KindWin
 - [x] [cards/charts/ActiveUsers](https://github.com/tabler/tabler/blob/dev/shared/components/cards/charts/ActiveUsers.astro) — `blocks/metric`
 - [x] [cards/charts/ActiveUsers2](https://github.com/tabler/tabler/blob/dev/shared/components/cards/charts/ActiveUsers2.astro) — `blocks/metric`
 - [x] [cards/charts/ConversionRate](https://github.com/tabler/tabler/blob/dev/shared/components/cards/charts/ConversionRate.astro) — `blocks/metric`

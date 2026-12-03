@@ -16,12 +16,12 @@ func TestHostLanguage(t *testing.T) {
 	meta := map[string]any{mcpapp.MetaHost: map[string]any{"locale": "de-DE", "theme": "dark"}}
 
 	h := html(t, a.Call(ctx, "refresh_orders", map[string]any{}, meta))
-	for _, want := range []string{"Bestellungen", "Kunde", "Betrag", "2.400,00 €", "10.11.2026", "überfällig", "Erledigt", "Suchen", "Erinnerungen entwerfen"} {
+	for _, want := range []string{"Bestellungen", "Kunde", "Betrag", "2.400,00 €", "10.11.2026", "überfällig", "Erledigt", "Suchen", "Erinnerungen entwerfen", "Alle Status", "Zeilen pro Seite", "von 12", "Wieder öffnen", "Auswahl aufheben"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("German fragment lacks %q", want)
 		}
 	}
-	if strings.Contains(h, ">Customer<") || strings.Contains(h, "overdue") {
+	if strings.Contains(h, ">Customer<") || strings.Contains(h, ">overdue<") || strings.Contains(h, "Rows per page") {
 		t.Errorf("English text in a German fragment:\n%s", h)
 	}
 	if got := html(t, a.Call(ctx, "list_orders", map[string]any{}, nil)); !strings.Contains(got, ">Customer<") || !strings.Contains(got, "2,400.00") {

@@ -20,6 +20,10 @@ type BulkProps struct {
 	// Action is where the form posts to. The handler reads Selected and the button's name/value, does
 	// its work and calls Return.
 	Action string
+	// Tool is the tool the form calls in MCP mode (Config.MCPTool) instead of posting to Action: with the
+	// list's state, the ticked rows (id, one string or a list: SelectedArgs) and the pressed button
+	// (action, or BulkActionProps.Name) as arguments. Its result, the card again, replaces the card.
+	Tool string
 	// Rows is the number of rows on this page, the "y" of "x of y selected"; 0 takes it from Paginate.
 	Rows int
 	// Class is added to the bar.
@@ -43,7 +47,9 @@ type BulkProps struct {
 // and in the handler: ids := listpage.Selected(r); …; listpage.Return(w, r, "/customers").
 templ BulkBar(l *List, p BulkProps) {
 	@Styles()
-	@rowedit.Script()
+	if !l.mcp() {
+		@rowedit.Script()
+	}
 	{{ m := kit.T(ctx) }}
 	{{ n := p.Rows }}
 	if n == 0 && l.Total > 0 {
@@ -56,8 +62,12 @@ templ BulkBar(l *List, p BulkProps) {
 		class={ kit.Classes("kit-list-bulk", p.Class) }
 		data-kit-bulk
 		{ l.bulkAttrs(p)... }
+		{ l.bulkAct(p.Tool)... }
+		{ l.bulkTexts(ctx)... }
 	>
-		<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>
+		if !l.mcp() {
+			<input type="hidden" name={ ReturnParam } value={ l.Link(l.Page) }/>
+		}
 		<label class={ "form-check m-0 kit-list-bulk-all d-" + mobileOf(p.Mobile) + "-none" } data-kit-select-all-label hidden>
 			<input type="checkbox" class="form-check-input" form={ p.ID } data-kit-select-all/>
 			<span class="form-check-label">{ m.SelectAllPage }</span>
@@ -69,7 +79,9 @@ templ BulkBar(l *List, p BulkProps) {
 			{ m.ClearSelection }
 		</button>
 	</form>
-	@bulkScript()
+	if !l.mcp() {
+		@bulkScript()
+	}
 }
 
 // mobileOf is the breakpoint of the phone layout: sm, md, lg or xl, "md" for anything else.

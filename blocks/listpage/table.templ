@@ -137,7 +137,7 @@ templ Head(l *List, p TableProps) {
 			for _, c := range l.Columns {
 				<th { headAttrs(l, c)... }>
 					if c.Sort {
-						@table.SortLink(table.SortLinkProps{Href: l.SortLink(c.Key), Dir: l.dir(c.Key), Class: kit.If(c.Num, "justify-content-end")}) {
+						@table.SortLink(table.SortLinkProps{Href: l.sortHref(c.Key), Attributes: l.sortAct(c.Key), Dir: l.dir(c.Key), Class: kit.If(c.Num, "justify-content-end")}) {
 							{ c.Label }
 						}
 					} else if c.HideLabel {
@@ -157,7 +157,7 @@ templ emptyRow(l *List, selectable bool) {
 		<td colspan={ strconv.Itoa(max(len(l.Columns), 1) + boolInt(selectable)) } class="text-secondary">
 			{ l.Empty(m.NoEntries, m.NoResults) }
 			if l.Active() {
-				<a href={ templ.SafeURL(l.ResetLink()) } { l.boost()... }>{ m.Reset }</a>
+				<a href={ templ.SafeURL(l.resetHref()) } { l.boost()... } { l.resetAct()... }>{ m.Reset }</a>
 			}
 		</td>
 	</tr>

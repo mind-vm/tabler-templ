@@ -1,0 +1,58 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/confetti"
+	"github.com/mind-vm/tabler-templ/icon"
+)
+
+// Celebrate is the card that marks a moment: a win, a level-up, an unlocked achievement or a birthday (Tabler's
+// YouWin and HappyBirthday). It sits on a card gradient, which tints only the card's edge, so the text keeps
+// the theme's contrast; the level-up shows the large level badge and an achievement its tile. Confetti
+// bursts when set and never for people who have asked for reduced motion. Static HTML otherwise; no
+// JavaScript is needed.
+templ Celebrate(p CelebrateProps) {
+	@Styles()
+	<div class={ p.classes() } { p.Attributes... }>
+		<div class="card-body kit-game-celebrate-body text-center p-4 p-sm-5">
+			switch p.Kind {
+				case KindLevelUp:
+					<div class="mb-3">
+						@LevelBadge(p.Level, BadgeProps{Size: SizeLarge, LevelUp: true, Decorative: true})
+					</div>
+				default:
+					if p.Icon != "" {
+						<div class="kit-game-celebrate-icon mb-2" aria-hidden="true">
+							@icon.Icon(p.Icon)
+						</div>
+					} else if e := p.emoji(); e != "" {
+						<div class="display-3 lh-1 mb-2" aria-hidden="true">{ e }</div>
+					}
+			}
+			<h2 class="h1">{ p.title(ctx) }</h2>
+			if t := p.levelReached(ctx); t != "" {
+				<p class="kit-game-celebrate-text">{ t }</p>
+			}
+			if p.Text != nil {
+				<div class="kit-game-celebrate-text">
+					@p.Text
+				</div>
+			}
+			if p.Kind == KindAchievement && p.Achievement != nil {
+				<div class="kit-game-celebrate-tile mb-3 kit-game-pop">
+					@AchievementTile(*p.Achievement)
+				</div>
+			}
+			if p.Reward != "" {
+				<p class="kit-game-celebrate-reward"><strong>{ p.Reward }</strong></p>
+			}
+			if p.Actions != nil {
+				<div class="mt-4 mt-sm-5 d-flex flex-wrap justify-content-center gap-2">
+					@p.Actions
+				</div>
+			}
+		</div>
+	</div>
+	if p.Confetti != nil {
+		@confetti.Burst(*p.Confetti)
+	}
+}

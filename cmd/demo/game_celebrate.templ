@@ -1,0 +1,112 @@
+package main
+
+import (
+	"net/http"
+	"time"
+
+
+	"github.com/mind-vm/tabler-templ/blocks/game"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/blocks/metric"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/confetti"
+)
+
+// The celebration card and metric.Gradient of the gamification demo (issue #141, PR 6). The cards sit in
+// /gamification; /gamification/celebrate shows them with confetti bursting when the page loads (nothing
+// for people who have asked for reduced motion).
+
+func gameCelebrateRoutes(mux *http.ServeMux) {
+	mux.Handle("GET /gamification/celebrate", templ.Handler(gameCelebratePage()))
+}
+
+templ gameActions(label string, ic string, attrs templ.Attributes) {
+	@button.Button(button.Props{Variant: "primary", Type: "button", Icon: ic, Attributes: attrs}) {
+		{ label }
+	}
+}
+
+templ gameClaim() {
+	@gameActions("Claim your prize", "ti-gift", nil)
+}
+
+templ gameConfettiButton() {
+	@gameActions("Celebrate", "ti-confetti", confetti.Attrs(confetti.Props{Count: 150}))
+}
+
+templ gameBirthdayText() {
+	We truly hope your day is brimming with joy, laughter and countless moments that bring a smile to your face! Here is a discount code just for you; enjoy 20% off your next purchase.
+}
+
+templ gameWinText() {
+	You were selected as our lucky winner for completing <strong>100 orders</strong> this month. Claim your prize below!
+}
+
+var gameCelebrateAchievement = game.Achievement{Title: "Night owl", Description: "Be active after midnight on 7 days.", Icon: "ti-moon",
+	Rarity: game.RarityEpic, Earned: true, EarnedAt: time.Date(2026, 11, 28, 9, 0, 0, 0, time.UTC), Share: 6.8}
+
+// gameCelebrateCards are the four kinds. confetti bursts each one when it is rendered.
+templ gameCelebrateCards(burst bool) {
+	{{
+		var c *confetti.Props
+		if burst {
+			c = &confetti.Props{Count: 120, Duration: 3000}
+		}
+	}}
+	<div class="col-lg-6">
+		@game.Celebrate(game.CelebrateProps{Text: gameWinText(), Actions: gameClaim(), Confetti: c, Class: "h-100"})
+	</div>
+	<div class="col-lg-6">
+		@game.Celebrate(game.CelebrateProps{Kind: game.KindBirthday, Title: "Happy Birthday, Andrew!", Text: gameBirthdayText(), Reward: "NWYR20 · 20% off", Actions: gameClaim(), Class: "h-100"})
+	</div>
+	<div class="col-lg-6">
+		@game.Celebrate(game.CelebrateProps{Kind: game.KindLevelUp, Level: 13, Reward: "+250 XP", Actions: gameConfettiButton(), Class: "h-100"})
+	</div>
+	<div class="col-lg-6">
+		@game.Celebrate(game.CelebrateProps{Kind: game.KindAchievement, Achievement: &gameCelebrateAchievement, Class: "h-100"})
+	</div>
+}
+
+templ gameStatGradients() {
+	<div class="col-sm-6 col-lg-3">
+		@metric.Gradient(metric.GradientProps{Title: "XP this week", Value: "1,250", Progress: 62.5, ProgressText: "1,250 of 2,000 XP", Icon: "ti-bolt", Class: "h-100"})
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		@metric.Gradient(metric.GradientProps{Title: "Quests done", Value: "8 of 10", Progress: 80, Color: "green", Icon: "ti-checklist", Class: "h-100"})
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		@metric.Gradient(metric.GradientProps{Title: "Streak", Value: "12 days", Progress: 40, Color: "orange", Icon: "ti-flame", Class: "h-100"})
+	</div>
+	<div class="col-sm-6 col-lg-3">
+		@metric.Gradient(metric.GradientProps{Title: "Gold tier", Value: "Top 5%", Progress: 95, Color: "gold", Icon: "ti-trophy", Class: "h-100"})
+	</div>
+}
+
+templ gameCelebrateSection() {
+	<div class="col-12">
+		<h3 class="mt-3 mb-1">Celebrate</h3>
+		<p class="text-secondary mb-0">
+			game.Celebrate: a win, a level-up, an achievement and a birthday on card gradients (Tabler's YouWin and HappyBirthday). The text is the body colour, so it keeps its contrast on every gradient. Confetti is optional: the level-up's button bursts it on click (confetti.Attrs), and
+			<a href="/gamification/celebrate">this page</a> bursts it on load, except for people who have asked for reduced motion.
+		</p>
+	</div>
+	@gameCelebrateCards(false)
+	<div class="col-12">
+		<h3 class="mt-3 mb-1">Gradient stats</h3>
+		<p class="text-secondary mb-0">metric.Gradient is Tabler's StatGradient: a title, a value, an icon and a progress bar on a gradient that starts at the left edge.</p>
+	</div>
+	@gameStatGradients()
+}
+
+templ gameCelebratePage() {
+	{{ p := frameProps("", "Celebrate") }}
+	{{
+		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Celebrate",
+			Description: "game.Celebrate with confetti bursting when the page loads. People who have asked for reduced motion see none."})
+	}}
+	@layout.Page(p) {
+		<div class="row row-cards">
+			@gameCelebrateCards(true)
+		</div>
+	}
+}

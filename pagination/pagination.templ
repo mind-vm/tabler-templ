@@ -16,6 +16,8 @@ type Props struct {
 	Page       int                   // current page, 1-based
 	Pages      int                   // total pages
 	Href       func(page int) string // link to a page
+	// LinkAttrs adds attributes to the link of a page, e.g. what makes it call a tool in an MCP App.
+	LinkAttrs func(page int) templ.Attributes
 	// Text shows "Previous" and "Next" (and "First", "Last") instead of arrows (page-text).
 	Text bool
 	// FirstLast adds links to the first and the last page.
@@ -27,6 +29,13 @@ type Props struct {
 	Label     string
 	PrevLabel string
 	NextLabel string
+}
+
+func (p Props) linkAttrs(page int) templ.Attributes {
+	if p.LinkAttrs == nil {
+		return nil
+	}
+	return p.LinkAttrs(page)
 }
 
 // Numbers lists the first, the last and the current page with its neighbours; 0 marks a gap ("…").
@@ -67,6 +76,7 @@ templ edgeItem(p Props, e edge) {
 		<a
 			class={ kit.Classes("page-link", kit.If(p.Text && e.title == "", "page-text")) }
 			href={ templ.URL(p.Href(e.page)) }
+			{ p.linkAttrs(e.page)... }
 			if e.disabled {
 				tabindex="-1"
 				aria-disabled="true"
@@ -104,9 +114,9 @@ templ Pagination(p Props) {
 						if n == 0 {
 							<li class="page-item disabled"><span class="page-link">…</span></li>
 						} else if n == p.Page {
-							<li class="page-item active"><a class="page-link" href={ templ.URL(p.Href(n)) } aria-label={ m.Page + " " + strconv.Itoa(n) } aria-current="page">{ strconv.Itoa(n) }</a></li>
+							<li class="page-item active"><a class="page-link" href={ templ.URL(p.Href(n)) } aria-label={ m.Page + " " + strconv.Itoa(n) } aria-current="page" { p.linkAttrs(n)... }>{ strconv.Itoa(n) }</a></li>
 						} else {
-							<li class="page-item"><a class="page-link" href={ templ.URL(p.Href(n)) } aria-label={ m.Page + " " + strconv.Itoa(n) }>{ strconv.Itoa(n) }</a></li>
+							<li class="page-item"><a class="page-link" href={ templ.URL(p.Href(n)) } aria-label={ m.Page + " " + strconv.Itoa(n) } { p.linkAttrs(n)... }>{ strconv.Itoa(n) }</a></li>
 						}
 					}
 				}

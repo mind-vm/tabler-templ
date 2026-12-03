@@ -10,6 +10,9 @@
 //	@game.LevelBadge(12)                                  // the number chip, e.g. in the user menu
 //	@game.AvatarRing(avatar.Props{Initials: "AL"}, props) // an avatar with a progress ring and its level
 //
+//	@game.Quests(game.QuestsProps{Title: "Quests", Hidden: csrf}, quests)       // claim = POST form, works without JS
+//	htmx.Respond(w, r, game.QuestItem(props, q), htmx.ToastWith(toast.Props{}, game.RewardBody(game.RewardProps{Amount: 50})))
+//
 // The colours are the theme's primary colour and the kit's tier tokens (--kit-tier-*, themes.Tiers). A theme
 // can give the level badge a glow and legendary badges a shine with the custom properties --kit-game-glow
 // (a box-shadow) and --kit-game-shine; Arcade does. Without them nothing is added.
