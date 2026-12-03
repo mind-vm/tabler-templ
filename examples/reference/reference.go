@@ -95,7 +95,13 @@ type session struct {
 func Register(mux *http.ServeMux) *App { return RegisterWith(mux, NewStore()) }
 
 // RegisterWith mounts the app on store.
-func RegisterWith(mux *http.ServeMux, store *Store) *App {
+func RegisterWith(outer *http.ServeMux, store *Store) *App {
+	// Every route goes through securityHeaders: a per-request nonce and the Content-Security-Policy.
+	mux := http.NewServeMux()
+	for _, m := range []string{"GET", "POST"} {
+		outer.Handle(m+" "+Home, securityHeaders(mux))
+		outer.Handle(m+" "+Home+"/", securityHeaders(mux))
+	}
 	sub, err := fs.Sub(embedded, "static")
 	if err != nil {
 		panic(err)
@@ -151,6 +157,30 @@ func RegisterWith(mux *http.ServeMux, store *Store) *App {
 	mux.HandleFunc("POST "+pathAssistant, a.run)
 	mux.HandleFunc("GET "+Home+"/{rest...}", a.notFound)
 	return a
+}
+
+// Policy is the Content-Security-Policy the reference sends. Scripts run only with the response's nonce (no
+// 'unsafe-inline', no external origin: the app serves everything itself, GS-09). Styles stay 'self' plus
+// 'unsafe-inline': components set style= attributes and Tabler and ECharts add styles at run time (a nonce in
+// style-src would make browsers ignore 'unsafe-inline').
+func Policy(nonce string) string {
+	return "default-src 'self'; script-src 'nonce-" + nonce + "'; style-src 'self' 'unsafe-inline'; " +
+		"img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+}
+
+// securityHeaders sends the policy with a new nonce per request and puts the nonce in the context, where
+// templ.WithNonce makes every kit script and style carry it.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b := make([]byte, 16)
+		if _, err := rand.Read(b); err != nil {
+			http.Error(w, "no randomness", http.StatusInternalServerError)
+			return
+		}
+		nonce := base64.RawStdEncoding.EncodeToString(b)
+		w.Header().Set("Content-Security-Policy", Policy(nonce))
+		next.ServeHTTP(w, r.WithContext(templ.WithNonce(r.Context(), nonce)))
+	})
 }
 
 // --- rendering -----------------------------------------------------------------------------------
