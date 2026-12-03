@@ -4,7 +4,7 @@ import (
 	"net/url"
 
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/tooltip"
 )
@@ -47,37 +47,32 @@ templ ThemeToggle(p ThemeToggleProps) {
 	@ThemeToggleScript()
 }
 
-var themeToggleOnce = templ.NewOnceHandle()
-
 // ThemeToggleScript switches the color mode on a click on any link with data-kit-theme="light" or "dark"
 // (ThemeToggle renders it once per page). It listens on the document, so links swapped in by htmx work
 // too. A click with a modifier key (new tab) follows the link, with theme merged into the current query.
 templ ThemeToggleScript() {
-	@themeToggleOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				"use strict";
-				if (window.kitThemeToggle) return;
-				window.kitThemeToggle = true;
-				document.addEventListener("click", function (e) {
-					var a = e.target.closest ? e.target.closest("a[data-kit-theme]") : null;
-					if (!a) return;
-					var mode = a.getAttribute("data-kit-theme");
-					if (mode !== "light" && mode !== "dark") return;
-					var url = new URL(window.location.href);
-					var had = url.searchParams.has("theme");
-					url.searchParams.set("theme", mode);
-					if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { a.href = url.href; return; }
-					e.preventDefault();
-					document.documentElement.setAttribute("data-bs-theme", mode);
-					try { localStorage.setItem("tabler-theme", mode); } catch (err) {}
-					// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.
-					if (had) history.replaceState(history.state, "", url.href);
-					if (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }
-					var other = a.parentElement && a.parentElement.querySelector('a[data-kit-theme]:not([data-kit-theme="' + mode + '"])');
-					if (other && document.activeElement === a) other.focus();
-				});
-			})();
-		</script>
-	}
+	@plugin.Once("theme-toggle", themeToggleJS)
 }
+
+// themeToggleJS is the script of theme-toggle (plugin.Once: once per page, however often it is rendered).
+const themeToggleJS = `(function () {
+	"use strict";
+	document.addEventListener("click", function (e) {
+		var a = e.target.closest ? e.target.closest("a[data-kit-theme]") : null;
+		if (!a) return;
+		var mode = a.getAttribute("data-kit-theme");
+		if (mode !== "light" && mode !== "dark") return;
+		var url = new URL(window.location.href);
+		var had = url.searchParams.has("theme");
+		url.searchParams.set("theme", mode);
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { a.href = url.href; return; }
+		e.preventDefault();
+		document.documentElement.setAttribute("data-bs-theme", mode);
+		try { localStorage.setItem("tabler-theme", mode); } catch (err) {}
+		// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.
+		if (had) history.replaceState(history.state, "", url.href);
+		if (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }
+		var other = a.parentElement && a.parentElement.querySelector('a[data-kit-theme]:not([data-kit-theme="' + mode + '"])');
+		if (other && document.activeElement === a) other.focus();
+	});
+})();`

@@ -71,7 +71,7 @@ var pages = map[string]int{
 	Home: 200, pathFrame: 200, pathStart: 200, pathCustomers: 200, pathCustomers + "?q=muehl": 200, pathCustomers + "?q=Zeppelin": 200,
 	customerURL("K-1001"): 200, customerURL("K-1014"): 200, pathOffers: 200, offerURL("A-2026-001"): 200, offerURL("A-2026-002"): 200,
 	pathConcept: 200, pathConceptAssistant: 200, pathExternal: 200, pathExternalSignIn: 200, pathExternalSignUp: 200, pathRequests: 200, requestURL("R-2026-001"): 200, requestURL("R-2026-003"): 200,
-	pathNew: 200, pathStates: 200, pathStates + "?meldung=1": 200, pathBrand: 200, pathAssistant: 200,
+	pathNew: 200, pathStates: 200, pathStates + "?meldung=1": 200, pathBrand: 200, pathScripts: 200, pathAssistant: 200,
 	Home + "/gibt-es-nicht": 404, pathStates + "/keine-rechte": 403, pathStates + "/fehler": 500,
 }
 

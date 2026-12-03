@@ -8,7 +8,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/markdown"
 	"github.com/mind-vm/tabler-templ/offcanvas"
@@ -87,8 +87,6 @@ templ AnswerStrict(text string) {
 	@markdown.Strict(text)
 }
 
-var actionOnce = templ.NewOnceHandle()
-
 // ActionScript runs actions on the page, once per page. Put it on every page the assistant may act
 // on, also pages without a conversation, so an action that had to go to another page first finishes
 // there; Conversation and Copilot render it.
@@ -102,9 +100,7 @@ var actionOnce = templ.NewOnceHandle()
 // never submits. Show scrolls to [data-tour] and highlights it. An action for another page is kept in
 // sessionStorage and run when that page has loaded. WithActionOptions sets another form attribute.
 templ ActionScript() {
-	@actionOnce.Once() {
-		@actionScript()
-	}
+	@actionScript()
 }
 
 func actionScript() templ.Component {
@@ -115,8 +111,7 @@ func actionScript() templ.Component {
 		if err != nil {
 			return err
 		}
-		_, err = io.WriteString(w, csp.Open(ctx, "script")+"(function(cfg){"+actionJS+"})("+string(cfg)+");</script>")
-		return err
+		return plugin.Once("assistant-actions", "(function(cfg){"+actionJS+"})("+string(cfg)+");").Render(ctx, w)
 	})
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/pagination"
@@ -91,16 +92,7 @@ templ Search(l *List) {
 
 // submitScript submits the search form when a filter changes, once per page.
 templ submitScript() {
-	@submitOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			if (!window.kitListSubmitInit) {
-				window.kitListSubmitInit = true;
-				document.addEventListener('change', function (e) {
-					if (e.target.matches('[data-kit-list-submit]')) e.target.form.requestSubmit();
-				});
-			}
-		</script>
-	}
+	@plugin.Once("list-submit", listSubmitJS)
 }
 
 // htmxScripts are everything a swapped card relies on, rendered before the card: htmx runs the scripts
@@ -111,77 +103,8 @@ templ htmxScripts() {
 	@submitScript()
 	@bulkScript()
 	@rowedit.Script()
-	@htmxOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				"use strict";
-				// htmx may run this script again (a history restore): once is enough.
-				if (window.kitListInit) return;
-				window.kitListInit = true;
-				var last = null, kept = null;
-				function lists() { return document.querySelectorAll("[data-kit-list]"); }
-				function idle() { lists().forEach(function (r) { r.removeAttribute("aria-busy"); }); }
-				function listOf(el) { return el && el.closest ? el.closest("[data-kit-list]") : null; }
-				document.addEventListener("htmx:beforeRequest", function (e) {
-					var el = e.detail.elt, r = listOf(el);
-					if (!r) return;
-					r.setAttribute("aria-busy", "true");
-					last = { id: r.id };
-					var th = el.closest("thead th"), a = document.activeElement;
-					if (th) {
-						last.th = Array.prototype.indexOf.call(th.parentNode.children, th);
-					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.name) {
-						last.name = a.name;
-					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.type === "submit") {
-						last.submit = true;
-					} else if (el.name && el.form) {
-						last.name = el.name;
-					}
-				});
-				document.addEventListener("htmx:beforeSwap", function (e) {
-					// A search that is still being typed keeps what was typed after the request left.
-					var a = document.activeElement;
-					kept = null;
-					if (last && last.name && a && a.name === last.name && listOf(a) && typeof a.value === "string") {
-						kept = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
-					}
-				});
-				document.addEventListener("htmx:afterSettle", function () {
-					var f = last, k = kept;
-					last = kept = null;
-					idle();
-					if (!f) return;
-					var r = document.getElementById(f.id);
-					if (!r) return;
-					var t = null;
-					if (f.th != null) {
-						t = r.querySelector("thead th:nth-child(" + (f.th + 1) + ") a");
-					} else if (f.name) {
-						t = r.querySelector('form [name="' + f.name.replace(/["\\]/g, "\\$&") + '"]');
-						if (t && k && "value" in t) {
-							if (t.value !== k.value) t.value = k.value;
-							try { t.setSelectionRange(k.start, k.end); } catch (err) {}
-						}
-					} else if (f.submit) {
-						t = r.querySelector("form button[type=submit], form button:not([type])");
-					}
-					if (!t) {
-						// After a page change: the table, which announces its caption.
-						t = r.querySelector("table");
-						if (t) t.setAttribute("tabindex", "-1");
-					}
-					if (t) t.focus();
-				});
-				document.addEventListener("htmx:afterRequest", function (e) {
-					if (!e.detail.successful && listOf(e.detail.elt)) { last = kept = null; idle(); }
-				});
-				document.addEventListener("htmx:historyRestore", idle);
-			})();
-		</script>
-	}
+	@plugin.Once("list", listJS)
 }
-
-var htmxOnce = templ.NewOnceHandle()
 
 // cardID is the id of the card: set for htmx, or when the app named it; otherwise none, as before.
 func (l *List) cardID() string {
@@ -192,8 +115,6 @@ func (l *List) cardID() string {
 }
 
 // submitOnce renders the script that submits the search form when a filter changes, once per page.
-var submitOnce = templ.NewOnceHandle()
-
 func options(os []Option) []form.Option {
 	fs := make([]form.Option, len(os))
 	for i, o := range os {
@@ -280,3 +201,72 @@ const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap
 .kit-list.htmx-request .kit-list-progress{opacity:1}
 @keyframes kit-list-progress{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.kit-list tbody{transition:none}.kit-list-progress::before{animation:none;width:100%;opacity:.6}}`
+
+// listSubmitJS is the script of list-submit (plugin.Once: once per page, however often it is rendered).
+const listSubmitJS = `document.addEventListener('change', function (e) {
+	if (e.target.matches('[data-kit-list-submit]')) e.target.form.requestSubmit();
+});`
+
+// listJS is the script of list (plugin.Once: once per page, however often it is rendered).
+const listJS = `(function () {
+	"use strict";
+	// htmx may run this script again (a history restore): once is enough.
+	var last = null, kept = null;
+	function lists() { return document.querySelectorAll("[data-kit-list]"); }
+	function idle() { lists().forEach(function (r) { r.removeAttribute("aria-busy"); }); }
+	function listOf(el) { return el && el.closest ? el.closest("[data-kit-list]") : null; }
+	document.addEventListener("htmx:beforeRequest", function (e) {
+		var el = e.detail.elt, r = listOf(el);
+		if (!r) return;
+		r.setAttribute("aria-busy", "true");
+		last = { id: r.id };
+		var th = el.closest("thead th"), a = document.activeElement;
+		if (th) {
+			last.th = Array.prototype.indexOf.call(th.parentNode.children, th);
+		} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.name) {
+			last.name = a.name;
+		} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.type === "submit") {
+			last.submit = true;
+		} else if (el.name && el.form) {
+			last.name = el.name;
+		}
+	});
+	document.addEventListener("htmx:beforeSwap", function (e) {
+		// A search that is still being typed keeps what was typed after the request left.
+		var a = document.activeElement;
+		kept = null;
+		if (last && last.name && a && a.name === last.name && listOf(a) && typeof a.value === "string") {
+			kept = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
+		}
+	});
+	document.addEventListener("htmx:afterSettle", function () {
+		var f = last, k = kept;
+		last = kept = null;
+		idle();
+		if (!f) return;
+		var r = document.getElementById(f.id);
+		if (!r) return;
+		var t = null;
+		if (f.th != null) {
+			t = r.querySelector("thead th:nth-child(" + (f.th + 1) + ") a");
+		} else if (f.name) {
+			t = r.querySelector('form [name="' + f.name.replace(/["\\]/g, "\\$&") + '"]');
+			if (t && k && "value" in t) {
+				if (t.value !== k.value) t.value = k.value;
+				try { t.setSelectionRange(k.start, k.end); } catch (err) {}
+			}
+		} else if (f.submit) {
+			t = r.querySelector("form button[type=submit], form button:not([type])");
+		}
+		if (!t) {
+			// After a page change: the table, which announces its caption.
+			t = r.querySelector("table");
+			if (t) t.setAttribute("tabindex", "-1");
+		}
+		if (t) t.focus();
+	});
+	document.addEventListener("htmx:afterRequest", function (e) {
+		if (!e.detail.successful && listOf(e.detail.elt)) { last = kept = null; idle(); }
+	});
+	document.addEventListener("htmx:historyRestore", idle);
+})();`

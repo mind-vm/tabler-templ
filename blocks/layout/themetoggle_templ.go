@@ -13,7 +13,7 @@ import (
 	"net/url"
 
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/tooltip"
 )
@@ -167,8 +167,6 @@ func ThemeToggle(p ThemeToggleProps) templ.Component {
 	})
 }
 
-var themeToggleOnce = templ.NewOnceHandle()
-
 // ThemeToggleScript switches the color mode on a click on any link with data-kit-theme="light" or "dark"
 // (ThemeToggle renders it once per page). It listens on the document, so links swapped in by htmx work
 // too. A click with a modifier key (new tab) follows the link, with theme merged into the current query.
@@ -189,52 +187,35 @@ func ThemeToggleScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var5 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">\n\t\t\t(function () {\n\t\t\t\t\"use strict\";\n\t\t\t\tif (window.kitThemeToggle) return;\n\t\t\t\twindow.kitThemeToggle = true;\n\t\t\t\tdocument.addEventListener(\"click\", function (e) {\n\t\t\t\t\tvar a = e.target.closest ? e.target.closest(\"a[data-kit-theme]\") : null;\n\t\t\t\t\tif (!a) return;\n\t\t\t\t\tvar mode = a.getAttribute(\"data-kit-theme\");\n\t\t\t\t\tif (mode !== \"light\" && mode !== \"dark\") return;\n\t\t\t\t\tvar url = new URL(window.location.href);\n\t\t\t\t\tvar had = url.searchParams.has(\"theme\");\n\t\t\t\t\turl.searchParams.set(\"theme\", mode);\n\t\t\t\t\tif (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { a.href = url.href; return; }\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\tdocument.documentElement.setAttribute(\"data-bs-theme\", mode);\n\t\t\t\t\ttry { localStorage.setItem(\"tabler-theme\", mode); } catch (err) {}\n\t\t\t\t\t// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.\n\t\t\t\t\tif (had) history.replaceState(history.state, \"\", url.href);\n\t\t\t\t\tif (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }\n\t\t\t\t\tvar other = a.parentElement && a.parentElement.querySelector('a[data-kit-theme]:not([data-kit-theme=\"' + mode + '\"])');\n\t\t\t\t\tif (other && document.activeElement === a) other.focus();\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = themeToggleOnce.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Once("theme-toggle", themeToggleJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// themeToggleJS is the script of theme-toggle (plugin.Once: once per page, however often it is rendered).
+const themeToggleJS = `(function () {
+	"use strict";
+	document.addEventListener("click", function (e) {
+		var a = e.target.closest ? e.target.closest("a[data-kit-theme]") : null;
+		if (!a) return;
+		var mode = a.getAttribute("data-kit-theme");
+		if (mode !== "light" && mode !== "dark") return;
+		var url = new URL(window.location.href);
+		var had = url.searchParams.has("theme");
+		url.searchParams.set("theme", mode);
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { a.href = url.href; return; }
+		e.preventDefault();
+		document.documentElement.setAttribute("data-bs-theme", mode);
+		try { localStorage.setItem("tabler-theme", mode); } catch (err) {}
+		// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.
+		if (had) history.replaceState(history.state, "", url.href);
+		if (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }
+		var other = a.parentElement && a.parentElement.querySelector('a[data-kit-theme]:not([data-kit-theme="' + mode + '"])');
+		if (other && document.activeElement === a) other.focus();
+	});
+})();`
 
 var _ = templruntime.GeneratedTemplate

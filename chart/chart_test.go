@@ -32,8 +32,8 @@ func TestChart(t *testing.T) {
 			t.Errorf("missing %s in\n%s", want, out)
 		}
 	}
-	if n := strings.Count(out, "window.tablerCharts"); n != 2 { // the guard and the assignment, in one script
-		t.Errorf("script rendered %d times", n/2)
+	if n := strings.Count(out, `k["start:chart"]) return`); n != 1 { // one guarded script per page
+		t.Errorf("script rendered %d times", n)
 	}
 }
 

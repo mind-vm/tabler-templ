@@ -1,0 +1,63 @@
+package reference
+
+import (
+	"github.com/mind-vm/tabler-templ/blocks/actionbar"
+	"github.com/mind-vm/tabler-templ/blocks/invoice"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/blocks/modals"
+	"github.com/mind-vm/tabler-templ/blocks/split"
+	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/modal"
+)
+
+// scriptsView is a page for the browser check of the kit's scripts (scripts/screenshots/lifecycle.mjs): one
+// of each component whose script needs no library from the network, so the check can swap the page's
+// content again and again and see that each still works once. It is not linked from the pages.
+templ scriptsView() {
+	<div class="row row-cards" id="lc">
+		<div class="col-lg-6">
+			<div class="card">
+				<div class="card-body">
+					<button type="button" class="btn" id="lc-open" { modal.DialogOpen("lc-dialog", false)... }>Dialog</button>
+					@modal.Dialog(modal.DialogProps{ID: "lc-dialog", Title: "Dialog"}) {
+						<p>Text</p>
+					}
+					@modal.DialogScript()
+					<div class="mt-3">
+						<input type="password" id="lc-pass" class="form-control"/>
+						@form.PasswordToggle(form.PasswordToggleProps{Target: "lc-pass"})
+						@form.PasswordToggleScript()
+					</div>
+					<div class="mt-3">
+						@invoice.PrintButton() {
+							Drucken
+						}
+					</div>
+					<div class="mt-3">
+						@layout.ThemeToggle(layout.ThemeToggleProps{})
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="col-lg-6">
+			<form id="lc-form" class="card">
+				<div class="card-body">
+					<input type="text" id="lc-field" name="a" class="form-control"/>
+					@actionbar.Bar(actionbar.Props{Form: "lc-form"}) {
+						<button type="submit" class="btn btn-primary">Speichern</button>
+					}
+				</div>
+			</form>
+			@modals.ConfirmDelete(modals.ConfirmDeleteProps{Frame: modals.Frame{ID: "lc-del"}, Check: "Ja"})
+			@modals.ChangePassword(modals.ChangePasswordProps{Frame: modals.Frame{ID: "lc-pw"}, Action: "/"})
+		</div>
+		<div class="col-12">
+			@split.Split(split.Props{ID: "lc-split", Aside: lcAside(), AsideTitle: "Details", Detail: lcAside()})
+			@split.AsideToggle(split.ToggleProps{Target: "lc-split"})
+		</div>
+	</div>
+}
+
+templ lcAside() {
+	<p class="p-3">Text</p>
+}

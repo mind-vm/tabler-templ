@@ -48,15 +48,17 @@ async function open(path) {
 }
 
 const mine = (l) => l.filter((x) => ours.test(x.src));
-const swapTwice = async (page, violations, path) => {
+// every: all listeners count (the pages of the other scripts below), else only those of the blocks above.
+const swapTwice = async (page, violations, path, every = false) => {
   const before = await page.evaluate(() => window.__kitListeners.slice());
   await swapAgain(page);
   await swapAgain(page);
   await page.waitForTimeout(300);
   const after = await page.evaluate(() => window.__kitListeners.slice());
-  const added = mine(after.slice(before.length));
+  const keep = every ? (l) => l : mine;
+  const added = keep(after.slice(before.length));
   if (added.length) fail(`${path}: listeners added again by the swaps: ${added.map((x) => `${x.on}.${x.type}`).join(", ")}`);
-  if (mine(before).length === 0) fail(`${path}: the test hook saw none of the blocks' listeners (the hook is broken)`);
+  if (keep(before).length === 0) fail(`${path}: the test hook saw none of the blocks' listeners (the hook is broken)`);
   if (violations.length) fail(`${path}: CSP violations: ${violations.join(" | ")}`);
 };
 
@@ -169,6 +171,58 @@ const swapTwice = async (page, violations, path) => {
   if (!(await row.evaluate((e) => e.classList.contains("kit-rowedit-changed")))) fail(`${path}: the changed row is not marked`);
   if (await page.locator("#dialog-positionen .kit-dialog-footer").count() > 1) fail(`${path}: more than one dialog footer`);
   if (violations.length) fail(`${path}: CSP violations after use: ${violations.join(" | ")}`);
+  await page.context().close();
+}
+
+// --- the other scripts of the kit: dialog opener, password toggle, print, action bar, check box and password match of
+// the modals, the split's aside toggle. The page is swapped twice; no listener may be added again, each still works
+// once (a doubled one would undo itself or print twice), and there is no CSP violation.
+{
+  const path = "/reference/skripte";
+  const { page, violations } = await open(path);
+  await swapTwice(page, violations, path, true);
+  const click = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
+
+  await click("#lc-open");
+  if (!(await page.evaluate(() => document.getElementById("lc-dialog").open))) fail(`${path}: the dialog did not open`);
+  await page.evaluate(() => document.getElementById("lc-dialog").close());
+
+  await click("[data-password-toggle]");
+  if ((await page.evaluate(() => document.getElementById("lc-pass").type)) !== "text") fail(`${path}: the password toggle did not show the password (once)`);
+
+  await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints++; }; });
+  await click("[data-kit-print]");
+  const prints = await page.evaluate(() => window.__prints);
+  if (prints !== 1) fail(`${path}: print was called ${prints} times, want 1`);
+
+  await page.evaluate(() => { const f = document.getElementById("lc-field"); f.value = "x"; f.dispatchEvent(new Event("input", { bubbles: true })); });
+  if (!(await page.evaluate(() => document.querySelector("[data-kit-actionbar]").hasAttribute("data-dirty")))) fail(`${path}: the action bar did not mark the change`);
+
+  await click("#lc-del-checkbox");
+  if (await page.evaluate(() => document.getElementById(document.getElementById("lc-del-checkbox").dataset.enables).disabled)) fail(`${path}: the check box did not enable its button`);
+
+  await page.evaluate(() => {
+    document.getElementById("lc-pw-new").value = "a";
+    const b = document.getElementById("lc-pw-confirm");
+    b.value = "b";
+    b.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  if (await page.evaluate(() => document.getElementById("lc-pw-mismatch").classList.contains("d-none"))) fail(`${path}: no mismatch shown for different passwords`);
+
+  const closed = () => page.evaluate(() => document.getElementById("lc-split").hasAttribute("data-aside-closed"));
+  const c0 = await closed();
+  await click("[data-kit-split-toggle]");
+  if ((await closed()) === c0) fail(`${path}: the aside toggle did nothing (or twice)`);
+  if (violations.length) fail(`${path}: CSP violations after use: ${violations.join(" | ")}`);
+  await page.context().close();
+}
+
+// --- a list with htmx on (sort, search, page): the list's scripts, once per page ------------------------------------
+{
+  const path = "/reference/kunden";
+  const { page, violations } = await open(path);
+  await swapTwice(page, violations, path, true);
+  if (violations.length) fail(`${path}: CSP violations: ${violations.join(" | ")}`);
   await page.context().close();
 }
 

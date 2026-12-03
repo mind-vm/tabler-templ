@@ -9,7 +9,10 @@ package assistant
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-import "github.com/mind-vm/tabler-templ/internal/csp"
+import (
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+)
 
 var styles = csp.Sheet("blocks/assistant", css)
 
@@ -108,8 +111,6 @@ func Styles() templ.Component {
 	})
 }
 
-var script = templ.NewOnceHandle()
-
 // Script is the conversation's client (once per page; Conversation renders it): it posts a message to
 // the Run URL, reads the event stream and puts each fragment in its slot, and posts the answers to an
 // Ask to the Reply URL. A fragment whose id the page already shows replaces it: in place within the
@@ -131,52 +132,288 @@ func Script() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var3 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, ">\n\t\t\t(function () {\n\t\t\t\t'use strict';\n\t\t\t\tvar root = document.querySelector('[data-assistant]');\n\t\t\t\tif (!root) return;\n\t\t\t\tvar uuid = function () {\n\t\t\t\t\tif (window.crypto && crypto.randomUUID) return crypto.randomUUID();\n\t\t\t\t\treturn 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {\n\t\t\t\t\t\tvar r = Math.random() * 16 | 0;\n\t\t\t\t\t\treturn (c === 'x' ? r : (r & 3 | 8)).toString(16);\n\t\t\t\t\t});\n\t\t\t\t};\n\t\t\t\tvar sessionId = root.dataset.session || uuid();\n\t\t\t\tvar turns = root.querySelector('.assistant-turns');\n\t\t\t\tvar composer = root.querySelector('.assistant-composer');\n\t\t\t\tvar input = composer.querySelector('textarea');\n\t\t\t\tvar sendButton = composer.querySelector('button');\n\t\t\t\tvar model = composer.querySelector('select[name=\"model\"]');\n\t\t\t\tvar running = false;\n\t\t\t\tvar actions = []; // run once the stream has ended: an action may leave the page\n\n\t\t\t\tvar nodes = function (html) {\n\t\t\t\t\tvar t = document.createElement('template');\n\t\t\t\t\tt.innerHTML = html;\n\t\t\t\t\treturn t.content;\n\t\t\t\t};\n\t\t\t\tvar dropCharts = function (el) {\n\t\t\t\t\tif (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(el);\n\t\t\t\t};\n\t\t\t\tvar currentTurn = function () {\n\t\t\t\t\tvar all = turns.querySelectorAll('.assistant-turn');\n\t\t\t\t\treturn all[all.length - 1];\n\t\t\t\t};\n\n\t\t\t\tfunction apply(f) {\n\t\t\t\t\tif (f.slot === 'turn') {\n\t\t\t\t\t\tvar intro = root.querySelector('.assistant-intro');\n\t\t\t\t\t\tif (intro) intro.remove();\n\t\t\t\t\t\tturns.append(nodes(f.html));\n\t\t\t\t\t\tcurrentTurn().scrollIntoView({ block: 'start', behavior: 'smooth' });\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar turn = currentTurn();\n\t\t\t\t\tvar slot = turn && turn.querySelector('[data-slot=\"' + f.slot + '\"]');\n\t\t\t\t\tif (!slot) return;\n\t\t\t\t\tvar frag = nodes(f.html);\n\t\t\t\t\tvar added = Array.prototype.slice.call(frag.children);\n\t\t\t\t\tvar old = f.id ? document.getElementById(f.id) : null;\n\t\t\t\t\tif (f.mode === 'set') {\n\t\t\t\t\t\tdropCharts(slot);\n\t\t\t\t\t\tslot.replaceChildren(frag);\n\t\t\t\t\t} else if (old && turn.contains(old)) {\n\t\t\t\t\t\tif (old.open && added[0]) added[0].open = true;\n\t\t\t\t\t\tdropCharts(old);\n\t\t\t\t\t\told.replaceWith(frag);\n\t\t\t\t\t} else {\n\t\t\t\t\t\tif (old) { dropCharts(old); old.remove(); }\n\t\t\t\t\t\tslot.append(frag);\n\t\t\t\t\t}\n\t\t\t\t\tif (window.tablerCharts) added.forEach(function (el) { window.tablerCharts.init(el); });\n\t\t\t\t\t// Interactive blocks carry hx-* attributes; htmx only knows content it swapped itself.\n\t\t\t\t\tif (window.htmx) added.forEach(function (el) { window.htmx.process(el); });\n\t\t\t\t}\n\n\t\t\t\t// Earlier turns drawn by the server (Transcript): start at the latest, also when a panel\n\t\t\t\t// around the conversation opens later.\n\t\t\t\tvar toEnd = function () {\n\t\t\t\t\tvar last = currentTurn();\n\t\t\t\t\tif (last) last.scrollIntoView({ block: 'start' });\n\t\t\t\t};\n\t\t\t\tif (currentTurn()) {\n\t\t\t\t\ttoEnd();\n\t\t\t\t\tvar panel = root.closest('.offcanvas');\n\t\t\t\t\tif (panel) panel.addEventListener('shown.bs.offcanvas', toEnd);\n\t\t\t\t}\n\n\t\t\t\t// The working line counts the seconds since it appeared.\n\t\t\t\tsetInterval(function () {\n\t\t\t\t\tvar now = Date.now();\n\t\t\t\t\troot.querySelectorAll('.assistant-elapsed').forEach(function (el) {\n\t\t\t\t\t\tif (!el.dataset.t0) el.dataset.t0 = now;\n\t\t\t\t\t\tel.textContent = ((now - el.dataset.t0) / 1000).toFixed(1) + 's';\n\t\t\t\t\t});\n\t\t\t\t}, 100);\n\n\t\t\t\t// EventSource cannot POST, and a message does not belong in a URL, so the stream is read\n\t\t\t\t// from fetch. Only data lines count; an event other than \"html\" is ignored.\n\t\t\t\t// The fields the page adds to a run (ConversationProps.Extra): a form gives its named fields,\n\t\t\t\t// a named form control its value (a checkbox or radio only when checked), any other element\n\t\t\t\t// its data-* attributes. Read at send time, so they are the current values.\n\t\t\t\tvar extraSelectors = [];\n\t\t\t\ttry { extraSelectors = JSON.parse(root.dataset.extra || '[]'); } catch (err) { extraSelectors = []; }\n\t\t\t\tfunction extras() {\n\t\t\t\t\tvar out = {};\n\t\t\t\t\tvar put = function (k, v) { if (k) out[k] = v; };\n\t\t\t\t\textraSelectors.forEach(function (sel) {\n\t\t\t\t\t\tvar els;\n\t\t\t\t\t\ttry { els = document.querySelectorAll(sel); } catch (err) { return; }\n\t\t\t\t\t\tels.forEach(function (el) {\n\t\t\t\t\t\t\tif (el.tagName === 'FORM') {\n\t\t\t\t\t\t\t\tnew FormData(el).forEach(function (v, k) { if (typeof v === 'string') put(k, v); });\n\t\t\t\t\t\t\t} else if (el.name !== undefined && el.name !== '' && 'value' in el) {\n\t\t\t\t\t\t\t\tif ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;\n\t\t\t\t\t\t\t\tput(el.name, el.value);\n\t\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\t\tfor (var k in el.dataset) put(k, el.dataset[k]);\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t\treturn out;\n\t\t\t\t}\n\n\t\t\t\t// The body of a run: the extras, then \"assistant:send\" on the root (bubbles) whose\n\t\t\t\t// detail.body listeners may extend, then message, sessionId and model, which nothing\n\t\t\t\t// overwrites.\n\t\t\t\tfunction runBody(message) {\n\t\t\t\t\tvar body = extras();\n\t\t\t\t\tvar fixed = { message: message, sessionId: sessionId, model: model ? model.value : undefined };\n\t\t\t\t\troot.dispatchEvent(new CustomEvent('assistant:send', {\n\t\t\t\t\t\tbubbles: true,\n\t\t\t\t\t\tdetail: { body: body, message: fixed.message, sessionId: fixed.sessionId, model: fixed.model },\n\t\t\t\t\t}));\n\t\t\t\t\tfor (var k in fixed) body[k] = fixed[k];\n\t\t\t\t\treturn body;\n\t\t\t\t}\n\n\t\t\t\tasync function run(message) {\n\t\t\t\t\tvar res = await fetch(root.dataset.run, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/json' },\n\t\t\t\t\t\tbody: JSON.stringify(runBody(message)),\n\t\t\t\t\t});\n\t\t\t\t\tif (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));\n\t\t\t\t\tvar reader = res.body.pipeThrough(new TextDecoderStream()).getReader();\n\t\t\t\t\tvar buf = '';\n\t\t\t\t\tfor (;;) {\n\t\t\t\t\t\tvar r = await reader.read();\n\t\t\t\t\t\tif (r.done) break;\n\t\t\t\t\t\tbuf += r.value;\n\t\t\t\t\t\tvar i;\n\t\t\t\t\t\twhile ((i = buf.indexOf('\\n\\n')) >= 0) {\n\t\t\t\t\t\t\tvar frame = buf.slice(0, i);\n\t\t\t\t\t\t\tbuf = buf.slice(i + 2);\n\t\t\t\t\t\t\tvar data = frame.split('\\n').filter(function (l) { return l.indexOf('data: ') === 0; })\n\t\t\t\t\t\t\t\t.map(function (l) { return l.slice(6); }).join('\\n');\n\t\t\t\t\t\t\tif (!data) continue;\n\t\t\t\t\t\t\tvar e = JSON.parse(data);\n\t\t\t\t\t\t\tif (e.type === 'html') apply(e.args);\n\t\t\t\t\t\t\telse if (e.type === 'action') actions.push(e.args);\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tasync function send(message) {\n\t\t\t\t\tmessage = message.trim();\n\t\t\t\t\tif (!message || running) return;\n\t\t\t\t\trunning = true;\n\t\t\t\t\tinput.value = '';\n\t\t\t\t\tinput.disabled = sendButton.disabled = true;\n\t\t\t\t\tactions = [];\n\t\t\t\t\ttry {\n\t\t\t\t\t\tawait run(message);\n\t\t\t\t\t\tif (window.kitAssistant) {\n\t\t\t\t\t\t\tfor (var a = 0; a < actions.length; a++) if (!window.kitAssistant.run(actions[a])) break;\n\t\t\t\t\t\t}\n\t\t\t\t\t} catch (err) {\n\t\t\t\t\t\tvar turn = currentTurn();\n\t\t\t\t\t\tvar status = turn && turn.querySelector('[data-slot=\"status\"]');\n\t\t\t\t\t\tif (status) status.textContent = String(err);\n\t\t\t\t\t} finally {\n\t\t\t\t\t\trunning = false;\n\t\t\t\t\t\tinput.disabled = sendButton.disabled = false;\n\t\t\t\t\t\tinput.focus();\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\tcomposer.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });\n\t\t\t\tinput.addEventListener('keydown', function (e) {\n\t\t\t\t\tif (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }\n\t\t\t\t});\n\t\t\t\troot.addEventListener('click', function (e) {\n\t\t\t\t\tvar ex = e.target.closest('[data-example]');\n\t\t\t\t\tif (ex) send(ex.dataset.example);\n\t\t\t\t});\n\n\t\t\t\t// The selection toolbar: shown over text selected inside a turn's answer or blocks.\n\t\t\t\tvar toolbar = root.querySelector('.assistant-selection');\n\t\t\t\tvar picked = '';\n\t\t\t\tif (toolbar) {\n\t\t\t\t\tdocument.body.append(toolbar);\n\t\t\t\t\tvar hide = function () { toolbar.hidden = true; };\n\t\t\t\t\tdocument.addEventListener('mouseup', function (e) {\n\t\t\t\t\t\tif (toolbar.contains(e.target)) return;\n\t\t\t\t\t\tsetTimeout(function () {\n\t\t\t\t\t\t\tvar sel = window.getSelection();\n\t\t\t\t\t\t\tvar text = sel && !sel.isCollapsed ? sel.toString().trim() : '';\n\t\t\t\t\t\t\tvar node = text && sel.anchorNode;\n\t\t\t\t\t\t\tvar el = node && (node.nodeType === 1 ? node : node.parentElement);\n\t\t\t\t\t\t\tif (!text || !el || !turns.contains(el) || el.closest('.assistant-message, form')) return hide();\n\t\t\t\t\t\t\tpicked = text;\n\t\t\t\t\t\t\tvar r = sel.getRangeAt(0).getBoundingClientRect();\n\t\t\t\t\t\t\ttoolbar.hidden = false;\n\t\t\t\t\t\t\t// Relative to the toolbar's offset parent, which need not start at the page's top.\n\t\t\t\t\t\t\tvar o = (toolbar.offsetParent || document.body).getBoundingClientRect();\n\t\t\t\t\t\t\ttoolbar.style.top = (r.top - o.top - toolbar.offsetHeight - 8) + 'px';\n\t\t\t\t\t\t\ttoolbar.style.left = Math.max(8, r.left - o.left + r.width / 2 - toolbar.offsetWidth / 2) + 'px';\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t\tdocument.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });\n\t\t\t\t\ttoolbar.addEventListener('click', function (e) {\n\t\t\t\t\t\tvar b = e.target.closest('[data-selection-prompt]');\n\t\t\t\t\t\tif (!b) return;\n\t\t\t\t\t\thide();\n\t\t\t\t\t\twindow.getSelection().removeAllRanges();\n\t\t\t\t\t\tsend(b.dataset.selectionPrompt.replace('%s', '“' + picked + '”'));\n\t\t\t\t\t});\n\t\t\t\t}\n\n\t\t\t\tfunction answerOf(form, submitter) {\n\t\t\t\t\tswitch (form.dataset.inputType) {\n\t\t\t\t\t\tcase 'confirm':\n\t\t\t\t\t\t\treturn { value: !!submitter && submitter.value === 'true' };\n\t\t\t\t\t\tcase 'choice':\n\t\t\t\t\t\t\treturn { value: submitter ? submitter.value : '' };\n\t\t\t\t\t\tcase 'questions': {\n\t\t\t\t\t\t\tvar value = {};\n\t\t\t\t\t\t\tvar sets = form.querySelectorAll('fieldset[data-question]');\n\t\t\t\t\t\t\tfor (var s = 0; s < sets.length; s++) {\n\t\t\t\t\t\t\t\tvar fs = sets[s];\n\t\t\t\t\t\t\t\tvar other = fs.querySelector('.assistant-other');\n\t\t\t\t\t\t\t\tother = other ? other.value.trim() : '';\n\t\t\t\t\t\t\t\tvar picked = [];\n\t\t\t\t\t\t\t\tfs.querySelectorAll('input.form-selectgroup-input:checked').forEach(function (box) {\n\t\t\t\t\t\t\t\t\tif (box.dataset.other) { if (other) picked.push(other); } else picked.push(box.value);\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t\tif (!picked.length) {\n\t\t\t\t\t\t\t\t\treturn { missing: (root.dataset.missing || '%s').replace('%s', fs.dataset.label || fs.dataset.question) };\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\tvalue[fs.dataset.question] = fs.dataset.multi === 'true' ? picked : picked[0];\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\treturn { value: value };\n\t\t\t\t\t\t}\n\t\t\t\t\t\tdefault:\n\t\t\t\t\t\t\treturn { value: form.elements.text.value };\n\t\t\t\t\t}\n\t\t\t\t}\n\n\t\t\t\troot.addEventListener('submit', async function (e) {\n\t\t\t\t\tvar form = e.target.closest('form[data-ask]');\n\t\t\t\t\tif (!form) return;\n\t\t\t\t\te.preventDefault();\n\t\t\t\t\tvar a = answerOf(form, e.submitter);\n\t\t\t\t\tvar error = form.querySelector('.assistant-ask-error');\n\t\t\t\t\tif (a.missing) {\n\t\t\t\t\t\tif (error) error.textContent = a.missing;\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar buttons = form.querySelectorAll('button');\n\t\t\t\t\tbuttons.forEach(function (b) { b.disabled = true; });\n\t\t\t\t\tvar requestId = form.dataset.ask;\n\t\t\t\t\tvar res = await fetch(root.dataset.reply, {\n\t\t\t\t\t\tmethod: 'POST',\n\t\t\t\t\t\theaders: { 'Content-Type': 'application/json' },\n\t\t\t\t\t\tbody: JSON.stringify({ sessionId: sessionId, requestId: requestId, value: a.value }),\n\t\t\t\t\t});\n\t\t\t\t\tif (!res.ok) {\n\t\t\t\t\t\tbuttons.forEach(function (b) { b.disabled = false; });\n\t\t\t\t\t\tif (error) error.textContent = await res.text();\n\t\t\t\t\t\treturn;\n\t\t\t\t\t}\n\t\t\t\t\tvar card = document.getElementById('ask-' + requestId);\n\t\t\t\t\tif (card) card.replaceWith(nodes(await res.text()));\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = script.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Start("assistant", assistantJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// assistantJS is the script of assistant (plugin.Start: once per page, however often it is rendered).
+const assistantJS = `function (scope) {
+	'use strict';
+	(scope.querySelectorAll ? scope : document).querySelectorAll('[data-assistant]:not([data-kit-ready])').forEach(function (root) {
+		root.setAttribute('data-kit-ready', '');
+		var uuid = function () {
+			if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+			return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+				var r = Math.random() * 16 | 0;
+				return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+			});
+		};
+		var sessionId = root.dataset.session || uuid();
+		var turns = root.querySelector('.assistant-turns');
+		var composer = root.querySelector('.assistant-composer');
+		var input = composer.querySelector('textarea');
+		var sendButton = composer.querySelector('button');
+		var model = composer.querySelector('select[name="model"]');
+		var running = false;
+		var actions = []; // run once the stream has ended: an action may leave the page
+
+		var nodes = function (html) {
+			var t = document.createElement('template');
+			t.innerHTML = html;
+			return t.content;
+		};
+		var dropCharts = function (el) {
+			if (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(el);
+		};
+		var currentTurn = function () {
+			var all = turns.querySelectorAll('.assistant-turn');
+			return all[all.length - 1];
+		};
+
+		function apply(f) {
+			if (f.slot === 'turn') {
+				var intro = root.querySelector('.assistant-intro');
+				if (intro) intro.remove();
+				turns.append(nodes(f.html));
+				currentTurn().scrollIntoView({ block: 'start', behavior: 'smooth' });
+				return;
+			}
+			var turn = currentTurn();
+			var slot = turn && turn.querySelector('[data-slot="' + f.slot + '"]');
+			if (!slot) return;
+			var frag = nodes(f.html);
+			var added = Array.prototype.slice.call(frag.children);
+			var old = f.id ? document.getElementById(f.id) : null;
+			if (f.mode === 'set') {
+				dropCharts(slot);
+				slot.replaceChildren(frag);
+			} else if (old && turn.contains(old)) {
+				if (old.open && added[0]) added[0].open = true;
+				dropCharts(old);
+				old.replaceWith(frag);
+			} else {
+				if (old) { dropCharts(old); old.remove(); }
+				slot.append(frag);
+			}
+			if (window.tablerCharts) added.forEach(function (el) { window.tablerCharts.init(el); });
+			// Interactive blocks carry hx-* attributes; htmx only knows content it swapped itself.
+			if (window.htmx) added.forEach(function (el) { window.htmx.process(el); });
+		}
+
+		// Earlier turns drawn by the server (Transcript): start at the latest, also when a panel
+		// around the conversation opens later.
+		var toEnd = function () {
+			var last = currentTurn();
+			if (last) last.scrollIntoView({ block: 'start' });
+		};
+		if (currentTurn()) {
+			toEnd();
+			var panel = root.closest('.offcanvas');
+			if (panel) panel.addEventListener('shown.bs.offcanvas', toEnd);
+		}
+
+		// The working line counts the seconds since it appeared.
+		setInterval(function () {
+			var now = Date.now();
+			root.querySelectorAll('.assistant-elapsed').forEach(function (el) {
+				if (!el.dataset.t0) el.dataset.t0 = now;
+				el.textContent = ((now - el.dataset.t0) / 1000).toFixed(1) + 's';
+			});
+		}, 100);
+
+		// EventSource cannot POST, and a message does not belong in a URL, so the stream is read
+		// from fetch. Only data lines count; an event other than "html" is ignored.
+		// The fields the page adds to a run (ConversationProps.Extra): a form gives its named fields,
+		// a named form control its value (a checkbox or radio only when checked), any other element
+		// its data-* attributes. Read at send time, so they are the current values.
+		var extraSelectors = [];
+		try { extraSelectors = JSON.parse(root.dataset.extra || '[]'); } catch (err) { extraSelectors = []; }
+		function extras() {
+			var out = {};
+			var put = function (k, v) { if (k) out[k] = v; };
+			extraSelectors.forEach(function (sel) {
+				var els;
+				try { els = document.querySelectorAll(sel); } catch (err) { return; }
+				els.forEach(function (el) {
+					if (el.tagName === 'FORM') {
+						new FormData(el).forEach(function (v, k) { if (typeof v === 'string') put(k, v); });
+					} else if (el.name !== undefined && el.name !== '' && 'value' in el) {
+						if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+						put(el.name, el.value);
+					} else {
+						for (var k in el.dataset) put(k, el.dataset[k]);
+					}
+				});
+			});
+			return out;
+		}
+
+		// The body of a run: the extras, then "assistant:send" on the root (bubbles) whose
+		// detail.body listeners may extend, then message, sessionId and model, which nothing
+		// overwrites.
+		function runBody(message) {
+			var body = extras();
+			var fixed = { message: message, sessionId: sessionId, model: model ? model.value : undefined };
+			root.dispatchEvent(new CustomEvent('assistant:send', {
+				bubbles: true,
+				detail: { body: body, message: fixed.message, sessionId: fixed.sessionId, model: fixed.model },
+			}));
+			for (var k in fixed) body[k] = fixed[k];
+			return body;
+		}
+
+		async function run(message) {
+			var res = await fetch(root.dataset.run, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(runBody(message)),
+			});
+			if (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));
+			var reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+			var buf = '';
+			for (;;) {
+				var r = await reader.read();
+				if (r.done) break;
+				buf += r.value;
+				var i;
+				while ((i = buf.indexOf('\n\n')) >= 0) {
+					var frame = buf.slice(0, i);
+					buf = buf.slice(i + 2);
+					var data = frame.split('\n').filter(function (l) { return l.indexOf('data: ') === 0; })
+						.map(function (l) { return l.slice(6); }).join('\n');
+					if (!data) continue;
+					var e = JSON.parse(data);
+					if (e.type === 'html') apply(e.args);
+					else if (e.type === 'action') actions.push(e.args);
+				}
+			}
+		}
+
+		async function send(message) {
+			message = message.trim();
+			if (!message || running) return;
+			running = true;
+			input.value = '';
+			input.disabled = sendButton.disabled = true;
+			actions = [];
+			try {
+				await run(message);
+				if (window.kitAssistant) {
+					for (var a = 0; a < actions.length; a++) if (!window.kitAssistant.run(actions[a])) break;
+				}
+			} catch (err) {
+				var turn = currentTurn();
+				var status = turn && turn.querySelector('[data-slot="status"]');
+				if (status) status.textContent = String(err);
+			} finally {
+				running = false;
+				input.disabled = sendButton.disabled = false;
+				input.focus();
+			}
+		}
+
+		composer.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
+		input.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
+		});
+		root.addEventListener('click', function (e) {
+			var ex = e.target.closest('[data-example]');
+			if (ex) send(ex.dataset.example);
+		});
+
+		// The selection toolbar: shown over text selected inside a turn's answer or blocks.
+		var toolbar = root.querySelector('.assistant-selection');
+		var picked = '';
+		if (toolbar) {
+			document.body.append(toolbar);
+			var hide = function () { toolbar.hidden = true; };
+			document.addEventListener('mouseup', function (e) {
+				if (toolbar.contains(e.target)) return;
+				setTimeout(function () {
+					var sel = window.getSelection();
+					var text = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+					var node = text && sel.anchorNode;
+					var el = node && (node.nodeType === 1 ? node : node.parentElement);
+					if (!text || !el || !turns.contains(el) || el.closest('.assistant-message, form')) return hide();
+					picked = text;
+					var r = sel.getRangeAt(0).getBoundingClientRect();
+					toolbar.hidden = false;
+					// Relative to the toolbar's offset parent, which need not start at the page's top.
+					var o = (toolbar.offsetParent || document.body).getBoundingClientRect();
+					toolbar.style.top = (r.top - o.top - toolbar.offsetHeight - 8) + 'px';
+					toolbar.style.left = Math.max(8, r.left - o.left + r.width / 2 - toolbar.offsetWidth / 2) + 'px';
+				});
+			});
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+			toolbar.addEventListener('click', function (e) {
+				var b = e.target.closest('[data-selection-prompt]');
+				if (!b) return;
+				hide();
+				window.getSelection().removeAllRanges();
+				send(b.dataset.selectionPrompt.replace('%s', '“' + picked + '”'));
+			});
+		}
+
+		function answerOf(form, submitter) {
+			switch (form.dataset.inputType) {
+				case 'confirm':
+					return { value: !!submitter && submitter.value === 'true' };
+				case 'choice':
+					return { value: submitter ? submitter.value : '' };
+				case 'questions': {
+					var value = {};
+					var sets = form.querySelectorAll('fieldset[data-question]');
+					for (var s = 0; s < sets.length; s++) {
+						var fs = sets[s];
+						var other = fs.querySelector('.assistant-other');
+						other = other ? other.value.trim() : '';
+						var picked = [];
+						fs.querySelectorAll('input.form-selectgroup-input:checked').forEach(function (box) {
+							if (box.dataset.other) { if (other) picked.push(other); } else picked.push(box.value);
+						});
+						if (!picked.length) {
+							return { missing: (root.dataset.missing || '%s').replace('%s', fs.dataset.label || fs.dataset.question) };
+						}
+						value[fs.dataset.question] = fs.dataset.multi === 'true' ? picked : picked[0];
+					}
+					return { value: value };
+				}
+				default:
+					return { value: form.elements.text.value };
+			}
+		}
+
+		root.addEventListener('submit', async function (e) {
+			var form = e.target.closest('form[data-ask]');
+			if (!form) return;
+			e.preventDefault();
+			var a = answerOf(form, e.submitter);
+			var error = form.querySelector('.assistant-ask-error');
+			if (a.missing) {
+				if (error) error.textContent = a.missing;
+				return;
+			}
+			var buttons = form.querySelectorAll('button');
+			buttons.forEach(function (b) { b.disabled = true; });
+			var requestId = form.dataset.ask;
+			var res = await fetch(root.dataset.reply, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ sessionId: sessionId, requestId: requestId, value: a.value }),
+			});
+			if (!res.ok) {
+				buttons.forEach(function (b) { b.disabled = false; });
+				if (error) error.textContent = await res.text();
+				return;
+			}
+			var card = document.getElementById('ask-' + requestId);
+			if (card) card.replaceWith(nodes(await res.text()));
+		});
+	});
+}`
 
 var _ = templruntime.GeneratedTemplate

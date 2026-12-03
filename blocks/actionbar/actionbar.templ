@@ -14,6 +14,7 @@ package actionbar
 
 import (
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -58,47 +59,44 @@ templ Bar(p Props) {
 			{ children... }
 		</div>
 	</div>
-	@script.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				var formOf = function (bar) {
-					return bar.dataset.form ? document.getElementById(bar.dataset.form) : bar.closest('form');
-				};
-				var barOf = function (form) {
-					var all = document.querySelectorAll('[data-kit-actionbar]');
-					for (var i = 0; i < all.length; i++) if (formOf(all[i]) === form) return all[i];
-					return null;
-				};
-				var mark = function (e) {
-					var form = e.target.form || (e.target.closest && e.target.closest('form'));
-					var bar = form && barOf(form);
-					if (bar) bar.setAttribute('data-dirty', '');
-				};
-				document.addEventListener('input', mark);
-				document.addEventListener('change', mark);
-				document.addEventListener('reset', function (e) {
-					var bar = barOf(e.target);
-					if (bar) bar.removeAttribute('data-dirty');
-				});
-				document.addEventListener('submit', function (e) {
-					var bar = barOf(e.target);
-					if (bar) bar.setAttribute('data-submitting', '');
-				});
-				window.addEventListener('beforeunload', function (e) {
-					var bars = document.querySelectorAll('[data-kit-actionbar][data-guard][data-dirty]:not([data-submitting])');
-					if (bars.length) { e.preventDefault(); e.returnValue = ''; }
-				});
-			})();
-		</script>
-	}
+	@plugin.Once("actionbar", actionbarJS)
 }
 
 var styles = csp.Sheet("blocks/actionbar", css)
-var script = templ.NewOnceHandle()
-
 const css = `.kit-actionbar{position:sticky;bottom:0;z-index:1010;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:1.5rem;padding:.75rem 1rem;background:var(--tblr-bg-surface);border:var(--tblr-border-width) solid var(--tblr-border-color);border-radius:var(--tblr-border-radius-lg);box-shadow:0 -.25rem 1rem rgba(var(--tblr-body-color-rgb),.06)}
 .kit-actionbar-state{display:flex;align-items:center;gap:.5rem;min-width:0;color:var(--tblr-secondary)}
 .kit-actionbar-dirty{display:none;align-items:center;gap:.5rem;font-weight:500;color:var(--tblr-body-color)}
 .kit-actionbar[data-dirty] .kit-actionbar-dirty{display:inline-flex}
 .kit-actionbar[data-dirty] .kit-actionbar-info{display:none}
 .kit-actionbar-buttons{margin-left:auto}`
+
+// actionbarJS is the script of actionbar (plugin.Once: once per page, however often it is rendered).
+const actionbarJS = `(function () {
+	var formOf = function (bar) {
+		return bar.dataset.form ? document.getElementById(bar.dataset.form) : bar.closest('form');
+	};
+	var barOf = function (form) {
+		var all = document.querySelectorAll('[data-kit-actionbar]');
+		for (var i = 0; i < all.length; i++) if (formOf(all[i]) === form) return all[i];
+		return null;
+	};
+	var mark = function (e) {
+		var form = e.target.form || (e.target.closest && e.target.closest('form'));
+		var bar = form && barOf(form);
+		if (bar) bar.setAttribute('data-dirty', '');
+	};
+	document.addEventListener('input', mark);
+	document.addEventListener('change', mark);
+	document.addEventListener('reset', function (e) {
+		var bar = barOf(e.target);
+		if (bar) bar.removeAttribute('data-dirty');
+	});
+	document.addEventListener('submit', function (e) {
+		var bar = barOf(e.target);
+		if (bar) bar.setAttribute('data-submitting', '');
+	});
+	window.addEventListener('beforeunload', function (e) {
+		var bars = document.querySelectorAll('[data-kit-actionbar][data-guard][data-dirty]:not([data-submitting])');
+		if (bars.length) { e.preventDefault(); e.returnValue = ''; }
+	});
+})();`

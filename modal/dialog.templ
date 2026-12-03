@@ -1,7 +1,7 @@
 package modal
 
 import (
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -48,16 +48,14 @@ func DialogOpen(id string, blur bool) templ.Attributes {
 
 // DialogScript opens Dialogs from buttons with DialogOpen.
 templ DialogScript() {
-	<script { csp.Nonce(ctx)... }>
-		if (!window.__kitDialogOpen) {
-			window.__kitDialogOpen = true
-			document.addEventListener("click", (e) => {
-				const btn = e.target.closest("[data-dialog-open]")
-				if (!btn) return
-				const d = document.getElementById(btn.getAttribute("data-dialog-open"))
-				d.classList.toggle("modal-blur", btn.hasAttribute("data-dialog-blur"))
-				d.showModal()
-			})
-		}
-	</script>
+	@plugin.Once("dialog-open", dialogOpenJS)
 }
+
+// dialogOpenJS is the script of dialog-open (plugin.Once: once per page, however often it is rendered).
+const dialogOpenJS = `document.addEventListener("click", (e) => {
+	const btn = e.target.closest("[data-dialog-open]")
+	if (!btn) return
+	const d = document.getElementById(btn.getAttribute("data-dialog-open"))
+	d.classList.toggle("modal-blur", btn.hasAttribute("data-dialog-blur"))
+	d.showModal()
+})`
