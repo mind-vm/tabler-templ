@@ -32,6 +32,17 @@ type GameTexts struct {
 	EarnedCount  string // fmt with earned and total: "%s of %s earned"
 	ProgressOf   string // progress toward a goal, fmt with the two numbers: "%s of %s"
 	Rarity       RarityTexts
+
+	// Quests and the reward toast.
+	Quests       string // the list's label and default title
+	QuestsOpen   Plural // the quests still to do, "%d" is the count: "2 quests open"
+	QuestsReady  Plural // the rewards that can be claimed: "1 reward ready"
+	Claim        string // the button that claims a reward
+	Claimed      string // a quest whose reward was claimed
+	QuestDone    string // a quest that is done and waits for its claim
+	QuestExpired string // a quest whose time ran out
+	Reward       string // a quest's reward, read out, fmt with the amount: "Reward: %s"
+	RewardTitle  string // the title of the reward toast
 }
 
 // RarityTexts are the names of the rarities of an achievement.
@@ -42,10 +53,14 @@ var (
 		Achievements: "Achievements", Earned: "Earned", EarnedOn: "Earned on %s", Locked: "Locked", Secret: "Hidden achievement", SecretHint: "Keep playing to find out.",
 		New: "New", ShareOf: "%s of members have this", EarnedCount: "%s of %s earned", ProgressOf: "%s of %s",
 		Rarity:      RarityTexts{Common: "Common", Rare: "Rare", Epic: "Epic", Legendary: "Legendary"},
-		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet"}
+		Leaderboard: "Leaderboard", Podium: "Top 3", Rank: "Rank %s", You: "You", RankUp: "Rank up by", RankDown: "Rank down by", NoEntries: "No entries yet",
+		Quests: "Quests", QuestsOpen: Plural{One: "%d quest open", Other: "%d quests open"}, QuestsReady: Plural{One: "%d reward ready", Other: "%d rewards ready"},
+		Claim: "Claim reward", Claimed: "Claimed", QuestDone: "Completed", QuestExpired: "Expired", Reward: "Reward: %s", RewardTitle: "Reward"}
 	gameGerman = GameTexts{Level: "Level %s", XP: "XP", XPOf: "%s von %s", ToNext: "Noch %s bis Level %s", MaxLevel: "Höchstes Level", Total: "%s insgesamt",
 		Achievements: "Erfolge", Earned: "Erreicht", EarnedOn: "Erreicht am %s", Locked: "Gesperrt", Secret: "Geheimer Erfolg", SecretHint: "Spielen Sie weiter, um ihn zu entdecken.",
 		New: "Neu", ShareOf: "%s der Mitglieder haben diesen Erfolg", EarnedCount: "%s von %s erreicht", ProgressOf: "%s von %s",
 		Rarity:      RarityTexts{Common: "Gewöhnlich", Rare: "Selten", Epic: "Episch", Legendary: "Legendär"},
-		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge"}
+		Leaderboard: "Bestenliste", Podium: "Top 3", Rank: "Platz %s", You: "Sie", RankUp: "Aufgestiegen um", RankDown: "Abgestiegen um", NoEntries: "Noch keine Einträge",
+		Quests: "Aufgaben", QuestsOpen: Plural{One: "%d Aufgabe offen", Other: "%d Aufgaben offen"}, QuestsReady: Plural{One: "%d Belohnung bereit", Other: "%d Belohnungen bereit"},
+		Claim: "Belohnung abholen", Claimed: "Abgeholt", QuestDone: "Abgeschlossen", QuestExpired: "Abgelaufen", Reward: "Belohnung: %s", RewardTitle: "Belohnung"}
 )

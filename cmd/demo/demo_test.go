@@ -3,6 +3,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -79,4 +81,51 @@ func TestGamificationPage(t *testing.T) {
 	assert.Contains(t, en.Body.String(), "12,500 XP")
 	assert.Contains(t, de.Body.String(), "12.500 XP")
 	assert.Contains(t, de.Body.String(), "Bestenliste")
+	// The quests.
+	assert.Contains(t, en.Body.String(), "Claim reward")
+	assert.Contains(t, de.Body.String(), "Belohnung abholen")
+	assert.Contains(t, de.Body.String(), "Aufgaben")
+}
+
+func postClaim(t *testing.T, id string, htmx bool) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/gamification/claim", strings.NewReader(url.Values{"quest": {id}, "csrf": {gameCSRF}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if htmx {
+		req.Header.Set("HX-Request", "true")
+	}
+	w := httptest.NewRecorder()
+	handler().ServeHTTP(w, req)
+	return w
+}
+
+// The quests' claim form is a POST: without htmx the answer is a redirect (Post/Redirect/Get) to a page that
+// shows the reward toast; with htmx it is the changed quest and a toast out of band. The CSRF field is checked.
+func TestQuestClaimRoundTrip(t *testing.T) {
+	gameQuestReset(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/gamification/reset", nil))
+	defer gameQuestReset(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/gamification/reset", nil))
+	page := get(t, "/gamification").Body.String()
+	assert.Contains(t, page, `action="/gamification/claim"`)
+	assert.Contains(t, page, `name="csrf" value="demo-token"`)
+
+	bad := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/gamification/claim", strings.NewReader("quest=q-login"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	handler().ServeHTTP(bad, req)
+	assert.Equal(t, http.StatusForbidden, bad.Code)
+
+	w := postClaim(t, "q-login", false)
+	assert.Equal(t, http.StatusSeeOther, w.Code)
+	assert.Contains(t, w.Header().Get("Location"), "/gamification?claimed=q-login")
+	after := get(t, "/gamification?claimed=q-login").Body.String()
+	assert.Contains(t, after, `role="status"`)
+	assert.Contains(t, after, "+20 XP")
+	assert.Equal(t, http.StatusUnprocessableEntity, postClaim(t, "q-login", false).Code, "claimed once")
+
+	h := postClaim(t, "h-threads", true)
+	assert.Equal(t, http.StatusOK, h.Code)
+	assert.Contains(t, h.Body.String(), "kit-quest-done")
+	assert.Contains(t, h.Body.String(), `hx-swap-oob="beforeend:#htmx-toasts"`)
+	assert.Contains(t, h.Body.String(), "+80 XP")
+	assert.Contains(t, strings.Join(h.Header().Values("Vary"), ","), "HX-Request")
 }
