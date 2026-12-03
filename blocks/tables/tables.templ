@@ -7,6 +7,8 @@
 package tables
 
 import (
+	"context"
+	"io"
 	"strconv"
 
 	"github.com/mind-vm/tabler-templ/badge"
@@ -16,7 +18,7 @@ import (
 	"github.com/mind-vm/tabler-templ/flag"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/pagination"
 	"github.com/mind-vm/tabler-templ/progress"
@@ -359,50 +361,57 @@ func scriptArgs(p AdvancedProps) scriptData {
 }
 
 // AdvancedScript sorts, searches and pages an Advanced table with List.js (load List.js before it), like
-// Tabler's demo.
+// Tabler's demo. The table's settings are a JSON data block next to the script, so the table can be
+// swapped in by htmx: one script per page starts every table once (data-kit-ready), also after a swap.
 templ AdvancedScript(p AdvancedProps) {
-	@templ.JSONScript(p.ID+"-list-config", scriptArgs(p))
-	<script { csp.Nonce(ctx)... }>
-		(function () {
-			const scripts = document.querySelectorAll('script[type="application/json"][id$="-list-config"]');
-			const cfg = JSON.parse(scripts[scripts.length - 1].textContent);
-			window.setPageListItems = function (el) {
-				const id = el.closest('[data-table-id]')?.dataset.tableId;
-				if (!id || !window.tabler_list?.[id]) return;
-				window.tabler_list[id].page = parseInt(el.dataset.value);
-				window.tabler_list[id].update();
-				document.querySelector('#' + id + '-page-count').innerHTML = el.dataset.value;
-			};
-			if (!window.__kitPageListItems) {
-				window.__kitPageListItems = true;
-				document.addEventListener('click', (e) => {
-					const el = e.target.closest('[data-page-list-items]');
-					if (el) window.setPageListItems(el);
-				});
-			}
-			function init() {
-				window.tabler_list ??= {};
-				const list = (window.tabler_list[cfg.id] = new List(cfg.id, {
-					sortClass: 'table-sort',
-					listClass: 'table-tbody',
-					page: cfg.perPage,
-					pagination: {
-						item: (value) => `<li class="page-item"><a class="page-link cursor-pointer">${value.page}</a></li>`,
-						innerWindow: 1,
-						outerWindow: 1,
-						left: 0,
-						right: 0,
-					},
-					valueNames: cfg.keys,
-				}));
-				const search = document.querySelector('#' + cfg.id + '-search');
-				search?.addEventListener('input', () => list.search(search.value));
-			}
-			if (document.readyState !== 'loading') {
-				init();
-			} else {
-				document.addEventListener('DOMContentLoaded', init, { once: true });
-			}
-		})();
-	</script>
+	@listConfig(p)
+	@plugin.Start("tables", advancedJS)
 }
+
+// listConfig is the settings of one table, as data: <script type="application/json" data-kit-list-config>.
+func listConfig(p AdvancedProps) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		_, err := io.WriteString(w, `<script type="application/json" data-kit-list-config>`+plugin.JSON(scriptArgs(p))+"</script>")
+		return err
+	})
+}
+
+// advancedJS starts the tables of the page: window.setPageListItems and its click handler once, each
+// table once (its settings block is marked data-kit-ready).
+const advancedJS = `(function () {
+	window.setPageListItems = function (el) {
+		var id = el.closest('[data-table-id]') && el.closest('[data-table-id]').dataset.tableId;
+		if (!id || !window.tabler_list || !window.tabler_list[id]) return;
+		window.tabler_list[id].page = parseInt(el.dataset.value);
+		window.tabler_list[id].update();
+		document.querySelector('#' + id + '-page-count').innerHTML = el.dataset.value;
+	};
+	document.addEventListener('click', function (e) {
+		var el = e.target.closest('[data-page-list-items]');
+		if (el) window.setPageListItems(el);
+	});
+	return function (root) {
+		if (!window.List) return;
+		root.querySelectorAll('script[type="application/json"][data-kit-list-config]:not([data-kit-ready])').forEach(function (block) {
+			block.setAttribute('data-kit-ready', '');
+			var cfg = JSON.parse(block.textContent);
+			if (!document.getElementById(cfg.id)) return;
+			window.tabler_list = window.tabler_list || {};
+			var list = (window.tabler_list[cfg.id] = new List(cfg.id, {
+				sortClass: 'table-sort',
+				listClass: 'table-tbody',
+				page: cfg.perPage,
+				pagination: {
+					item: function (value) { return '<li class="page-item"><a class="page-link cursor-pointer">' + value.page + '</a></li>'; },
+					innerWindow: 1,
+					outerWindow: 1,
+					left: 0,
+					right: 0,
+				},
+				valueNames: cfg.keys,
+			}));
+			var search = document.querySelector('#' + cfg.id + '-search');
+			if (search) search.addEventListener('input', function () { list.search(search.value); });
+		});
+	};
+})()`

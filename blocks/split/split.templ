@@ -19,6 +19,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -180,38 +181,10 @@ templ Styles() {
 	@styles
 }
 
-var script = templ.NewOnceHandle()
-
 // Script fits the panes to the window and shows and hides the inspector (AsideToggle); once per page,
 // Split includes it.
 templ Script() {
-	@script.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				var fit = function () {
-					document.querySelectorAll('.kit-split[data-fit]').forEach(function (s) {
-						var bottom = parseFloat(getComputedStyle(s.closest('.page-body') || s).marginBottom) || 0;
-						var top = s.getBoundingClientRect().top + window.scrollY;
-						s.style.setProperty('--kit-split-height', Math.max(320, window.innerHeight - top - bottom) + 'px');
-					});
-				};
-				fit();
-				document.addEventListener('DOMContentLoaded', fit);
-				window.addEventListener('load', fit);
-				window.addEventListener('resize', fit);
-				document.addEventListener('htmx:afterSettle', fit);
-			})();
-			document.addEventListener('click', function (e) {
-				var b = e.target.closest && e.target.closest('[data-kit-split-toggle]');
-				if (!b) return;
-				var s = document.getElementById(b.getAttribute('data-kit-split-toggle'));
-				if (!s) return;
-				var closed = !s.hasAttribute('data-aside-closed');
-				s.toggleAttribute('data-aside-closed', closed);
-				b.setAttribute('aria-expanded', String(!closed));
-			});
-		</script>
-	}
+	@plugin.Once("split", splitJS)
 }
 
 const css = `.kit-split{--kit-split-list:22rem;--kit-split-aside:18rem;--kit-split-height:calc(100vh - 13rem);display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
@@ -250,3 +223,28 @@ const css = `.kit-split{--kit-split-list:22rem;--kit-split-aside:18rem;--kit-spl
 .kit-split[data-aside-closed]>.kit-split-aside{display:none}
 }
 @media (max-width:1199.98px){.kit-split[data-aside-closed]>.kit-split-aside{display:none}}`
+
+// splitJS is the script of split (plugin.Once: once per page, however often it is rendered).
+const splitJS = `(function () {
+	var fit = function () {
+		document.querySelectorAll('.kit-split[data-fit]').forEach(function (s) {
+			var bottom = parseFloat(getComputedStyle(s.closest('.page-body') || s).marginBottom) || 0;
+			var top = s.getBoundingClientRect().top + window.scrollY;
+			s.style.setProperty('--kit-split-height', Math.max(320, window.innerHeight - top - bottom) + 'px');
+		});
+	};
+	fit();
+	document.addEventListener('DOMContentLoaded', fit);
+	window.addEventListener('load', fit);
+	window.addEventListener('resize', fit);
+	document.addEventListener('htmx:afterSettle', fit);
+})();
+document.addEventListener('click', function (e) {
+	var b = e.target.closest && e.target.closest('[data-kit-split-toggle]');
+	if (!b) return;
+	var s = document.getElementById(b.getAttribute('data-kit-split-toggle'));
+	if (!s) return;
+	var closed = !s.hasAttribute('data-aside-closed');
+	s.toggleAttribute('data-aside-closed', closed);
+	b.setAttribute('aria-expanded', String(!closed));
+});`

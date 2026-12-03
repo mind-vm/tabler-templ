@@ -25,7 +25,7 @@ import (
 	"github.com/mind-vm/tabler-templ/badge"
 	"github.com/mind-vm/tabler-templ/flag"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/mapview"
 	"github.com/mind-vm/tabler-templ/progress"
@@ -1976,8 +1976,6 @@ func UsersByCountry(p CountriesProps, countries []Country) templ.Component {
 	})
 }
 
-var once = templ.NewOnceHandle()
-
 // Script links the lists of StoreLocator and Homes to their maps, the search of a StoreLocator, and the
 // pin of an AddressPicker to its field. The blocks render it once per page.
 func Script() templ.Component {
@@ -1997,52 +1995,83 @@ func Script() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var95 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 119, ">\n\t\t\t(function () {\n\t\t\t\tif (window.tablerMapBlocks) return;\n\t\t\t\twindow.tablerMapBlocks = true;\n\t\t\t\tfunction view(id) {\n\t\t\t\t\tvar el = document.getElementById('map-' + id);\n\t\t\t\t\treturn el && window.tabler && window.tabler.MapView && window.tabler.MapView.getOrCreateInstance(el);\n\t\t\t\t}\n\t\t\t\tfunction list(el) {\n\t\t\t\t\tvar v = view(el.getAttribute('data-map-list'));\n\t\t\t\t\tif (!v || el.tablerList) return;\n\t\t\t\t\tel.tablerList = true;\n\t\t\t\t\tvar popups = el.hasAttribute('data-map-popups');\n\t\t\t\t\tvar on = el.getAttribute('data-map-marker-active'), off = el.getAttribute('data-map-marker-idle');\n\t\t\t\t\tv.ready(function (map) {\n\t\t\t\t\t\t// The markers are in the same order as the items of the list\n\t\t\t\t\t\tvar items = Array.prototype.slice.call(el.querySelectorAll('.list-group-item'));\n\t\t\t\t\t\tvar markers = v.markers;\n\t\t\t\t\t\tfunction select(index, move) {\n\t\t\t\t\t\t\titems.forEach(function (item, i) { item.classList.toggle('active', i === index); });\n\t\t\t\t\t\t\tmarkers.forEach(function (m, i) {\n\t\t\t\t\t\t\t\tif (popups && m.getPopup() && m.getPopup().isOpen() !== (i === index)) m.togglePopup();\n\t\t\t\t\t\t\t\tif (on) m.getElement().classList.toggle(on, i === index);\n\t\t\t\t\t\t\t\tif (off) m.getElement().classList.toggle(off, i !== index);\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\tif (move) map.flyTo({ center: markers[index].getLngLat(), zoom: 13 });\n\t\t\t\t\t\t}\n\t\t\t\t\t\titems.forEach(function (item, i) { item.addEventListener('click', function () { select(i, true); }); });\n\t\t\t\t\t\tmarkers.forEach(function (m, i) {\n\t\t\t\t\t\t\tm.getElement().addEventListener('click', function (e) {\n\t\t\t\t\t\t\t\tif (popups) e.stopPropagation();\n\t\t\t\t\t\t\t\tselect(i, false);\n\t\t\t\t\t\t\t\titems[i].scrollIntoView({ block: 'nearest' });\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n\t\t\t\t\t\tdocument.querySelectorAll('[data-map-search=\"' + el.id + '\"]').forEach(function (input) {\n\t\t\t\t\t\t\tinput.addEventListener('input', function () {\n\t\t\t\t\t\t\t\tvar q = input.value.trim().toLowerCase();\n\t\t\t\t\t\t\t\titems.forEach(function (item, i) {\n\t\t\t\t\t\t\t\t\tvar hidden = item.textContent.toLowerCase().indexOf(q) < 0;\n\t\t\t\t\t\t\t\t\titem.hidden = hidden;\n\t\t\t\t\t\t\t\t\tmarkers[i].getElement().hidden = hidden;\n\t\t\t\t\t\t\t\t});\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n\t\t\t\t\t\tif (popups) select(0, false);\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction picker(mapEl) {\n\t\t\t\t\tvar v = window.tabler && window.tabler.MapView && window.tabler.MapView.getOrCreateInstance(mapEl);\n\t\t\t\t\tif (!v || mapEl.tablerPicker) return;\n\t\t\t\t\tmapEl.tablerPicker = true;\n\t\t\t\t\tv.ready(function () {\n\t\t\t\t\t\tv.markers.forEach(function (m) {\n\t\t\t\t\t\t\tvar field = document.getElementById(m.getElement().getAttribute('data-map-position') || '');\n\t\t\t\t\t\t\tif (!field) return;\n\t\t\t\t\t\t\tm.on('drag', function () {\n\t\t\t\t\t\t\t\tvar p = m.getLngLat();\n\t\t\t\t\t\t\t\tfield.value = p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);\n\t\t\t\t\t\t\t});\n\t\t\t\t\t\t});\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tfunction init(root) {\n\t\t\t\t\troot = root || document;\n\t\t\t\t\troot.querySelectorAll('[data-map-list]').forEach(list);\n\t\t\t\t\troot.querySelectorAll('[data-bs-toggle=\"map\"]').forEach(function (el) {\n\t\t\t\t\t\tif (el.querySelector('[data-map-position]')) picker(el);\n\t\t\t\t\t});\n\t\t\t\t}\n\t\t\t\tdocument.readyState !== 'loading' ? init() : document.addEventListener('DOMContentLoaded', function () { init(); }, { once: true });\n\t\t\t\tdocument.addEventListener('htmx:afterSettle', function (e) { init(e.target); });\n\t\t\t})();\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = once.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var95), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Start("maps", mapsJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// mapsJS is the script of maps (plugin.Start: once per page, however often it is rendered).
+const mapsJS = `(function () {
+	function view(id) {
+		var el = document.getElementById('map-' + id);
+		return el && window.tabler && window.tabler.MapView && window.tabler.MapView.getOrCreateInstance(el);
+	}
+	function list(el) {
+		var v = view(el.getAttribute('data-map-list'));
+		if (!v || el.tablerList) return;
+		el.tablerList = true;
+		var popups = el.hasAttribute('data-map-popups');
+		var on = el.getAttribute('data-map-marker-active'), off = el.getAttribute('data-map-marker-idle');
+		v.ready(function (map) {
+			// The markers are in the same order as the items of the list
+			var items = Array.prototype.slice.call(el.querySelectorAll('.list-group-item'));
+			var markers = v.markers;
+			function select(index, move) {
+				items.forEach(function (item, i) { item.classList.toggle('active', i === index); });
+				markers.forEach(function (m, i) {
+					if (popups && m.getPopup() && m.getPopup().isOpen() !== (i === index)) m.togglePopup();
+					if (on) m.getElement().classList.toggle(on, i === index);
+					if (off) m.getElement().classList.toggle(off, i !== index);
+				});
+				if (move) map.flyTo({ center: markers[index].getLngLat(), zoom: 13 });
+			}
+			items.forEach(function (item, i) { item.addEventListener('click', function () { select(i, true); }); });
+			markers.forEach(function (m, i) {
+				m.getElement().addEventListener('click', function (e) {
+					if (popups) e.stopPropagation();
+					select(i, false);
+					items[i].scrollIntoView({ block: 'nearest' });
+				});
+			});
+			document.querySelectorAll('[data-map-search="' + el.id + '"]').forEach(function (input) {
+				input.addEventListener('input', function () {
+					var q = input.value.trim().toLowerCase();
+					items.forEach(function (item, i) {
+						var hidden = item.textContent.toLowerCase().indexOf(q) < 0;
+						item.hidden = hidden;
+						markers[i].getElement().hidden = hidden;
+					});
+				});
+			});
+			if (popups) select(0, false);
+		});
+	}
+	function picker(mapEl) {
+		var v = window.tabler && window.tabler.MapView && window.tabler.MapView.getOrCreateInstance(mapEl);
+		if (!v || mapEl.tablerPicker) return;
+		mapEl.tablerPicker = true;
+		v.ready(function () {
+			v.markers.forEach(function (m) {
+				var field = document.getElementById(m.getElement().getAttribute('data-map-position') || '');
+				if (!field) return;
+				m.on('drag', function () {
+					var p = m.getLngLat();
+					field.value = p.lat.toFixed(5) + ', ' + p.lng.toFixed(5);
+				});
+			});
+		});
+	}
+	function init(root) {
+		root = root || document;
+		root.querySelectorAll('[data-map-list]').forEach(list);
+		root.querySelectorAll('[data-bs-toggle="map"]').forEach(function (el) {
+			if (el.querySelector('[data-map-position]')) picker(el);
+		});
+	}
+	return init;
+})()`
 
 var _ = templruntime.GeneratedTemplate

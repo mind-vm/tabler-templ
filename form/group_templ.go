@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -562,34 +562,29 @@ func PasswordToggleScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		{
-			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-			templ_7745c5c3_Buffer := templ.GetBuffer()
-			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<script")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, ">\n\t\tif (!window.__tablerPasswordToggleInit) {\n\t\t\twindow.__tablerPasswordToggleInit = true\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tconst btn = e.target.closest(\"[data-password-toggle]\")\n\t\t\t\tif (!btn) return\n\t\t\t\tconst input = document.getElementById(btn.getAttribute(\"data-password-toggle\"))\n\t\t\t\tif (!input) return\n\t\t\t\tconst showing = input.type === \"password\"\n\t\t\t\tinput.type = showing ? \"text\" : \"password\"\n\t\t\t\tconst label = showing ? btn.dataset.labelHide : btn.dataset.labelShow\n\t\t\t\tbtn.setAttribute(\"aria-pressed\", showing ? \"true\" : \"false\")\n\t\t\t\tbtn.setAttribute(\"aria-label\", label)\n\t\t\t\tbtn.setAttribute(\"title\", label)\n\t\t\t\tbtn.setAttribute(\"data-bs-original-title\", label)\n\t\t\t\tbtn.querySelector(\".icon-toggle-show\")?.classList.toggle(\"d-none\", showing)\n\t\t\t\tbtn.querySelector(\".icon-toggle-hide\")?.classList.toggle(\"d-none\", !showing)\n\t\t\t})\n\t\t}\n\t</script>")
+		templ_7745c5c3_Err = plugin.Once("password-toggle", passwordToggleJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// passwordToggleJS is the script of password-toggle (plugin.Once: once per page, however often it is rendered).
+const passwordToggleJS = `document.addEventListener("click", (e) => {
+	const btn = e.target.closest("[data-password-toggle]")
+	if (!btn) return
+	const input = document.getElementById(btn.getAttribute("data-password-toggle"))
+	if (!input) return
+	const showing = input.type === "password"
+	input.type = showing ? "text" : "password"
+	const label = showing ? btn.dataset.labelHide : btn.dataset.labelShow
+	btn.setAttribute("aria-pressed", showing ? "true" : "false")
+	btn.setAttribute("aria-label", label)
+	btn.setAttribute("title", label)
+	btn.setAttribute("data-bs-original-title", label)
+	btn.querySelector(".icon-toggle-show")?.classList.toggle("d-none", showing)
+	btn.querySelector(".icon-toggle-hide")?.classList.toggle("d-none", !showing)
+})`
 
 var _ = templruntime.GeneratedTemplate

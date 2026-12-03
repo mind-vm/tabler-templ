@@ -11,6 +11,7 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/pagination"
@@ -91,16 +92,7 @@ templ Search(l *List) {
 
 // submitScript submits the search form when a filter changes, once per page.
 templ submitScript() {
-	@submitOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			if (!window.kitListSubmitInit) {
-				window.kitListSubmitInit = true;
-				document.addEventListener('change', function (e) {
-					if (e.target.matches('[data-kit-list-submit]')) e.target.form.requestSubmit();
-				});
-			}
-		</script>
-	}
+	@plugin.Once("list-submit", listSubmitJS)
 }
 
 // htmxScripts are everything a swapped card relies on, rendered before the card: htmx runs the scripts
@@ -111,77 +103,8 @@ templ htmxScripts() {
 	@submitScript()
 	@bulkScript()
 	@rowedit.Script()
-	@htmxOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				"use strict";
-				// htmx may run this script again (a history restore): once is enough.
-				if (window.kitListInit) return;
-				window.kitListInit = true;
-				var last = null, kept = null;
-				function lists() { return document.querySelectorAll("[data-kit-list]"); }
-				function idle() { lists().forEach(function (r) { r.removeAttribute("aria-busy"); }); }
-				function listOf(el) { return el && el.closest ? el.closest("[data-kit-list]") : null; }
-				document.addEventListener("htmx:beforeRequest", function (e) {
-					var el = e.detail.elt, r = listOf(el);
-					if (!r) return;
-					r.setAttribute("aria-busy", "true");
-					last = { id: r.id };
-					var th = el.closest("thead th"), a = document.activeElement;
-					if (th) {
-						last.th = Array.prototype.indexOf.call(th.parentNode.children, th);
-					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.name) {
-						last.name = a.name;
-					} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.type === "submit") {
-						last.submit = true;
-					} else if (el.name && el.form) {
-						last.name = el.name;
-					}
-				});
-				document.addEventListener("htmx:beforeSwap", function (e) {
-					// A search that is still being typed keeps what was typed after the request left.
-					var a = document.activeElement;
-					kept = null;
-					if (last && last.name && a && a.name === last.name && listOf(a) && typeof a.value === "string") {
-						kept = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
-					}
-				});
-				document.addEventListener("htmx:afterSettle", function () {
-					var f = last, k = kept;
-					last = kept = null;
-					idle();
-					if (!f) return;
-					var r = document.getElementById(f.id);
-					if (!r) return;
-					var t = null;
-					if (f.th != null) {
-						t = r.querySelector("thead th:nth-child(" + (f.th + 1) + ") a");
-					} else if (f.name) {
-						t = r.querySelector('form [name="' + f.name.replace(/["\\]/g, "\\$&") + '"]');
-						if (t && k && "value" in t) {
-							if (t.value !== k.value) t.value = k.value;
-							try { t.setSelectionRange(k.start, k.end); } catch (err) {}
-						}
-					} else if (f.submit) {
-						t = r.querySelector("form button[type=submit], form button:not([type])");
-					}
-					if (!t) {
-						// After a page change: the table, which announces its caption.
-						t = r.querySelector("table");
-						if (t) t.setAttribute("tabindex", "-1");
-					}
-					if (t) t.focus();
-				});
-				document.addEventListener("htmx:afterRequest", function (e) {
-					if (!e.detail.successful && listOf(e.detail.elt)) { last = kept = null; idle(); }
-				});
-				document.addEventListener("htmx:historyRestore", idle);
-			})();
-		</script>
-	}
+	@plugin.Once("list", listJS)
 }
-
-var htmxOnce = templ.NewOnceHandle()
 
 // cardID is the id of the card: set for htmx, or when the app named it; otherwise none, as before.
 func (l *List) cardID() string {
@@ -192,8 +115,6 @@ func (l *List) cardID() string {
 }
 
 // submitOnce renders the script that submits the search form when a filter changes, once per page.
-var submitOnce = templ.NewOnceHandle()
-
 func options(os []Option) []form.Option {
 	fs := make([]form.Option, len(os))
 	for i, o := range os {
@@ -251,80 +172,8 @@ templ sizeForm(l *List) {
 // event to the bridge, which turns it into the tool call.
 templ Scripts() {
 	@bulkScript()
-	@mcpOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			document.addEventListener("change", function (e) {
-				var t = e.target;
-				if (t.matches && t.matches("[data-kit-list-submit]") && t.form && t.form.hasAttribute("data-mcp-tool")) {
-					t.form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
-				}
-			});
-			// A bulk action with a question (data-kit-confirm): the first click turns the bar's actions into the
-			// question with Yes and Cancel; only Yes lets the click through to the bridge, which calls the tool.
-			(function () {
-				function restore(bar) {
-					var a = bar.querySelector("[data-kit-mcp-ask]");
-					if (!a) return null;
-					a.remove();
-					bar.querySelectorAll("[data-kit-mcp-hidden]").forEach(function (b) { b.hidden = false; b.removeAttribute("data-kit-mcp-hidden"); });
-					var src = bar.querySelector("[data-kit-mcp-src]");
-					if (src) src.removeAttribute("data-kit-mcp-src");
-					return src;
-				}
-				function button(cls, text, attr) {
-					var b = document.createElement("button");
-					b.type = "button";
-					b.className = "btn " + cls;
-					b.textContent = text;
-					b.setAttribute(attr, "");
-					return b;
-				}
-				document.addEventListener("click", function (e) {
-					var yes = e.target.closest("[data-kit-mcp-yes]"), no = e.target.closest("[data-kit-mcp-no]");
-					if (yes || no) {
-						e.preventDefault();
-						e.stopImmediatePropagation();
-						var src = restore((yes || no).closest("form[data-kit-bulk]"));
-						if (src) {
-							if (yes) { src.setAttribute("data-kit-mcp-ok", ""); src.click(); } else src.focus();
-						}
-						return;
-					}
-					var b = e.target.closest("button[data-kit-confirm]"), bar = b && b.closest("form[data-kit-bulk][data-mcp-tool]");
-					if (!bar) return;
-					if (b.hasAttribute("data-kit-mcp-ok")) { b.removeAttribute("data-kit-mcp-ok"); return; }
-					e.preventDefault();
-					e.stopImmediatePropagation();
-					restore(bar);
-					bar.querySelectorAll("button[type=submit]").forEach(function (x) { x.hidden = true; x.setAttribute("data-kit-mcp-hidden", ""); });
-					b.setAttribute("data-kit-mcp-src", "");
-					var ask = document.createElement("span");
-					ask.className = "d-flex flex-wrap align-items-center gap-2";
-					ask.setAttribute("data-kit-mcp-ask", "");
-					ask.setAttribute("role", "alertdialog");
-					var q = document.createElement("span");
-					q.textContent = b.getAttribute("data-kit-confirm");
-					var y = button("btn-danger", bar.getAttribute("data-confirm-yes") || "Yes", "data-kit-mcp-yes");
-					var n = button("btn-ghost-secondary", bar.getAttribute("data-confirm-cancel") || "Cancel", "data-kit-mcp-no");
-					ask.append(q, y, n);
-					bar.insertBefore(ask, bar.querySelector("[data-kit-bulk-clear]"));
-					n.focus();
-				}, true);
-				document.addEventListener("keydown", function (e) {
-					if (e.key !== "Escape") return;
-					var a = document.querySelector("[data-kit-mcp-ask]");
-					if (!a) return;
-					var src = restore(a.closest("form[data-kit-bulk]"));
-					if (src) src.focus();
-				});
-			})();
-			// A swapped card has no selection; the selection script shows its state on pageshow.
-			document.addEventListener("mcp:swapped", function () { window.dispatchEvent(new Event("pageshow")); });
-		</script>
-	}
+	@plugin.Once("list-mcp", listMCPJS)
 }
-
-var mcpOnce = templ.NewOnceHandle()
 
 var styles = csp.Sheet("blocks/listpage", css)
 
@@ -364,3 +213,141 @@ const css = `.kit-list-search{display:flex;flex-wrap:wrap;align-items:center;gap
 .kit-list.htmx-request .kit-list-progress{opacity:1}
 @keyframes kit-list-progress{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 @media (prefers-reduced-motion:reduce){.kit-list tbody{transition:none}.kit-list-progress::before{animation:none;width:100%;opacity:.6}}`
+
+// listSubmitJS is the script of list-submit (plugin.Once: once per page, however often it is rendered).
+const listSubmitJS = `document.addEventListener('change', function (e) {
+	if (e.target.matches('[data-kit-list-submit]')) e.target.form.requestSubmit();
+});`
+
+// listJS is the script of list (plugin.Once: once per page, however often it is rendered).
+const listJS = `(function () {
+	"use strict";
+	// htmx may run this script again (a history restore): once is enough.
+	var last = null, kept = null;
+	function lists() { return document.querySelectorAll("[data-kit-list]"); }
+	function idle() { lists().forEach(function (r) { r.removeAttribute("aria-busy"); }); }
+	function listOf(el) { return el && el.closest ? el.closest("[data-kit-list]") : null; }
+	document.addEventListener("htmx:beforeRequest", function (e) {
+		var el = e.detail.elt, r = listOf(el);
+		if (!r) return;
+		r.setAttribute("aria-busy", "true");
+		last = { id: r.id };
+		var th = el.closest("thead th"), a = document.activeElement;
+		if (th) {
+			last.th = Array.prototype.indexOf.call(th.parentNode.children, th);
+		} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.name) {
+			last.name = a.name;
+		} else if (el.tagName === "FORM" && !el.hasAttribute("data-kit-bulk") && a && a.form === el && a.type === "submit") {
+			last.submit = true;
+		} else if (el.name && el.form) {
+			last.name = el.name;
+		}
+	});
+	document.addEventListener("htmx:beforeSwap", function (e) {
+		// A search that is still being typed keeps what was typed after the request left.
+		var a = document.activeElement;
+		kept = null;
+		if (last && last.name && a && a.name === last.name && listOf(a) && typeof a.value === "string") {
+			kept = { value: a.value, start: a.selectionStart, end: a.selectionEnd };
+		}
+	});
+	document.addEventListener("htmx:afterSettle", function () {
+		var f = last, k = kept;
+		last = kept = null;
+		idle();
+		if (!f) return;
+		var r = document.getElementById(f.id);
+		if (!r) return;
+		var t = null;
+		if (f.th != null) {
+			t = r.querySelector("thead th:nth-child(" + (f.th + 1) + ") a");
+		} else if (f.name) {
+			t = r.querySelector('form [name="' + f.name.replace(/["\\]/g, "\\$&") + '"]');
+			if (t && k && "value" in t) {
+				if (t.value !== k.value) t.value = k.value;
+				try { t.setSelectionRange(k.start, k.end); } catch (err) {}
+			}
+		} else if (f.submit) {
+			t = r.querySelector("form button[type=submit], form button:not([type])");
+		}
+		if (!t) {
+			// After a page change: the table, which announces its caption.
+			t = r.querySelector("table");
+			if (t) t.setAttribute("tabindex", "-1");
+		}
+		if (t) t.focus();
+	});
+	document.addEventListener("htmx:afterRequest", function (e) {
+		if (!e.detail.successful && listOf(e.detail.elt)) { last = kept = null; idle(); }
+	});
+	document.addEventListener("htmx:historyRestore", idle);
+})();`
+
+// listMCPJS is the script of list-mcp (plugin.Once: once per page, however often it is rendered).
+const listMCPJS = `document.addEventListener("change", function (e) {
+	var t = e.target;
+	if (t.matches && t.matches("[data-kit-list-submit]") && t.form && t.form.hasAttribute("data-mcp-tool")) {
+		t.form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+	}
+});
+// A bulk action with a question (data-kit-confirm): the first click turns the bar's actions into the
+// question with Yes and Cancel; only Yes lets the click through to the bridge, which calls the tool.
+(function () {
+	function restore(bar) {
+		var a = bar.querySelector("[data-kit-mcp-ask]");
+		if (!a) return null;
+		a.remove();
+		bar.querySelectorAll("[data-kit-mcp-hidden]").forEach(function (b) { b.hidden = false; b.removeAttribute("data-kit-mcp-hidden"); });
+		var src = bar.querySelector("[data-kit-mcp-src]");
+		if (src) src.removeAttribute("data-kit-mcp-src");
+		return src;
+	}
+	function button(cls, text, attr) {
+		var b = document.createElement("button");
+		b.type = "button";
+		b.className = "btn " + cls;
+		b.textContent = text;
+		b.setAttribute(attr, "");
+		return b;
+	}
+	document.addEventListener("click", function (e) {
+		var yes = e.target.closest("[data-kit-mcp-yes]"), no = e.target.closest("[data-kit-mcp-no]");
+		if (yes || no) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			var src = restore((yes || no).closest("form[data-kit-bulk]"));
+			if (src) {
+				if (yes) { src.setAttribute("data-kit-mcp-ok", ""); src.click(); } else src.focus();
+			}
+			return;
+		}
+		var b = e.target.closest("button[data-kit-confirm]"), bar = b && b.closest("form[data-kit-bulk][data-mcp-tool]");
+		if (!bar) return;
+		if (b.hasAttribute("data-kit-mcp-ok")) { b.removeAttribute("data-kit-mcp-ok"); return; }
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		restore(bar);
+		bar.querySelectorAll("button[type=submit]").forEach(function (x) { x.hidden = true; x.setAttribute("data-kit-mcp-hidden", ""); });
+		b.setAttribute("data-kit-mcp-src", "");
+		var ask = document.createElement("span");
+		ask.className = "d-flex flex-wrap align-items-center gap-2";
+		ask.setAttribute("data-kit-mcp-ask", "");
+		ask.setAttribute("role", "alertdialog");
+		var q = document.createElement("span");
+		q.textContent = b.getAttribute("data-kit-confirm");
+		var y = button("btn-danger", bar.getAttribute("data-confirm-yes") || "Yes", "data-kit-mcp-yes");
+		var n = button("btn-ghost-secondary", bar.getAttribute("data-confirm-cancel") || "Cancel", "data-kit-mcp-no");
+		ask.append(q, y, n);
+		bar.insertBefore(ask, bar.querySelector("[data-kit-bulk-clear]"));
+		n.focus();
+	}, true);
+	document.addEventListener("keydown", function (e) {
+		if (e.key !== "Escape") return;
+		var a = document.querySelector("[data-kit-mcp-ask]");
+		if (!a) return;
+		var src = restore(a.closest("form[data-kit-bulk]"));
+		if (src) src.focus();
+	});
+})();
+// A swapped card has no selection; the selection script shows its state on pageshow.
+document.addEventListener("mcp:swapped", function () { window.dispatchEvent(new Event("pageshow")); });`

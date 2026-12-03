@@ -19,6 +19,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -317,103 +318,98 @@ func init() {
 	cdn.Register("mapview", "@tabler/core", TablerVersion, "dist/js/tabler-map.min.js")
 }
 
-var once = templ.NewOnceHandle()
-
 // Script adds the data layers (Bubbles, Clusters, Arcs), the FlyTo buttons and starting maps swapped in
 // by htmx. Map renders it once per page.
 templ Script() {
-	@once.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				if (window.tablerMapView) return;
-				function features(points, props) {
-					return { type: 'FeatureCollection', features: points.map(function (p, i) { return { type: 'Feature', properties: props ? props(p, i) : {}, geometry: { type: p.type || 'Point', coordinates: p.coordinates || p } }; }) };
-				}
-				// Points along the shortest path between two places on the globe.
-				function arc(from, to, steps) {
-					var r = Math.PI / 180, l1 = from[0] * r, f1 = from[1] * r, l2 = to[0] * r, f2 = to[1] * r;
-					var a = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin((f2 - f1) / 2), 2) + Math.cos(f1) * Math.cos(f2) * Math.pow(Math.sin((l2 - l1) / 2), 2)));
-					var out = [];
-					for (var s = 0; s <= steps; s++) {
-						var A = Math.sin((1 - s / steps) * a) / Math.sin(a), B = Math.sin((s / steps) * a) / Math.sin(a);
-						var x = A * Math.cos(f1) * Math.cos(l1) + B * Math.cos(f2) * Math.cos(l2);
-						var y = A * Math.cos(f1) * Math.sin(l1) + B * Math.cos(f2) * Math.sin(l2);
-						var z = A * Math.sin(f1) + B * Math.sin(f2);
-						out.push([Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r]);
-					}
-					return out;
-				}
-				function layers(el) {
-					var MapView = window.tabler && window.tabler.MapView;
-					var view = MapView && MapView.getOrCreateInstance(el);
-					if (!view || el.tablerLayers) return;
-					el.tablerLayers = true;
-					var d = JSON.parse(el.getAttribute('data-map-layers'));
-					view.onStyle(function (map) {
-						var color = MapView.color('--tblr-primary'), border = MapView.color('--tblr-bg-surface');
-						if (d.hideLabels) {
-							map.getStyle().layers.filter(function (l) { return l.type === 'symbol'; }).forEach(function (l) { map.setLayoutProperty(l.id, 'visibility', 'none'); });
-						}
-						if (d.bubbles) {
-							map.addSource('bubbles', { type: 'geojson', data: features(d.bubbles.map(function (b) { return [b.lng, b.lat]; }), function (p, i) { return d.bubbles[i]; }) });
-							var max = d.scale || Math.max.apply(null, d.bubbles.map(function (b) { return b.value; }));
-							var r = d.radius[1] ? d.radius : [4, 24];
-							map.addLayer({ id: 'bubbles', type: 'circle', source: 'bubbles', paint: { 'circle-color': color, 'circle-opacity': 0.6, 'circle-radius': ['interpolate', ['linear'], ['get', 'value'], 0, r[0], max, r[1]] } });
-						}
-						if (d.clusters) {
-							map.addSource('clusters', { type: 'geojson', data: features(d.clusters), cluster: true, clusterRadius: 40 });
-							map.addLayer({ id: 'clusters', type: 'circle', source: 'clusters', filter: ['has', 'point_count'], paint: { 'circle-color': color, 'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 25, 24], 'circle-stroke-width': 2, 'circle-stroke-color': border } });
-							map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'clusters', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': MapView.color('--tblr-primary-fg') } });
-							map.addLayer({ id: 'cluster-point', type: 'circle', source: 'clusters', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': color, 'circle-radius': 6, 'circle-stroke-width': 2, 'circle-stroke-color': border } });
-						}
-						if (d.arcs) {
-							map.addSource('arcs', { type: 'geojson', data: features(d.arcs.map(function (a) { return { type: 'LineString', coordinates: arc(a.from, a.to, 64) }; })) });
-							map.addLayer({ id: 'arcs', type: 'line', source: 'arcs', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [2, 2] } });
-						}
-					});
-					view.ready(function (map) {
-						if (d.bubbles) {
-							var tip = new window.maplibregl.Popup({ closeButton: false, offset: 12, className: 'map-tooltip' });
-							map.on('mousemove', 'bubbles', function (e) {
-								var b = e.features[0].properties;
-								map.getCanvas().style.cursor = 'pointer';
-								tip.setLngLat([b.lng, b.lat]).setText(b.name + ': ' + b.value + (d.unit ? ' ' + d.unit : '')).addTo(map);
-							});
-							map.on('mouseleave', 'bubbles', function () { map.getCanvas().style.cursor = ''; tip.remove(); });
-						}
-						if (d.clusters) {
-							map.on('click', 'clusters', function (e) {
-								var c = e.features[0];
-								map.getSource('clusters').getClusterExpansionZoom(c.properties.cluster_id).then(function (zoom) { map.easeTo({ center: c.geometry.coordinates, zoom: zoom }); });
-							});
-						}
-					});
-				}
-				function init(root) {
-					var MapView = window.tabler && window.tabler.MapView;
-					if (!MapView) return;
-					root = root || document;
-					root.querySelectorAll('[data-bs-toggle="map"]').forEach(function (el) {
-						MapView.getOrCreateInstance(el);
-						if (el.hasAttribute('data-map-layers')) layers(el);
-					});
-				}
-				window.tablerMapView = { init: init };
-				// Tabler's map script starts the maps on DOMContentLoaded; the layers need its instances.
-				document.readyState !== 'loading' ? init() : document.addEventListener('DOMContentLoaded', function () { init(); }, { once: true });
-				document.addEventListener('htmx:afterSettle', function (e) { init(e.target); });
-				document.addEventListener('click', function (e) {
-					var b = e.target.closest && e.target.closest('[data-map-fly]');
-					var el = b && document.getElementById('map-' + b.getAttribute('data-map-fly'));
-					var view = el && window.tabler && window.tabler.MapView.getInstance(el);
-					if (!view || !view.map) return;
-					b.parentElement.querySelectorAll('[data-map-fly]').forEach(function (o) {
-						o.classList.toggle('btn-primary', o === b);
-						o.setAttribute('aria-pressed', String(o === b));
-					});
-					view.map.flyTo({ center: b.getAttribute('data-map-fly-to').split(',').map(Number), zoom: Number(b.getAttribute('data-map-fly-zoom')) });
-				});
-			})();
-		</script>
-	}
+	@plugin.Start("mapview", mapviewJS)
 }
+
+// mapviewJS is the script of mapview (plugin.Start: once per page, however often it is rendered).
+const mapviewJS = `(function () {
+	function features(points, props) {
+		return { type: 'FeatureCollection', features: points.map(function (p, i) { return { type: 'Feature', properties: props ? props(p, i) : {}, geometry: { type: p.type || 'Point', coordinates: p.coordinates || p } }; }) };
+	}
+	// Points along the shortest path between two places on the globe.
+	function arc(from, to, steps) {
+		var r = Math.PI / 180, l1 = from[0] * r, f1 = from[1] * r, l2 = to[0] * r, f2 = to[1] * r;
+		var a = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin((f2 - f1) / 2), 2) + Math.cos(f1) * Math.cos(f2) * Math.pow(Math.sin((l2 - l1) / 2), 2)));
+		var out = [];
+		for (var s = 0; s <= steps; s++) {
+			var A = Math.sin((1 - s / steps) * a) / Math.sin(a), B = Math.sin((s / steps) * a) / Math.sin(a);
+			var x = A * Math.cos(f1) * Math.cos(l1) + B * Math.cos(f2) * Math.cos(l2);
+			var y = A * Math.cos(f1) * Math.sin(l1) + B * Math.cos(f2) * Math.sin(l2);
+			var z = A * Math.sin(f1) + B * Math.sin(f2);
+			out.push([Math.atan2(y, x) / r, Math.atan2(z, Math.hypot(x, y)) / r]);
+		}
+		return out;
+	}
+	function layers(el) {
+		var MapView = window.tabler && window.tabler.MapView;
+		var view = MapView && MapView.getOrCreateInstance(el);
+		if (!view || el.tablerLayers) return;
+		el.tablerLayers = true;
+		var d = JSON.parse(el.getAttribute('data-map-layers'));
+		view.onStyle(function (map) {
+			var color = MapView.color('--tblr-primary'), border = MapView.color('--tblr-bg-surface');
+			if (d.hideLabels) {
+				map.getStyle().layers.filter(function (l) { return l.type === 'symbol'; }).forEach(function (l) { map.setLayoutProperty(l.id, 'visibility', 'none'); });
+			}
+			if (d.bubbles) {
+				map.addSource('bubbles', { type: 'geojson', data: features(d.bubbles.map(function (b) { return [b.lng, b.lat]; }), function (p, i) { return d.bubbles[i]; }) });
+				var max = d.scale || Math.max.apply(null, d.bubbles.map(function (b) { return b.value; }));
+				var r = d.radius[1] ? d.radius : [4, 24];
+				map.addLayer({ id: 'bubbles', type: 'circle', source: 'bubbles', paint: { 'circle-color': color, 'circle-opacity': 0.6, 'circle-radius': ['interpolate', ['linear'], ['get', 'value'], 0, r[0], max, r[1]] } });
+			}
+			if (d.clusters) {
+				map.addSource('clusters', { type: 'geojson', data: features(d.clusters), cluster: true, clusterRadius: 40 });
+				map.addLayer({ id: 'clusters', type: 'circle', source: 'clusters', filter: ['has', 'point_count'], paint: { 'circle-color': color, 'circle-radius': ['step', ['get', 'point_count'], 14, 10, 18, 25, 24], 'circle-stroke-width': 2, 'circle-stroke-color': border } });
+				map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'clusters', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': MapView.color('--tblr-primary-fg') } });
+				map.addLayer({ id: 'cluster-point', type: 'circle', source: 'clusters', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': color, 'circle-radius': 6, 'circle-stroke-width': 2, 'circle-stroke-color': border } });
+			}
+			if (d.arcs) {
+				map.addSource('arcs', { type: 'geojson', data: features(d.arcs.map(function (a) { return { type: 'LineString', coordinates: arc(a.from, a.to, 64) }; })) });
+				map.addLayer({ id: 'arcs', type: 'line', source: 'arcs', paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [2, 2] } });
+			}
+		});
+		view.ready(function (map) {
+			if (d.bubbles) {
+				var tip = new window.maplibregl.Popup({ closeButton: false, offset: 12, className: 'map-tooltip' });
+				map.on('mousemove', 'bubbles', function (e) {
+					var b = e.features[0].properties;
+					map.getCanvas().style.cursor = 'pointer';
+					tip.setLngLat([b.lng, b.lat]).setText(b.name + ': ' + b.value + (d.unit ? ' ' + d.unit : '')).addTo(map);
+				});
+				map.on('mouseleave', 'bubbles', function () { map.getCanvas().style.cursor = ''; tip.remove(); });
+			}
+			if (d.clusters) {
+				map.on('click', 'clusters', function (e) {
+					var c = e.features[0];
+					map.getSource('clusters').getClusterExpansionZoom(c.properties.cluster_id).then(function (zoom) { map.easeTo({ center: c.geometry.coordinates, zoom: zoom }); });
+				});
+			}
+		});
+	}
+	function init(root) {
+		var MapView = window.tabler && window.tabler.MapView;
+		if (!MapView) return;
+		root = root || document;
+		root.querySelectorAll('[data-bs-toggle="map"]').forEach(function (el) {
+			MapView.getOrCreateInstance(el);
+			if (el.hasAttribute('data-map-layers')) layers(el);
+		});
+	}
+	window.tablerMapView = { init: init };
+	// Tabler's map script starts the maps on DOMContentLoaded; the layers need its instances.
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest && e.target.closest('[data-map-fly]');
+		var el = b && document.getElementById('map-' + b.getAttribute('data-map-fly'));
+		var view = el && window.tabler && window.tabler.MapView.getInstance(el);
+		if (!view || !view.map) return;
+		b.parentElement.querySelectorAll('[data-map-fly]').forEach(function (o) {
+			o.classList.toggle('btn-primary', o === b);
+			o.setAttribute('aria-pressed', String(o === b));
+		});
+		view.map.flyTo({ center: b.getAttribute('data-map-fly-to').split(',').map(Number), zoom: Number(b.getAttribute('data-map-fly-zoom')) });
+	});
+	return init;
+})()`

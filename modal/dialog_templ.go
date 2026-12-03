@@ -10,7 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -156,34 +156,21 @@ func DialogScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		{
-			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-			templ_7745c5c3_Buffer := templ.GetBuffer()
-			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<script")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ">\n\t\tif (!window.__kitDialogOpen) {\n\t\t\twindow.__kitDialogOpen = true\n\t\t\tdocument.addEventListener(\"click\", (e) => {\n\t\t\t\tconst btn = e.target.closest(\"[data-dialog-open]\")\n\t\t\t\tif (!btn) return\n\t\t\t\tconst d = document.getElementById(btn.getAttribute(\"data-dialog-open\"))\n\t\t\t\td.classList.toggle(\"modal-blur\", btn.hasAttribute(\"data-dialog-blur\"))\n\t\t\t\td.showModal()\n\t\t\t})\n\t\t}\n\t</script>")
+		templ_7745c5c3_Err = plugin.Once("dialog-open", dialogOpenJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// dialogOpenJS is the script of dialog-open (plugin.Once: once per page, however often it is rendered).
+const dialogOpenJS = `document.addEventListener("click", (e) => {
+	const btn = e.target.closest("[data-dialog-open]")
+	if (!btn) return
+	const d = document.getElementById(btn.getAttribute("data-dialog-open"))
+	d.classList.toggle("modal-blur", btn.hasAttribute("data-dialog-blur"))
+	d.showModal()
+})`
 
 var _ = templruntime.GeneratedTemplate

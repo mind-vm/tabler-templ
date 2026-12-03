@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -120,13 +120,10 @@ templ PrintButton() {
 		@icon.Icon("ti-printer")
 		{ children... }
 	</button>
-	@printOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			document.addEventListener('click', function (e) {
-				if (e.target.closest('[data-kit-print]')) window.print();
-			});
-		</script>
-	}
+	@plugin.Once("print", printJS)
 }
 
-var printOnce = templ.NewOnceHandle()
+// printJS is the script of print (plugin.Once: once per page, however often it is rendered).
+const printJS = `document.addEventListener('click', function (e) {
+	if (e.target.closest('[data-kit-print]')) window.print();
+});`

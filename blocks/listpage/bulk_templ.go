@@ -17,7 +17,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
 )
@@ -343,55 +343,13 @@ func bulkScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var15 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, ">\n\t\t\t(function () {\n\t\t\t\t\"use strict\";\n\t\t\t\t// htmx may run this script again (a history restore): once is enough.\n\t\t\t\tif (window.kitBulkInit) return;\n\t\t\t\twindow.kitBulkInit = true;\n\t\t\t\tvar Q = function (id, sel) { return document.querySelectorAll(sel + '[form=\"' + id + '\"]'); };\n\t\t\t\tfunction update(id) {\n\t\t\t\t\tvar rows = Q(id, \"input[data-kit-select-row]\"), n = 0;\n\t\t\t\t\trows.forEach(function (c) {\n\t\t\t\t\t\tif (c.checked) n++;\n\t\t\t\t\t\tvar tr = c.closest(\"tr\");\n\t\t\t\t\t\tif (tr) tr.classList.toggle(\"table-active\", c.checked);\n\t\t\t\t\t});\n\t\t\t\t\tQ(id, \"input[data-kit-select-all]\").forEach(function (a) {\n\t\t\t\t\t\ta.hidden = false;\n\t\t\t\t\t\tif (a.parentNode.hasAttribute(\"data-kit-select-all-label\")) a.parentNode.hidden = false;\n\t\t\t\t\t\ta.checked = rows.length > 0 && n === rows.length;\n\t\t\t\t\t\ta.indeterminate = n > 0 && n < rows.length;\n\t\t\t\t\t});\n\t\t\t\t\tvar bar = document.getElementById(id);\n\t\t\t\t\tif (!bar) return;\n\t\t\t\t\tvar count = bar.querySelector(\"[data-kit-bulk-count]\");\n\t\t\t\t\tif (count) {\n\t\t\t\t\t\ttry { count.textContent = JSON.parse(count.getAttribute(\"data-texts\"))[n] || \"\"; } catch (e) {}\n\t\t\t\t\t\tcount.hidden = false;\n\t\t\t\t\t}\n\t\t\t\t\tbar.querySelectorAll(\"button[type=submit]\").forEach(function (b) { b.disabled = n === 0; });\n\t\t\t\t\tvar clear = bar.querySelector(\"[data-kit-bulk-clear]\");\n\t\t\t\t\tif (clear) clear.hidden = n === 0;\n\t\t\t\t}\n\t\t\t\tfunction all() {\n\t\t\t\t\tdocument.querySelectorAll(\"form[data-kit-bulk]\").forEach(function (f) { update(f.getAttribute(\"id\")); });\n\t\t\t\t}\n\t\t\t\tdocument.addEventListener(\"change\", function (e) {\n\t\t\t\t\tvar t = e.target, id = t.getAttribute && t.getAttribute(\"form\");\n\t\t\t\t\tif (!id) return;\n\t\t\t\t\tif (t.matches(\"input[data-kit-select-all]\")) {\n\t\t\t\t\t\tQ(id, \"input[data-kit-select-row]\").forEach(function (c) { c.checked = t.checked; });\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t} else if (t.matches(\"input[data-kit-select-row]\")) {\n\t\t\t\t\t\tupdate(id);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t\tdocument.addEventListener(\"reset\", function (e) {\n\t\t\t\t\tif (e.target.matches && e.target.matches(\"form[data-kit-bulk]\")) setTimeout(function () { update(e.target.getAttribute(\"id\")); }, 0);\n\t\t\t\t});\n\t\t\t\twindow.addEventListener(\"pageshow\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:afterSettle\", all);\n\t\t\t\tdocument.addEventListener(\"htmx:historyRestore\", all);\n\t\t\t\tif (document.readyState === \"loading\") document.addEventListener(\"DOMContentLoaded\", all); else all();\n\t\t\t})();\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = bulkOnce.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Once("bulk", bulkJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
-
-var bulkOnce = templ.NewOnceHandle()
 
 // BulkActionProps describe one action of the bar.
 type BulkActionProps struct {
@@ -422,7 +380,7 @@ func BulkAction(p BulkActionProps) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var17 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var16 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -434,18 +392,18 @@ func BulkAction(p BulkActionProps) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			var templ_7745c5c3_Var18 string
-			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(p.Label)
+			var templ_7745c5c3_Var17 string
+			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(p.Label)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 172, Col: 11}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/listpage/bulk.templ`, Line: 116, Col: 11}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = button.Button(bulkButton(p)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = button.Button(bulkButton(p)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -479,5 +437,56 @@ func selectedTexts(ctx context.Context, n int) string {
 	b, _ := json.Marshal(out)
 	return string(b)
 }
+
+// bulkJS is the script of bulk (plugin.Once: once per page, however often it is rendered).
+const bulkJS = `(function () {
+	"use strict";
+	// htmx may run this script again (a history restore): once is enough.
+	var Q = function (id, sel) { return document.querySelectorAll(sel + '[form="' + id + '"]'); };
+	function update(id) {
+		var rows = Q(id, "input[data-kit-select-row]"), n = 0;
+		rows.forEach(function (c) {
+			if (c.checked) n++;
+			var tr = c.closest("tr");
+			if (tr) tr.classList.toggle("table-active", c.checked);
+		});
+		Q(id, "input[data-kit-select-all]").forEach(function (a) {
+			a.hidden = false;
+			if (a.parentNode.hasAttribute("data-kit-select-all-label")) a.parentNode.hidden = false;
+			a.checked = rows.length > 0 && n === rows.length;
+			a.indeterminate = n > 0 && n < rows.length;
+		});
+		var bar = document.getElementById(id);
+		if (!bar) return;
+		var count = bar.querySelector("[data-kit-bulk-count]");
+		if (count) {
+			try { count.textContent = JSON.parse(count.getAttribute("data-texts"))[n] || ""; } catch (e) {}
+			count.hidden = false;
+		}
+		bar.querySelectorAll("button[type=submit]").forEach(function (b) { b.disabled = n === 0; });
+		var clear = bar.querySelector("[data-kit-bulk-clear]");
+		if (clear) clear.hidden = n === 0;
+	}
+	function all() {
+		document.querySelectorAll("form[data-kit-bulk]").forEach(function (f) { update(f.getAttribute("id")); });
+	}
+	document.addEventListener("change", function (e) {
+		var t = e.target, id = t.getAttribute && t.getAttribute("form");
+		if (!id) return;
+		if (t.matches("input[data-kit-select-all]")) {
+			Q(id, "input[data-kit-select-row]").forEach(function (c) { c.checked = t.checked; });
+			update(id);
+		} else if (t.matches("input[data-kit-select-row]")) {
+			update(id);
+		}
+	});
+	document.addEventListener("reset", function (e) {
+		if (e.target.matches && e.target.matches("form[data-kit-bulk]")) setTimeout(function () { update(e.target.getAttribute("id")); }, 0);
+	});
+	window.addEventListener("pageshow", all);
+	document.addEventListener("htmx:afterSettle", all);
+	document.addEventListener("htmx:historyRestore", all);
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", all); else all();
+})();`
 
 var _ = templruntime.GeneratedTemplate

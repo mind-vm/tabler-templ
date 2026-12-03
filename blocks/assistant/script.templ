@@ -1,6 +1,9 @@
 package assistant
 
-import "github.com/mind-vm/tabler-templ/internal/csp"
+import (
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+)
 
 var styles = csp.Sheet("blocks/assistant", css)
 
@@ -78,288 +81,287 @@ templ Styles() {
 	@styles
 }
 
-var script = templ.NewOnceHandle()
 
 // Script is the conversation's client (once per page; Conversation renders it): it posts a message to
 // the Run URL, reads the event stream and puts each fragment in its slot, and posts the answers to an
 // Ask to the Reply URL. A fragment whose id the page already shows replaces it: in place within the
 // current turn, moved here from an earlier turn. Charts in replaced content are torn down first.
 templ Script() {
-	@script.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				'use strict';
-				var root = document.querySelector('[data-assistant]');
-				if (!root) return;
-				var uuid = function () {
-					if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-					return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-						var r = Math.random() * 16 | 0;
-						return (c === 'x' ? r : (r & 3 | 8)).toString(16);
-					});
-				};
-				var sessionId = root.dataset.session || uuid();
-				var turns = root.querySelector('.assistant-turns');
-				var composer = root.querySelector('.assistant-composer');
-				var input = composer.querySelector('textarea');
-				var sendButton = composer.querySelector('button');
-				var model = composer.querySelector('select[name="model"]');
-				var running = false;
-				var actions = []; // run once the stream has ended: an action may leave the page
-
-				var nodes = function (html) {
-					var t = document.createElement('template');
-					t.innerHTML = html;
-					return t.content;
-				};
-				var dropCharts = function (el) {
-					if (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(el);
-				};
-				var currentTurn = function () {
-					var all = turns.querySelectorAll('.assistant-turn');
-					return all[all.length - 1];
-				};
-
-				function apply(f) {
-					if (f.slot === 'turn') {
-						var intro = root.querySelector('.assistant-intro');
-						if (intro) intro.remove();
-						turns.append(nodes(f.html));
-						currentTurn().scrollIntoView({ block: 'start', behavior: 'smooth' });
-						return;
-					}
-					var turn = currentTurn();
-					var slot = turn && turn.querySelector('[data-slot="' + f.slot + '"]');
-					if (!slot) return;
-					var frag = nodes(f.html);
-					var added = Array.prototype.slice.call(frag.children);
-					var old = f.id ? document.getElementById(f.id) : null;
-					if (f.mode === 'set') {
-						dropCharts(slot);
-						slot.replaceChildren(frag);
-					} else if (old && turn.contains(old)) {
-						if (old.open && added[0]) added[0].open = true;
-						dropCharts(old);
-						old.replaceWith(frag);
-					} else {
-						if (old) { dropCharts(old); old.remove(); }
-						slot.append(frag);
-					}
-					if (window.tablerCharts) added.forEach(function (el) { window.tablerCharts.init(el); });
-					// Interactive blocks carry hx-* attributes; htmx only knows content it swapped itself.
-					if (window.htmx) added.forEach(function (el) { window.htmx.process(el); });
-				}
-
-				// Earlier turns drawn by the server (Transcript): start at the latest, also when a panel
-				// around the conversation opens later.
-				var toEnd = function () {
-					var last = currentTurn();
-					if (last) last.scrollIntoView({ block: 'start' });
-				};
-				if (currentTurn()) {
-					toEnd();
-					var panel = root.closest('.offcanvas');
-					if (panel) panel.addEventListener('shown.bs.offcanvas', toEnd);
-				}
-
-				// The working line counts the seconds since it appeared.
-				setInterval(function () {
-					var now = Date.now();
-					root.querySelectorAll('.assistant-elapsed').forEach(function (el) {
-						if (!el.dataset.t0) el.dataset.t0 = now;
-						el.textContent = ((now - el.dataset.t0) / 1000).toFixed(1) + 's';
-					});
-				}, 100);
-
-				// EventSource cannot POST, and a message does not belong in a URL, so the stream is read
-				// from fetch. Only data lines count; an event other than "html" is ignored.
-				// The fields the page adds to a run (ConversationProps.Extra): a form gives its named fields,
-				// a named form control its value (a checkbox or radio only when checked), any other element
-				// its data-* attributes. Read at send time, so they are the current values.
-				var extraSelectors = [];
-				try { extraSelectors = JSON.parse(root.dataset.extra || '[]'); } catch (err) { extraSelectors = []; }
-				function extras() {
-					var out = {};
-					var put = function (k, v) { if (k) out[k] = v; };
-					extraSelectors.forEach(function (sel) {
-						var els;
-						try { els = document.querySelectorAll(sel); } catch (err) { return; }
-						els.forEach(function (el) {
-							if (el.tagName === 'FORM') {
-								new FormData(el).forEach(function (v, k) { if (typeof v === 'string') put(k, v); });
-							} else if (el.name !== undefined && el.name !== '' && 'value' in el) {
-								if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
-								put(el.name, el.value);
-							} else {
-								for (var k in el.dataset) put(k, el.dataset[k]);
-							}
-						});
-					});
-					return out;
-				}
-
-				// The body of a run: the extras, then "assistant:send" on the root (bubbles) whose
-				// detail.body listeners may extend, then message, sessionId and model, which nothing
-				// overwrites.
-				function runBody(message) {
-					var body = extras();
-					var fixed = { message: message, sessionId: sessionId, model: model ? model.value : undefined };
-					root.dispatchEvent(new CustomEvent('assistant:send', {
-						bubbles: true,
-						detail: { body: body, message: fixed.message, sessionId: fixed.sessionId, model: fixed.model },
-					}));
-					for (var k in fixed) body[k] = fixed[k];
-					return body;
-				}
-
-				async function run(message) {
-					var res = await fetch(root.dataset.run, {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify(runBody(message)),
-					});
-					if (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));
-					var reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-					var buf = '';
-					for (;;) {
-						var r = await reader.read();
-						if (r.done) break;
-						buf += r.value;
-						var i;
-						while ((i = buf.indexOf('\n\n')) >= 0) {
-							var frame = buf.slice(0, i);
-							buf = buf.slice(i + 2);
-							var data = frame.split('\n').filter(function (l) { return l.indexOf('data: ') === 0; })
-								.map(function (l) { return l.slice(6); }).join('\n');
-							if (!data) continue;
-							var e = JSON.parse(data);
-							if (e.type === 'html') apply(e.args);
-							else if (e.type === 'action') actions.push(e.args);
-						}
-					}
-				}
-
-				async function send(message) {
-					message = message.trim();
-					if (!message || running) return;
-					running = true;
-					input.value = '';
-					input.disabled = sendButton.disabled = true;
-					actions = [];
-					try {
-						await run(message);
-						if (window.kitAssistant) {
-							for (var a = 0; a < actions.length; a++) if (!window.kitAssistant.run(actions[a])) break;
-						}
-					} catch (err) {
-						var turn = currentTurn();
-						var status = turn && turn.querySelector('[data-slot="status"]');
-						if (status) status.textContent = String(err);
-					} finally {
-						running = false;
-						input.disabled = sendButton.disabled = false;
-						input.focus();
-					}
-				}
-
-				composer.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
-				input.addEventListener('keydown', function (e) {
-					if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
-				});
-				root.addEventListener('click', function (e) {
-					var ex = e.target.closest('[data-example]');
-					if (ex) send(ex.dataset.example);
-				});
-
-				// The selection toolbar: shown over text selected inside a turn's answer or blocks.
-				var toolbar = root.querySelector('.assistant-selection');
-				var picked = '';
-				if (toolbar) {
-					document.body.append(toolbar);
-					var hide = function () { toolbar.hidden = true; };
-					document.addEventListener('mouseup', function (e) {
-						if (toolbar.contains(e.target)) return;
-						setTimeout(function () {
-							var sel = window.getSelection();
-							var text = sel && !sel.isCollapsed ? sel.toString().trim() : '';
-							var node = text && sel.anchorNode;
-							var el = node && (node.nodeType === 1 ? node : node.parentElement);
-							if (!text || !el || !turns.contains(el) || el.closest('.assistant-message, form')) return hide();
-							picked = text;
-							var r = sel.getRangeAt(0).getBoundingClientRect();
-							toolbar.hidden = false;
-							// Relative to the toolbar's offset parent, which need not start at the page's top.
-							var o = (toolbar.offsetParent || document.body).getBoundingClientRect();
-							toolbar.style.top = (r.top - o.top - toolbar.offsetHeight - 8) + 'px';
-							toolbar.style.left = Math.max(8, r.left - o.left + r.width / 2 - toolbar.offsetWidth / 2) + 'px';
-						});
-					});
-					document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
-					toolbar.addEventListener('click', function (e) {
-						var b = e.target.closest('[data-selection-prompt]');
-						if (!b) return;
-						hide();
-						window.getSelection().removeAllRanges();
-						send(b.dataset.selectionPrompt.replace('%s', '“' + picked + '”'));
-					});
-				}
-
-				function answerOf(form, submitter) {
-					switch (form.dataset.inputType) {
-						case 'confirm':
-							return { value: !!submitter && submitter.value === 'true' };
-						case 'choice':
-							return { value: submitter ? submitter.value : '' };
-						case 'questions': {
-							var value = {};
-							var sets = form.querySelectorAll('fieldset[data-question]');
-							for (var s = 0; s < sets.length; s++) {
-								var fs = sets[s];
-								var other = fs.querySelector('.assistant-other');
-								other = other ? other.value.trim() : '';
-								var picked = [];
-								fs.querySelectorAll('input.form-selectgroup-input:checked').forEach(function (box) {
-									if (box.dataset.other) { if (other) picked.push(other); } else picked.push(box.value);
-								});
-								if (!picked.length) {
-									return { missing: (root.dataset.missing || '%s').replace('%s', fs.dataset.label || fs.dataset.question) };
-								}
-								value[fs.dataset.question] = fs.dataset.multi === 'true' ? picked : picked[0];
-							}
-							return { value: value };
-						}
-						default:
-							return { value: form.elements.text.value };
-					}
-				}
-
-				root.addEventListener('submit', async function (e) {
-					var form = e.target.closest('form[data-ask]');
-					if (!form) return;
-					e.preventDefault();
-					var a = answerOf(form, e.submitter);
-					var error = form.querySelector('.assistant-ask-error');
-					if (a.missing) {
-						if (error) error.textContent = a.missing;
-						return;
-					}
-					var buttons = form.querySelectorAll('button');
-					buttons.forEach(function (b) { b.disabled = true; });
-					var requestId = form.dataset.ask;
-					var res = await fetch(root.dataset.reply, {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ sessionId: sessionId, requestId: requestId, value: a.value }),
-					});
-					if (!res.ok) {
-						buttons.forEach(function (b) { b.disabled = false; });
-						if (error) error.textContent = await res.text();
-						return;
-					}
-					var card = document.getElementById('ask-' + requestId);
-					if (card) card.replaceWith(nodes(await res.text()));
-				});
-			})();
-		</script>
-	}
+	@plugin.Start("assistant", assistantJS)
 }
+
+// assistantJS is the script of assistant (plugin.Start: once per page, however often it is rendered).
+const assistantJS = `function (scope) {
+	'use strict';
+	(scope.querySelectorAll ? scope : document).querySelectorAll('[data-assistant]:not([data-kit-ready])').forEach(function (root) {
+		root.setAttribute('data-kit-ready', '');
+		var uuid = function () {
+			if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+			return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+				var r = Math.random() * 16 | 0;
+				return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+			});
+		};
+		var sessionId = root.dataset.session || uuid();
+		var turns = root.querySelector('.assistant-turns');
+		var composer = root.querySelector('.assistant-composer');
+		var input = composer.querySelector('textarea');
+		var sendButton = composer.querySelector('button');
+		var model = composer.querySelector('select[name="model"]');
+		var running = false;
+		var actions = []; // run once the stream has ended: an action may leave the page
+
+		var nodes = function (html) {
+			var t = document.createElement('template');
+			t.innerHTML = html;
+			return t.content;
+		};
+		var dropCharts = function (el) {
+			if (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(el);
+		};
+		var currentTurn = function () {
+			var all = turns.querySelectorAll('.assistant-turn');
+			return all[all.length - 1];
+		};
+
+		function apply(f) {
+			if (f.slot === 'turn') {
+				var intro = root.querySelector('.assistant-intro');
+				if (intro) intro.remove();
+				turns.append(nodes(f.html));
+				currentTurn().scrollIntoView({ block: 'start', behavior: 'smooth' });
+				return;
+			}
+			var turn = currentTurn();
+			var slot = turn && turn.querySelector('[data-slot="' + f.slot + '"]');
+			if (!slot) return;
+			var frag = nodes(f.html);
+			var added = Array.prototype.slice.call(frag.children);
+			var old = f.id ? document.getElementById(f.id) : null;
+			if (f.mode === 'set') {
+				dropCharts(slot);
+				slot.replaceChildren(frag);
+			} else if (old && turn.contains(old)) {
+				if (old.open && added[0]) added[0].open = true;
+				dropCharts(old);
+				old.replaceWith(frag);
+			} else {
+				if (old) { dropCharts(old); old.remove(); }
+				slot.append(frag);
+			}
+			if (window.tablerCharts) added.forEach(function (el) { window.tablerCharts.init(el); });
+			// Interactive blocks carry hx-* attributes; htmx only knows content it swapped itself.
+			if (window.htmx) added.forEach(function (el) { window.htmx.process(el); });
+		}
+
+		// Earlier turns drawn by the server (Transcript): start at the latest, also when a panel
+		// around the conversation opens later.
+		var toEnd = function () {
+			var last = currentTurn();
+			if (last) last.scrollIntoView({ block: 'start' });
+		};
+		if (currentTurn()) {
+			toEnd();
+			var panel = root.closest('.offcanvas');
+			if (panel) panel.addEventListener('shown.bs.offcanvas', toEnd);
+		}
+
+		// The working line counts the seconds since it appeared.
+		setInterval(function () {
+			var now = Date.now();
+			root.querySelectorAll('.assistant-elapsed').forEach(function (el) {
+				if (!el.dataset.t0) el.dataset.t0 = now;
+				el.textContent = ((now - el.dataset.t0) / 1000).toFixed(1) + 's';
+			});
+		}, 100);
+
+		// EventSource cannot POST, and a message does not belong in a URL, so the stream is read
+		// from fetch. Only data lines count; an event other than "html" is ignored.
+		// The fields the page adds to a run (ConversationProps.Extra): a form gives its named fields,
+		// a named form control its value (a checkbox or radio only when checked), any other element
+		// its data-* attributes. Read at send time, so they are the current values.
+		var extraSelectors = [];
+		try { extraSelectors = JSON.parse(root.dataset.extra || '[]'); } catch (err) { extraSelectors = []; }
+		function extras() {
+			var out = {};
+			var put = function (k, v) { if (k) out[k] = v; };
+			extraSelectors.forEach(function (sel) {
+				var els;
+				try { els = document.querySelectorAll(sel); } catch (err) { return; }
+				els.forEach(function (el) {
+					if (el.tagName === 'FORM') {
+						new FormData(el).forEach(function (v, k) { if (typeof v === 'string') put(k, v); });
+					} else if (el.name !== undefined && el.name !== '' && 'value' in el) {
+						if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+						put(el.name, el.value);
+					} else {
+						for (var k in el.dataset) put(k, el.dataset[k]);
+					}
+				});
+			});
+			return out;
+		}
+
+		// The body of a run: the extras, then "assistant:send" on the root (bubbles) whose
+		// detail.body listeners may extend, then message, sessionId and model, which nothing
+		// overwrites.
+		function runBody(message) {
+			var body = extras();
+			var fixed = { message: message, sessionId: sessionId, model: model ? model.value : undefined };
+			root.dispatchEvent(new CustomEvent('assistant:send', {
+				bubbles: true,
+				detail: { body: body, message: fixed.message, sessionId: fixed.sessionId, model: fixed.model },
+			}));
+			for (var k in fixed) body[k] = fixed[k];
+			return body;
+		}
+
+		async function run(message) {
+			var res = await fetch(root.dataset.run, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(runBody(message)),
+			});
+			if (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));
+			var reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+			var buf = '';
+			for (;;) {
+				var r = await reader.read();
+				if (r.done) break;
+				buf += r.value;
+				var i;
+				while ((i = buf.indexOf('\n\n')) >= 0) {
+					var frame = buf.slice(0, i);
+					buf = buf.slice(i + 2);
+					var data = frame.split('\n').filter(function (l) { return l.indexOf('data: ') === 0; })
+						.map(function (l) { return l.slice(6); }).join('\n');
+					if (!data) continue;
+					var e = JSON.parse(data);
+					if (e.type === 'html') apply(e.args);
+					else if (e.type === 'action') actions.push(e.args);
+				}
+			}
+		}
+
+		async function send(message) {
+			message = message.trim();
+			if (!message || running) return;
+			running = true;
+			input.value = '';
+			input.disabled = sendButton.disabled = true;
+			actions = [];
+			try {
+				await run(message);
+				if (window.kitAssistant) {
+					for (var a = 0; a < actions.length; a++) if (!window.kitAssistant.run(actions[a])) break;
+				}
+			} catch (err) {
+				var turn = currentTurn();
+				var status = turn && turn.querySelector('[data-slot="status"]');
+				if (status) status.textContent = String(err);
+			} finally {
+				running = false;
+				input.disabled = sendButton.disabled = false;
+				input.focus();
+			}
+		}
+
+		composer.addEventListener('submit', function (e) { e.preventDefault(); send(input.value); });
+		input.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
+		});
+		root.addEventListener('click', function (e) {
+			var ex = e.target.closest('[data-example]');
+			if (ex) send(ex.dataset.example);
+		});
+
+		// The selection toolbar: shown over text selected inside a turn's answer or blocks.
+		var toolbar = root.querySelector('.assistant-selection');
+		var picked = '';
+		if (toolbar) {
+			document.body.append(toolbar);
+			var hide = function () { toolbar.hidden = true; };
+			document.addEventListener('mouseup', function (e) {
+				if (toolbar.contains(e.target)) return;
+				setTimeout(function () {
+					var sel = window.getSelection();
+					var text = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+					var node = text && sel.anchorNode;
+					var el = node && (node.nodeType === 1 ? node : node.parentElement);
+					if (!text || !el || !turns.contains(el) || el.closest('.assistant-message, form')) return hide();
+					picked = text;
+					var r = sel.getRangeAt(0).getBoundingClientRect();
+					toolbar.hidden = false;
+					// Relative to the toolbar's offset parent, which need not start at the page's top.
+					var o = (toolbar.offsetParent || document.body).getBoundingClientRect();
+					toolbar.style.top = (r.top - o.top - toolbar.offsetHeight - 8) + 'px';
+					toolbar.style.left = Math.max(8, r.left - o.left + r.width / 2 - toolbar.offsetWidth / 2) + 'px';
+				});
+			});
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+			toolbar.addEventListener('click', function (e) {
+				var b = e.target.closest('[data-selection-prompt]');
+				if (!b) return;
+				hide();
+				window.getSelection().removeAllRanges();
+				send(b.dataset.selectionPrompt.replace('%s', '“' + picked + '”'));
+			});
+		}
+
+		function answerOf(form, submitter) {
+			switch (form.dataset.inputType) {
+				case 'confirm':
+					return { value: !!submitter && submitter.value === 'true' };
+				case 'choice':
+					return { value: submitter ? submitter.value : '' };
+				case 'questions': {
+					var value = {};
+					var sets = form.querySelectorAll('fieldset[data-question]');
+					for (var s = 0; s < sets.length; s++) {
+						var fs = sets[s];
+						var other = fs.querySelector('.assistant-other');
+						other = other ? other.value.trim() : '';
+						var picked = [];
+						fs.querySelectorAll('input.form-selectgroup-input:checked').forEach(function (box) {
+							if (box.dataset.other) { if (other) picked.push(other); } else picked.push(box.value);
+						});
+						if (!picked.length) {
+							return { missing: (root.dataset.missing || '%s').replace('%s', fs.dataset.label || fs.dataset.question) };
+						}
+						value[fs.dataset.question] = fs.dataset.multi === 'true' ? picked : picked[0];
+					}
+					return { value: value };
+				}
+				default:
+					return { value: form.elements.text.value };
+			}
+		}
+
+		root.addEventListener('submit', async function (e) {
+			var form = e.target.closest('form[data-ask]');
+			if (!form) return;
+			e.preventDefault();
+			var a = answerOf(form, e.submitter);
+			var error = form.querySelector('.assistant-ask-error');
+			if (a.missing) {
+				if (error) error.textContent = a.missing;
+				return;
+			}
+			var buttons = form.querySelectorAll('button');
+			buttons.forEach(function (b) { b.disabled = true; });
+			var requestId = form.dataset.ask;
+			var res = await fetch(root.dataset.reply, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ sessionId: sessionId, requestId: requestId, value: a.value }),
+			});
+			if (!res.ok) {
+				buttons.forEach(function (b) { b.disabled = false; });
+				if (error) error.textContent = await res.text();
+				return;
+			}
+			var card = document.getElementById('ask-' + requestId);
+			if (card) card.replaceWith(nodes(await res.text()));
+		});
+	});
+}`

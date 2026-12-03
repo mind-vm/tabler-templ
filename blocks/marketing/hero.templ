@@ -7,6 +7,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -321,21 +322,15 @@ templ Typed(p TypedProps) {
 	@typedScript()
 }
 
-var typedOnce = templ.NewOnceHandle()
-
 templ typedScript() {
-	@typedOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				function init() {
-					if (!window.Typed) return;
-					document.querySelectorAll('[data-typed]').forEach(function (el) {
-						if (el.typed) return;
-						el.typed = new Typed('#' + el.id, JSON.parse(el.getAttribute('data-typed')));
-					});
-				}
-				document.readyState !== 'loading' ? init() : document.addEventListener('DOMContentLoaded', init, { once: true });
-			})();
-		</script>
-	}
+	@plugin.Start("typed", typedJS)
 }
+
+// typedJS is the script of typed (plugin.Start: once per page, however often it is rendered).
+const typedJS = `function (root) {
+	if (!window.Typed) return;
+	root.querySelectorAll('[data-typed]').forEach(function (el) {
+		if (el.typed) return;
+		el.typed = new Typed('#' + el.id, JSON.parse(el.getAttribute('data-typed')));
+	});
+}`

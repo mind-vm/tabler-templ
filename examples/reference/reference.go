@@ -66,6 +66,7 @@ const (
 	pathBrand     = Home + "/marke"
 	pathAssistant = Home + "/assistent"
 	pathRequests  = Home + "/anfragen"
+	pathScripts   = Home + "/skripte"
 	pathStatic    = Home + "/static/"
 )
 
@@ -151,6 +152,7 @@ func RegisterWith(outer *http.ServeMux, store *Store) *App {
 	mux.HandleFunc("POST "+pathStates+"/kunde-loeschen", a.writes(a.deleteCustomer))
 	mux.HandleFunc("POST "+Home+"/zuruecksetzen", a.reset)
 	mux.HandleFunc("GET "+pathBrand, a.brand)
+	mux.HandleFunc("GET "+pathScripts, a.lifecyclePage)
 	mux.HandleFunc("GET "+pathAssistant, a.assistantPage)
 	mux.HandleFunc("GET "+pathConcept, a.concept(concepts[0]))
 	mux.HandleFunc("GET "+pathConceptAssistant, a.concept(concepts[1]))
@@ -306,6 +308,11 @@ func (a *App) overview(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) frame(w http.ResponseWriter, r *http.Request) {
 	a.render(w, r, 0, page{Key: "B-01", Title: "Rahmen", Crumbs: []shell.Crumb{{Text: "Referenz", Href: Home}, {Text: "Rahmen"}}}, frameView())
+}
+
+// lifecyclePage is the page of the browser check of the kit's scripts (scripts/screenshots/lifecycle.mjs).
+func (a *App) lifecyclePage(w http.ResponseWriter, r *http.Request) {
+	a.render(w, r, 0, page{Key: "B-01", Title: "Skripte", Crumbs: []shell.Crumb{{Text: "Referenz", Href: Home}, {Text: "Skripte"}}, withHTMX: true}, scriptsView())
 }
 
 func (a *App) start(w http.ResponseWriter, r *http.Request) {

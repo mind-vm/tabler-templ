@@ -35,6 +35,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -107,7 +108,7 @@ func Bar(p Props) templ.Component {
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Form).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 39, Col: 21}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 40, Col: 21}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -147,7 +148,7 @@ func Bar(p Props) templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(kit.Or(p.Message, kit.T(ctx).UnsavedChanges))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 51, Col: 50}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 52, Col: 50}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
@@ -165,7 +166,7 @@ func Bar(p Props) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(p.Info)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 54, Col: 45}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `blocks/actionbar/actionbar.templ`, Line: 55, Col: 45}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -188,47 +189,7 @@ func Bar(p Props) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Var7 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">\n\t\t\t(function () {\n\t\t\t\tvar formOf = function (bar) {\n\t\t\t\t\treturn bar.dataset.form ? document.getElementById(bar.dataset.form) : bar.closest('form');\n\t\t\t\t};\n\t\t\t\tvar barOf = function (form) {\n\t\t\t\t\tvar all = document.querySelectorAll('[data-kit-actionbar]');\n\t\t\t\t\tfor (var i = 0; i < all.length; i++) if (formOf(all[i]) === form) return all[i];\n\t\t\t\t\treturn null;\n\t\t\t\t};\n\t\t\t\tvar mark = function (e) {\n\t\t\t\t\tvar form = e.target.form || (e.target.closest && e.target.closest('form'));\n\t\t\t\t\tvar bar = form && barOf(form);\n\t\t\t\t\tif (bar) bar.setAttribute('data-dirty', '');\n\t\t\t\t};\n\t\t\t\tdocument.addEventListener('input', mark);\n\t\t\t\tdocument.addEventListener('change', mark);\n\t\t\t\tdocument.addEventListener('reset', function (e) {\n\t\t\t\t\tvar bar = barOf(e.target);\n\t\t\t\t\tif (bar) bar.removeAttribute('data-dirty');\n\t\t\t\t});\n\t\t\t\tdocument.addEventListener('submit', function (e) {\n\t\t\t\t\tvar bar = barOf(e.target);\n\t\t\t\t\tif (bar) bar.setAttribute('data-submitting', '');\n\t\t\t\t});\n\t\t\t\twindow.addEventListener('beforeunload', function (e) {\n\t\t\t\t\tvar bars = document.querySelectorAll('[data-kit-actionbar][data-guard][data-dirty]:not([data-submitting])');\n\t\t\t\t\tif (bars.length) { e.preventDefault(); e.returnValue = ''; }\n\t\t\t\t});\n\t\t\t})();\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = script.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Once("actionbar", actionbarJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -237,7 +198,6 @@ func Bar(p Props) templ.Component {
 }
 
 var styles = csp.Sheet("blocks/actionbar", css)
-var script = templ.NewOnceHandle()
 
 const css = `.kit-actionbar{position:sticky;bottom:0;z-index:1010;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:1.5rem;padding:.75rem 1rem;background:var(--tblr-bg-surface);border:var(--tblr-border-width) solid var(--tblr-border-color);border-radius:var(--tblr-border-radius-lg);box-shadow:0 -.25rem 1rem rgba(var(--tblr-body-color-rgb),.06)}
 .kit-actionbar-state{display:flex;align-items:center;gap:.5rem;min-width:0;color:var(--tblr-secondary)}
@@ -245,5 +205,36 @@ const css = `.kit-actionbar{position:sticky;bottom:0;z-index:1010;display:flex;f
 .kit-actionbar[data-dirty] .kit-actionbar-dirty{display:inline-flex}
 .kit-actionbar[data-dirty] .kit-actionbar-info{display:none}
 .kit-actionbar-buttons{margin-left:auto}`
+
+// actionbarJS is the script of actionbar (plugin.Once: once per page, however often it is rendered).
+const actionbarJS = `(function () {
+	var formOf = function (bar) {
+		return bar.dataset.form ? document.getElementById(bar.dataset.form) : bar.closest('form');
+	};
+	var barOf = function (form) {
+		var all = document.querySelectorAll('[data-kit-actionbar]');
+		for (var i = 0; i < all.length; i++) if (formOf(all[i]) === form) return all[i];
+		return null;
+	};
+	var mark = function (e) {
+		var form = e.target.form || (e.target.closest && e.target.closest('form'));
+		var bar = form && barOf(form);
+		if (bar) bar.setAttribute('data-dirty', '');
+	};
+	document.addEventListener('input', mark);
+	document.addEventListener('change', mark);
+	document.addEventListener('reset', function (e) {
+		var bar = barOf(e.target);
+		if (bar) bar.removeAttribute('data-dirty');
+	});
+	document.addEventListener('submit', function (e) {
+		var bar = barOf(e.target);
+		if (bar) bar.setAttribute('data-submitting', '');
+	});
+	window.addEventListener('beforeunload', function (e) {
+		var bars = document.querySelectorAll('[data-kit-actionbar][data-guard][data-dirty]:not([data-submitting])');
+		if (bars.length) { e.preventDefault(); e.returnValue = ''; }
+	});
+})();`
 
 var _ = templruntime.GeneratedTemplate

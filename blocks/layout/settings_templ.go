@@ -12,7 +12,7 @@ import templruntime "github.com/a-h/templ/runtime"
 import (
 	"context"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -799,8 +799,6 @@ func themeSetting(id string, s ThemeSetting) templ.Component {
 	})
 }
 
-var themeSettingsOnce = templ.NewOnceHandle()
-
 // themeSettingsScript is the preview's settings script: it applies a choice to <html>, saves it where
 // Tabler's theme script reads it (localStorage tabler-<key>) and keeps the URL in step.
 func themeSettingsScript() templ.Component {
@@ -820,52 +818,78 @@ func themeSettingsScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var38 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-			if !templ_7745c5c3_IsBuffer {
-				defer func() {
-					templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-					if templ_7745c5c3_Err == nil {
-						templ_7745c5c3_Err = templ_7745c5c3_BufErr
-					}
-				}()
-			}
-			ctx = templ.InitializeContext(ctx)
-			{
-				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
-				templ_7745c5c3_Buffer := templ.GetBuffer()
-				var templ_7745c5c3_ElementScripts []templ.ComponentScript
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, "<script")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 73, ">\n\t\t\tdocument.addEventListener('DOMContentLoaded', function () {\n\t\t\t\tdocument.querySelectorAll('form[data-theme-settings]').forEach(function (form) {\n\t\t\t\t\tvar cfg = JSON.parse(form.getAttribute('data-theme-settings'));\n\t\t\t\t\tvar defaults = cfg.defaults, presets = cfg.presets, links = cfg.links || {};\n\t\t\t\t\tvar url = new URL(window.location);\n\t\t\t\t\tvar store = {\n\t\t\t\t\t\tget: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },\n\t\t\t\t\t\tset: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },\n\t\t\t\t\t\tremove: function (k) { try { localStorage.removeItem(k); } catch (e) {} },\n\t\t\t\t\t};\n\t\t\t\t\t// The default state is the absence of the attribute, as in the theme script.\n\t\t\t\t\tfunction apply(key, value) {\n\t\t\t\t\t\tvar applied = value;\n\t\t\t\t\t\tif (key === 'theme' && value === 'auto') applied = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';\n\t\t\t\t\t\tif (applied !== defaults[key]) document.documentElement.setAttribute('data-bs-' + key, applied);\n\t\t\t\t\t\telse document.documentElement.removeAttribute('data-bs-' + key);\n\t\t\t\t\t}\n\t\t\t\t\t// A stored choice wins, then what the page rendered, then the default. data-bs-theme holds the\n\t\t\t\t\t// resolved mode, so it is not read back.\n\t\t\t\t\tfunction current(key) {\n\t\t\t\t\t\tvar rendered = key === 'theme' ? null : document.documentElement.getAttribute('data-bs-' + key);\n\t\t\t\t\t\treturn store.get('tabler-' + key) || rendered || defaults[key];\n\t\t\t\t\t}\n\t\t\t\t\tfunction toggleGroups() {\n\t\t\t\t\t\tvar vertical = current('navbar-position') === 'vertical';\n\t\t\t\t\t\tvar hide = function (keys, hidden) {\n\t\t\t\t\t\t\t(keys || []).forEach(function (k) { var g = form.querySelector('[data-theme-setting=\"' + k + '\"]'); if (g) g.hidden = hidden; });\n\t\t\t\t\t\t};\n\t\t\t\t\t\thide(cfg.sidebarOnly, !vertical);\n\t\t\t\t\t\thide(cfg.navbarOnly, vertical);\n\t\t\t\t\t}\n\t\t\t\t\tfunction set(key, value) { apply(key, value); store.set('tabler-' + key, value); url.searchParams.set(key, value); }\n\t\t\t\t\tfunction matches(values) { return Object.keys(values).every(function (k) { return current(k) === values[k]; }); }\n\t\t\t\t\tfunction check() {\n\t\t\t\t\t\tObject.keys(defaults).forEach(function (key) {\n\t\t\t\t\t\t\tvar value = current(key);\n\t\t\t\t\t\t\tform.querySelectorAll('[name=\"' + key + '\"]').forEach(function (r) { r.checked = r.value === value; });\n\t\t\t\t\t\t});\n\t\t\t\t\t\tObject.keys(presets).forEach(function (name) {\n\t\t\t\t\t\t\tform.querySelectorAll('[name=\"' + name + '\"]').forEach(function (r) { r.checked = matches(presets[name][r.value]); });\n\t\t\t\t\t\t});\n\t\t\t\t\t\ttoggleGroups();\n\t\t\t\t\t}\n\t\t\t\t\tform.addEventListener('change', function (e) {\n\t\t\t\t\t\tvar name = e.target.name, value = e.target.value;\n\t\t\t\t\t\tif (name in presets) Object.keys(presets[name][value]).forEach(function (k) { set(k, presets[name][value][k]); });\n\t\t\t\t\t\telse if (name in defaults) set(name, value);\n\t\t\t\t\t\t// An option that brings other settings along, e.g. a theme's colors and font.\n\t\t\t\t\t\tif (links[name] && links[name][value]) Object.keys(links[name][value]).forEach(function (k) { set(k, links[name][value][k]); });\n\t\t\t\t\t\ttoggleGroups();\n\t\t\t\t\t\t// Plugins that measured the old width (charts, maps) need a nudge.\n\t\t\t\t\t\twindow.dispatchEvent(new Event('resize'));\n\t\t\t\t\t\thistory.pushState({}, '', url);\n\t\t\t\t\t});\n\t\t\t\t\tform.querySelector('[data-theme-reset]').addEventListener('click', function () {\n\t\t\t\t\t\tObject.keys(defaults).forEach(function (key) { apply(key, defaults[key]); store.remove('tabler-' + key); url.searchParams.delete(key); });\n\t\t\t\t\t\tcheck();\n\t\t\t\t\t\twindow.dispatchEvent(new Event('resize'));\n\t\t\t\t\t\thistory.pushState({}, '', url);\n\t\t\t\t\t});\n\t\t\t\t\tcheck();\n\t\t\t\t});\n\t\t\t});\n\t\t</script>")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			return nil
-		})
-		templ_7745c5c3_Err = themeSettingsOnce.Once().Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = plugin.Start("theme-settings", themeSettingsJS).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+// themeSettingsJS is the script of theme-settings (plugin.Start: once per page, however often it is rendered).
+const themeSettingsJS = `function (root) {
+	root.querySelectorAll('form[data-theme-settings]:not([data-kit-ready])').forEach(function (form) {
+		form.setAttribute('data-kit-ready', '');
+		var cfg = JSON.parse(form.getAttribute('data-theme-settings'));
+		var defaults = cfg.defaults, presets = cfg.presets, links = cfg.links || {};
+		var url = new URL(window.location);
+		var store = {
+			get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+			set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+			remove: function (k) { try { localStorage.removeItem(k); } catch (e) {} },
+		};
+		// The default state is the absence of the attribute, as in the theme script.
+		function apply(key, value) {
+			var applied = value;
+			if (key === 'theme' && value === 'auto') applied = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+			if (applied !== defaults[key]) document.documentElement.setAttribute('data-bs-' + key, applied);
+			else document.documentElement.removeAttribute('data-bs-' + key);
+		}
+		// A stored choice wins, then what the page rendered, then the default. data-bs-theme holds the
+		// resolved mode, so it is not read back.
+		function current(key) {
+			var rendered = key === 'theme' ? null : document.documentElement.getAttribute('data-bs-' + key);
+			return store.get('tabler-' + key) || rendered || defaults[key];
+		}
+		function toggleGroups() {
+			var vertical = current('navbar-position') === 'vertical';
+			var hide = function (keys, hidden) {
+				(keys || []).forEach(function (k) { var g = form.querySelector('[data-theme-setting="' + k + '"]'); if (g) g.hidden = hidden; });
+			};
+			hide(cfg.sidebarOnly, !vertical);
+			hide(cfg.navbarOnly, vertical);
+		}
+		function set(key, value) { apply(key, value); store.set('tabler-' + key, value); url.searchParams.set(key, value); }
+		function matches(values) { return Object.keys(values).every(function (k) { return current(k) === values[k]; }); }
+		function check() {
+			Object.keys(defaults).forEach(function (key) {
+				var value = current(key);
+				form.querySelectorAll('[name="' + key + '"]').forEach(function (r) { r.checked = r.value === value; });
+			});
+			Object.keys(presets).forEach(function (name) {
+				form.querySelectorAll('[name="' + name + '"]').forEach(function (r) { r.checked = matches(presets[name][r.value]); });
+			});
+			toggleGroups();
+		}
+		form.addEventListener('change', function (e) {
+			var name = e.target.name, value = e.target.value;
+			if (name in presets) Object.keys(presets[name][value]).forEach(function (k) { set(k, presets[name][value][k]); });
+			else if (name in defaults) set(name, value);
+			// An option that brings other settings along, e.g. a theme's colors and font.
+			if (links[name] && links[name][value]) Object.keys(links[name][value]).forEach(function (k) { set(k, links[name][value][k]); });
+			toggleGroups();
+			// Plugins that measured the old width (charts, maps) need a nudge.
+			window.dispatchEvent(new Event('resize'));
+			history.pushState({}, '', url);
+		});
+		form.querySelector('[data-theme-reset]').addEventListener('click', function () {
+			Object.keys(defaults).forEach(function (key) { apply(key, defaults[key]); store.remove('tabler-' + key); url.searchParams.delete(key); });
+			check();
+			window.dispatchEvent(new Event('resize'));
+			history.pushState({}, '', url);
+		});
+		check();
+	});
+}`
 
 var _ = templruntime.GeneratedTemplate

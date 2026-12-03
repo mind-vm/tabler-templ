@@ -7,7 +7,7 @@ import (
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
-	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/modal"
 )
@@ -192,15 +192,7 @@ templ ConfirmDelete(p ConfirmDeleteProps) {
 
 // enableScript enables the button named in a check box's data-enables while the box is ticked.
 templ enableScript() {
-	<script { csp.Nonce(ctx)... }>
-		if (!window.__kitEnables) {
-			window.__kitEnables = true
-			document.addEventListener("change", (e) => {
-				const id = e.target.getAttribute && e.target.getAttribute("data-enables")
-				if (id) document.getElementById(id).disabled = !e.target.checked
-			})
-		}
-	</script>
+	@plugin.Once("enables", enablesJS)
 }
 
 type ChangePasswordProps struct {
@@ -267,19 +259,23 @@ templ passwordGroup(id, name, placeholder, autofill string) {
 
 // matchScript shows the mismatch message and blocks submitting while the new passwords differ.
 templ matchScript() {
-	<script { csp.Nonce(ctx)... }>
-		if (!window.__kitPasswordMatch) {
-			window.__kitPasswordMatch = true
-			const check = (f) => {
-				const id = f.getAttribute("data-password-match")
-				const a = document.getElementById(id), b = document.getElementById(id.replace(/-new$/, "-confirm"))
-				const bad = b.value !== "" && a.value !== b.value
-				document.getElementById(id.replace(/-new$/, "-mismatch")).classList.toggle("d-none", !bad)
-				b.classList.toggle("is-invalid", bad)
-				return !bad
-			}
-			document.addEventListener("input", (e) => { const f = e.target.closest("form[data-password-match]"); if (f) check(f) })
-			document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-password-match]"); if (f && !check(f)) e.preventDefault() })
-		}
-	</script>
+	@plugin.Once("password-match", passwordMatchJS)
 }
+
+// enablesJS is the script of enables (plugin.Once: once per page, however often it is rendered).
+const enablesJS = `document.addEventListener("change", (e) => {
+	const id = e.target.getAttribute && e.target.getAttribute("data-enables")
+	if (id) document.getElementById(id).disabled = !e.target.checked
+})`
+
+// passwordMatchJS is the script of password-match (plugin.Once: once per page, however often it is rendered).
+const passwordMatchJS = `const check = (f) => {
+	const id = f.getAttribute("data-password-match")
+	const a = document.getElementById(id), b = document.getElementById(id.replace(/-new$/, "-confirm"))
+	const bad = b.value !== "" && a.value !== b.value
+	document.getElementById(id.replace(/-new$/, "-mismatch")).classList.toggle("d-none", !bad)
+	b.classList.toggle("is-invalid", bad)
+	return !bad
+}
+document.addEventListener("input", (e) => { const f = e.target.closest("form[data-password-match]"); if (f) check(f) })
+document.addEventListener("submit", (e) => { const f = e.target.closest("form[data-password-match]"); if (f && !check(f)) e.preventDefault() })`

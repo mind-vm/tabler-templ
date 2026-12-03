@@ -10,6 +10,7 @@ package player
 import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/versions"
 )
@@ -93,28 +94,23 @@ func init() {
 	cdn.Register("player", "plyr", Version, "dist/plyr.css", "dist/plyr.min.js", "dist/plyr.svg")
 }
 
-var once = templ.NewOnceHandle()
-
 // Script starts every player on the page; Player renders it once per page. The players are in
 // window.tabler_player by element id.
 templ Script() {
-	@once.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				if (window.tablerPlayers) return;
-				function init(root) {
-					if (!window.Plyr) return;
-					window.tabler_player = window.tabler_player || {};
-					(root || document).querySelectorAll('[data-tabler-player]').forEach(function (el) {
-						if (el.plyr) return;
-						el.plyr = new Plyr(el, el.dataset.plyrIcons ? { iconUrl: el.dataset.plyrIcons } : {});
-						if (el.id) window.tabler_player[el.id] = el.plyr;
-					});
-				}
-				window.tablerPlayers = { init: init };
-				document.readyState !== 'loading' ? init() : document.addEventListener('DOMContentLoaded', function () { init(); }, { once: true });
-				document.addEventListener('htmx:afterSettle', function (e) { init(e.target); });
-			})();
-		</script>
-	}
+	@plugin.Start("player", playerJS)
 }
+
+// playerJS is the script of player (plugin.Start: once per page, however often it is rendered).
+const playerJS = `(function () {
+	function init(root) {
+		if (!window.Plyr) return;
+		window.tabler_player = window.tabler_player || {};
+		(root || document).querySelectorAll('[data-tabler-player]').forEach(function (el) {
+			if (el.plyr) return;
+			el.plyr = new Plyr(el, el.dataset.plyrIcons ? { iconUrl: el.dataset.plyrIcons } : {});
+			if (el.id) window.tabler_player[el.id] = el.plyr;
+		});
+	}
+	window.tablerPlayers = { init: init };
+	return init;
+})()`

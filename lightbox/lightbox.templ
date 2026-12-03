@@ -11,6 +11,7 @@ package lightbox
 import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/versions"
 )
@@ -53,17 +54,14 @@ templ Library() {
 	<script { csp.Nonce(ctx)... } src={ LibraryURL() } defer></script>
 }
 
-var once = templ.NewOnceHandle()
-
 // script picks up links swapped in by htmx.
 templ script() {
-	@once.Once() {
-		<script { csp.Nonce(ctx)... }>
-			document.addEventListener('htmx:afterSettle', function () { window.refreshFsLightbox && window.refreshFsLightbox(); });
-		</script>
-	}
+	@plugin.Once("lightbox", lightboxJS)
 }
 
 func init() {
 	cdn.Register("lightbox", "fslightbox", Version, "index.js")
 }
+
+// lightboxJS is the script of lightbox (plugin.Once: once per page, however often it is rendered).
+const lightboxJS = `document.addEventListener('htmx:afterSettle', function () { window.refreshFsLightbox && window.refreshFsLightbox(); });`
