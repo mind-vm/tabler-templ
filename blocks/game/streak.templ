@@ -1,0 +1,65 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+templ streakBody(p StreakProps) {
+	<div class="kit-game-streak-head">
+		<span class="kit-game-flame" aria-hidden="true">
+			@icon.Icon("ti-flame")
+		</span>
+		<div class="kit-game-streak-count">
+			<span class="kit-game-streak-days">{ streakText(ctx, p) }</span>
+			if p.Best > 0 {
+				<span class="kit-game-streak-best text-secondary">{ bestText(ctx, p) }</span>
+			}
+		</div>
+	</div>
+	if len(p.Days) > 0 {
+		<ol class="kit-game-week" aria-label={ kit.T(ctx).Game.ThisWeek }>
+			for _, d := range p.Days {
+				<li class={ "kit-game-day kit-game-day-" + dayState(d) } { dayAttrs(d)... }>
+					<span class="visually-hidden">{ dayText(ctx, d) }</span>
+					<span class="kit-game-day-name" aria-hidden="true">{ shortDay(ctx, d) }</span>
+					<span class="kit-game-day-mark" aria-hidden="true">
+						if d.icon() != "" {
+							@icon.Icon(d.icon())
+						}
+					</span>
+				</li>
+			}
+		</ol>
+	}
+	if p.AtRisk {
+		<p class="kit-game-risk">
+			@icon.Icon("ti-alert-triangle")
+			<span>{ kit.T(ctx).Game.AtRisk }</span>
+		</p>
+	}
+}
+
+// Streak shows the days in a row with a week strip: a glyph per day (check, cross, snowflake, flame, dashed
+// circle) under its short weekday from the locale. Today carries aria-current="date"; each day reads out as
+// "Monday: completed". AtRisk adds a hint in words and a flickering flame. Static HTML, no JavaScript.
+templ Streak(p StreakProps) {
+	@Styles()
+	<div class={ streakClasses(p) } { p.Attributes... }>
+		if p.Card {
+			if p.Title != "" {
+				<div class="card-header">
+					<h3 class="card-title">{ p.Title }</h3>
+				</div>
+			}
+			<div class="card-body">
+				@streakBody(p)
+			</div>
+		} else {
+			if p.Title != "" {
+				<h3 class="kit-game-board-title mb-3">{ p.Title }</h3>
+			}
+			@streakBody(p)
+		}
+	</div>
+}
