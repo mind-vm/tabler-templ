@@ -1,0 +1,95 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/progress"
+)
+
+// Styles renders the package's CSS once per page; the blocks render it themselves.
+templ Styles() {
+	@styles
+}
+
+// LevelBadge is the number chip of a level, e.g. in the user menu. The number shows; screen readers read
+// "Level 12".
+templ LevelBadge(level int, props ...BadgeProps) {
+	{{ p := kit.First(props) }}
+	@Styles()
+	<span
+		class={ badgeClasses(p) }
+		{ p.Attributes... }
+		if p.Decorative {
+			aria-hidden="true"
+		}
+	>
+		if p.Decorative {
+			{ locale.From(ctx).Int(int64(level)) }
+		} else {
+			<span class="visually-hidden">{ levelText(ctx, level) }</span>
+			<span aria-hidden="true">{ locale.From(ctx).Int(int64(level)) }</span>
+		}
+	</span>
+}
+
+// bar is the XP bar: a progress bar that reads "1,250 of 2,000 XP" and is labelled with the level.
+templ bar(p LevelProps) {
+	@progress.Progress(progress.Props{
+		Value:      p.pct(),
+		Size:       progress.SizeSmall,
+		Label:      levelText(ctx, p.Level),
+		ValueText:  xpText(ctx, p),
+		Attributes: barAttrs(p),
+	})
+}
+
+// Level is a player's level: the badge, the rank's name, the XP bar and what is left to the next level.
+// The bar grows from From to XP once, for people who have not asked for reduced motion.
+templ Level(p LevelProps) {
+	@Styles()
+	<div class={ levelClasses(p) } { p.Attributes... }>
+		@LevelBadge(p.Level, BadgeProps{Size: p.Size, LevelUp: p.LevelUp, Decorative: p.Title == ""})
+		<div class="kit-game-level-body">
+			<div class="kit-game-level-head">
+				<span class="kit-game-level-title">{ kit.Or(p.Title, levelText(ctx, p.Level)) }</span>
+				<span class="kit-game-level-xp text-secondary">{ xpText(ctx, p) }</span>
+			</div>
+			@bar(p)
+			if p.Size != SizeSmall {
+				<div class="kit-game-level-foot text-secondary">
+					if !p.top() {
+						{ toNext(ctx, p) }
+					}
+					if p.Total > 0 {
+						if !p.top() {
+							<span aria-hidden="true">·</span>
+						}
+						{ total(ctx, p) }
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+// AvatarRing is an avatar with a ring that shows the progress in the level and the level at its corner.
+templ AvatarRing(a avatar.Props, p LevelProps) {
+	@Styles()
+	<span class={ ringClasses(p) } { p.Attributes... }>
+		<span
+			class="kit-game-ring-bar"
+			role="progressbar"
+			aria-valuemin="0"
+			aria-valuemax="100"
+			aria-valuenow={ cssNum(p.pct()) }
+			aria-valuetext={ xpText(ctx, p) }
+			aria-label={ levelText(ctx, p.Level) }
+			{ ringAttrs(p)... }
+		></span>
+		@avatar.Avatar(a)
+		<span class="kit-game-ring-badge">
+			@LevelBadge(p.Level, BadgeProps{Size: SizeSmall, Decorative: true, LevelUp: p.LevelUp})
+		</span>
+	</span>
+}

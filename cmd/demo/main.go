@@ -100,6 +100,7 @@ func handler() http.Handler {
 	copilot.Register(mux)
 	reference.Register(mux)
 	motionRoutes(mux)
+	gameRoutes(mux)
 	soundRoutes(mux)
 	if vendorDir != "" {
 		mux.Handle("GET /npm/", http.StripPrefix("/npm/", http.FileServer(http.Dir(vendorDir))))

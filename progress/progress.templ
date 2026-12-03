@@ -31,6 +31,9 @@ type Props struct {
 	// ShowValue prints the value in the bar; otherwise it is only read out (visually-hidden).
 	ShowValue     bool
 	Label         string // aria-label, default "<value>% Complete"
+	// ValueText is aria-valuetext, the read-out of a value that is not a plain percentage, e.g.
+	// "1,250 of 2,000 XP". Empty: none, and the value is read as a percentage.
+	ValueText     string
 	Indeterminate bool   // a moving bar for an unknown duration
 	Striped       bool
 	Animated      bool // animated stripes
@@ -80,6 +83,9 @@ templ Progress(props ...Props) {
 				aria-valuemin="0"
 				aria-valuemax="100"
 				aria-label={ kit.Or(p.Label, done(ctx, p.Value)) }
+				if p.ValueText != "" {
+					aria-valuetext={ p.ValueText }
+				}
 			>
 				if p.ShowValue {
 					{ pct(ctx, p.Value) }

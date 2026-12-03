@@ -47,6 +47,30 @@ var Markings = []Marking{
 	{Name: "external", Dot: "#B45309", Text: "#92400E", DarkText: "#FCD34D", DarkDot: "#D97706"},
 }
 
+// Tier is a medal or rarity colour of the game blocks (package blocks/game): gold, silver and bronze for the
+// top ranks, epic for rare things (the violet of the internal marking; legendary is gold, rare is the blue
+// signal, common the grays). Like a signal it means the same in every theme. Dot is for rings and fills (at
+// least 3:1 against the page); Text is its tone for text (at least 4.5:1); On is the colour of a number or
+// glyph on a filled Dot (at least 4.5:1). DarkText, DarkDot and DarkOn are the tones in dark mode.
+type Tier struct {
+	Name     string // "gold"
+	Dot      string
+	Text     string
+	On       string
+	DarkText string
+	DarkDot  string
+	DarkOn   string
+}
+
+// Tiers are the medal and rarity colours, written as --kit-tier-<name>, -text and -on by SignalCSS. A theme
+// or an app may set the custom properties itself.
+var Tiers = []Tier{
+	{Name: "gold", Dot: "#B07A00", Text: "#7A5200", On: "#1F1500", DarkText: "#FDE047", DarkDot: "#FACC15", DarkOn: "#1F1500"},
+	{Name: "silver", Dot: "#7A828E", Text: "#4B5563", On: "#0F172A", DarkText: "#E2E8F0", DarkDot: "#CBD5E1", DarkOn: "#0F172A"},
+	{Name: "bronze", Dot: "#A8612A", Text: "#8A4B1C", On: "#FFFFFF", DarkText: "#EBB88A", DarkDot: "#D08B54", DarkOn: "#1C0F05"},
+	{Name: "epic", Dot: "#7C3AED", Text: "#6D28D9", On: "#FFFFFF", DarkText: "#C4B5FD", DarkDot: "#8B5CF6", DarkOn: "#0F0A1F"},
+}
+
 // Backgrounds the tones are checked on: the islands and the grey ground, and in dark mode Tabler's dark
 // surfaces. Pills (10 % of the dot) are checked on both, alerts (16 %) on the island, where Tabler mixes them.
 var (
@@ -105,6 +129,9 @@ func SignalCSS() string {
 	for _, m := range Markings {
 		fmt.Fprintf(&b, "--kit-mark-%s:%s;--kit-mark-%s-text:%s;--kit-mark-%s-bg:color-mix(in oklab,%s 10%%,transparent);", m.Name, m.Dot, m.Name, m.Text, m.Name, m.Dot)
 	}
+	for _, t := range Tiers {
+		fmt.Fprintf(&b, "--kit-tier-%s:%s;--kit-tier-%s-text:%s;--kit-tier-%s-on:%s;", t.Name, t.Dot, t.Name, t.Text, t.Name, t.On)
+	}
 	b.WriteString("}[data-bs-theme=dark]{")
 	for _, s := range Signals {
 		fmt.Fprintf(&b, "--kit-signal-%s-text:%s;", s.Name, s.DarkText)
@@ -120,6 +147,9 @@ func SignalCSS() string {
 		if m.DarkDot != "" {
 			fmt.Fprintf(&b, "--kit-mark-%s:%s;", m.Name, m.DarkDot)
 		}
+	}
+	for _, t := range Tiers {
+		fmt.Fprintf(&b, "--kit-tier-%s:%s;--kit-tier-%s-text:%s;--kit-tier-%s-on:%s;", t.Name, t.DarkDot, t.Name, t.DarkText, t.Name, t.DarkOn)
 	}
 	b.WriteString("}")
 	for _, s := range Signals {
