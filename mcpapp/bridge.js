@@ -7,6 +7,7 @@
 	if (window.mcpApp) return;
 	var me = document.currentScript;
 	var KEY = me.dataset.key, VERSION = me.dataset.protocol, hostStyles = me.hasAttribute('data-host-styles');
+	var HOST_KEY = me.dataset.hostKey, ERROR = me.dataset.error || 'Error', refreshTool = me.dataset.refresh || '';
 	var host = window.parent;
 	var standalone = host === window;
 	var seq = 0, pending = {}, context = {};
@@ -87,7 +88,7 @@
 	};
 	var htmlOf = function (r) {
 		if (!r) return null;
-		if (r.isError) return '<div class="alert alert-danger" role="alert">' + esc(textOf(r) || 'Error') + '</div>';
+		if (r.isError) return '<div class="alert alert-danger" role="alert">' + esc(textOf(r) || ERROR) + '</div>';
 		var h = (r._meta && r._meta[KEY]) || (r.structuredContent && r.structuredContent[KEY]);
 		return typeof h === 'string' ? h : null;
 	};
@@ -110,6 +111,28 @@
 		swap(document.querySelector('[data-mcp-result]'), htmlOf(r), false);
 	};
 
+	// Language: every tools/call carries the host's locale, theme and time zone in params._meta, so the
+	// server renders in the host's language. The model's own call does not; with a refresh tool the view
+	// calls it once the first result is in (and again when the host changes its language) with the
+	// arguments of the call that opened the view.
+	var primary = function (tag) { return String(tag || '').toLowerCase().split('-')[0]; };
+	var hostMeta = function () {
+		var h = {};
+		if (context.locale) h.locale = context.locale;
+		if (context.theme) h.theme = context.theme;
+		if (context.timeZone) h.timeZone = context.timeZone;
+		if (!HOST_KEY || !Object.keys(h).length) return null;
+		var m = {};
+		m[HOST_KEY] = h;
+		return m;
+	};
+	var toolArgs = {}, hasResult = false, renderedLang = primary(document.documentElement.getAttribute('lang'));
+	var refresh = function () {
+		if (!refreshTool || !hasResult || !context.locale || primary(context.locale) === renderedLang) return;
+		renderedLang = primary(context.locale);
+		call(refreshTool, toolArgs).then(showResult, function (err) { emit(null, 'error', { name: refreshTool, error: err }); });
+	};
+
 	// Messages from the host: responses to our requests, requests (teardown, ping) and notifications.
 	window.addEventListener('message', function (e) {
 		if (e.source !== host) return;
@@ -125,11 +148,11 @@
 		}
 		var params = m.params || {};
 		switch (m.method) {
-			case 'ui/notifications/tool-input': emit(null, 'tool-input', params.arguments || {}); break;
+			case 'ui/notifications/tool-input': toolArgs = params.arguments || {}; emit(null, 'tool-input', toolArgs); break;
 			case 'ui/notifications/tool-input-partial': emit(null, 'tool-input-partial', params.arguments || {}); break;
-			case 'ui/notifications/tool-result': showResult(params); emit(null, 'tool-result', params); break;
+			case 'ui/notifications/tool-result': showResult(params); emit(null, 'tool-result', params); hasResult = true; refresh(); break;
 			case 'ui/notifications/tool-cancelled': emit(null, 'tool-cancelled', params); break;
-			case 'ui/notifications/host-context-changed': applyContext(params); emit(null, 'host-context', context); break;
+			case 'ui/notifications/host-context-changed': applyContext(params); emit(null, 'host-context', context); refresh(); break;
 		}
 		if (m.id != null) {
 			if (m.method === 'ui/resource-teardown') emit(null, 'teardown', params);
@@ -156,7 +179,13 @@
 	}
 
 	// The calls the attributes make; also window.mcpApp for the app's own scripts.
-	var call = function (name, args) { return ready.then(function () { return send('tools/call', { name: name, arguments: args || {} }); }); };
+	var call = function (name, args) {
+		return ready.then(function () {
+			var p = { name: name, arguments: args || {} }, m = hostMeta();
+			if (m) p._meta = m;
+			return send('tools/call', p);
+		});
+	};
 	var message = function (text) { return ready.then(function () { return send('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }); }); };
 	var openLink = function (url) { return ready.then(function () { return send('ui/open-link', { url: url }); }); };
 

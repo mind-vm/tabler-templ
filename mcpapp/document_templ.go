@@ -47,6 +47,13 @@ type Props struct {
 	// only the host's light or dark theme is applied and the view keeps Tabler's look.
 	HostStyles bool
 	Class      string // classes of the root element, default "p-3"
+	// RefreshOnLocale names an app-only tool that renders the same result as the tool that opened the view
+	// (it gets that tool's arguments). The model's first call carries no host language, so its result is in
+	// the server's; after it arrives the view calls this tool once, with the host's locale, and swaps the
+	// result in, so even the first view is in the host's language. It is called again when the host
+	// changes its language, and not at all when the host's language is the document's Lang. Off by default:
+	// it costs one round trip. The tool reads the locale with Context.
+	RefreshOnLocale string
 }
 
 // Document is the UI resource: an HTML document with Tabler, the kit's CSS and the bridge; the children
@@ -81,7 +88,7 @@ func Document(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Lang).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 49, Col: 16}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 56, Col: 16}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -99,7 +106,7 @@ func Document(p Props) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(p.Title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 55, Col: 19}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `mcpapp/document.templ`, Line: 62, Col: 19}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -150,7 +157,7 @@ func Document(p Props) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var4 = []any{kit.Or(p.Class, "p-3")}
+			var templ_7745c5c3_Var4 = []any{rootClass(p)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var4...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -227,11 +234,22 @@ func kitCSS() templ.Component {
 	})
 }
 
+func rootClass(p Props) string {
+	if p.Class != "" {
+		return p.Class
+	}
+	return "p-3"
+}
+
 func bridge(p Props) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		attr := func(k, v string) string { return " " + k + `="` + templ.EscapeString(v) + `"` }
 		open := "<script" + csp.Attr(ctx) + attr("data-key", MetaHTML) + attr("data-protocol", ProtocolVersion) +
-			attr("data-name", kit.Or(p.App, p.Title)) + attr("data-version", p.Version)
+			attr("data-name", kit.Or(p.App, p.Title)) + attr("data-version", p.Version) +
+			attr("data-host-key", MetaHost) + attr("data-error", kit.T(ctx).MCPApp.Error)
+		if p.RefreshOnLocale != "" {
+			open += attr("data-refresh", p.RefreshOnLocale)
+		}
 		if p.HostStyles {
 			open += " data-host-styles"
 		}
