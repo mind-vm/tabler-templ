@@ -306,17 +306,17 @@ func TestDetailDialog(t *testing.T) {
 func TestDetailScript(t *testing.T) {
 	ctx := kit.WithMessages(context.Background(), kit.German)
 	h := render(t, ctx, detail.Script(detail.ScriptConfig{DialogField: "_drawer", StateVar: "drawerZustand"}))
-	assert.True(t, strings.HasPrefix(h, "<script>(function(cfg){"))
+	assert.True(t, strings.HasPrefix(h, "<script>(function () {"), "guarded by plugin.Once")
 	assert.Contains(t, h, `"dialogField":"_drawer"`)
 	assert.Contains(t, h, `"returnField":"_return"`, "defaults for what is not set")
 	assert.Contains(t, h, `"stateVar":"drawerZustand"`)
 	assert.Contains(t, h, `"cancel":"Abbrechen"`)
 	assert.Contains(t, h, `"sectionHint":"Gespeichert wird nur dieser Abschnitt."`)
-	assert.Equal(t, 1, strings.Count(h, "</script>"))
+	assert.Equal(t, 2, strings.Count(h, "</script>"), "the document listeners and the setup")
 
 	// A configured name cannot end the script.
 	h = render(t, ctx, detail.Script(detail.ScriptConfig{StateVar: "</script><script>alert(1)"}))
-	assert.Equal(t, 1, strings.Count(h, "</script>"))
+	assert.Equal(t, 2, strings.Count(h, "</script>"), "the document listeners and the setup")
 }
 
 func TestCreate(t *testing.T) {

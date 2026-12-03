@@ -82,44 +82,6 @@ templ Drop(p DropProps) {
 	</div>
 }
 
-// Script shows the chosen file's name, sends forms with Submit, and handles drop areas. Once per page,
-// after Tabler's script.
-templ Script() {
-	@scriptOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				"use strict";
-				document.addEventListener("change", function (e) {
-					var f = e.target;
-					if (!f.matches || !f.matches("input[type=file]")) return;
-					var w = f.closest("[data-kit-upload]"), n = w && w.querySelector("[data-kit-upload-name]");
-					if (n) n.textContent = f.files.length ? Array.from(f.files).map(function (x) { return x.name; }).join(", ") : n.dataset.none;
-					if (f.hasAttribute("data-kit-upload-submit") && f.files.length && f.form) f.form.requestSubmit ? f.form.requestSubmit() : f.form.submit();
-				});
-				document.querySelectorAll("[data-kit-drop]").forEach(function (zone) {
-					var form = document.getElementById(zone.dataset.kitDrop), field = form && form.querySelector("input[type=file]");
-					if (!field) return;
-					var on = function (ev) { if (ev.dataTransfer && Array.from(ev.dataTransfer.types).indexOf("Files") >= 0) { ev.preventDefault(); zone.classList.add("kit-upload-over"); } };
-					zone.addEventListener("dragenter", on);
-					zone.addEventListener("dragover", on);
-					zone.addEventListener("dragleave", function (ev) { if (!zone.contains(ev.relatedTarget)) zone.classList.remove("kit-upload-over"); });
-					zone.addEventListener("drop", function (ev) {
-						zone.classList.remove("kit-upload-over");
-						if (!ev.dataTransfer || !ev.dataTransfer.files.length) return;
-						ev.preventDefault();
-						field.files = ev.dataTransfer.files;
-						field.dispatchEvent(new Event("change", { bubbles: true }));
-						var modal = form.closest(".modal"), bs = window.tabler && window.tabler.Modal ? window.tabler : window.bootstrap;
-						if (zone.hasAttribute("data-kit-drop-open") && modal && bs) bs.Modal.getOrCreateInstance(modal).show();
-						else if (!field.hasAttribute("data-kit-upload-submit")) form.requestSubmit ? form.requestSubmit() : form.submit();
-					});
-				});
-			})();
-		</script>
-	}
-}
-
-var scriptOnce = templ.NewOnceHandle()
 
 var styles = csp.Sheet("upload", css)
 

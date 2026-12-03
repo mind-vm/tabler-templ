@@ -42,6 +42,6 @@ func TestDrop(t *testing.T) {
 	h := render(t, de, upload.Drop(upload.DropProps{Form: "file-add", Open: true}))
 	assert.Contains(t, h, `data-kit-drop="file-add" data-kit-drop-open data-kit-drop-hint="Zum Hochladen loslassen"`)
 	s := render(t, de, templ.Join(upload.Script(), upload.Script()))
-	assert.Equal(t, 1, strings.Count(s, "<script"))
+	assert.Equal(t, 2, strings.Count(s, "<script"), "document listener and drop zones, once each")
 	assert.Contains(t, s, "field.files = ev.dataTransfer.files")
 }

@@ -33,6 +33,7 @@ import (
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -221,25 +222,20 @@ templ Locked(reason string) {
 // Script asks before a button or form with ConfirmAttribute submits and marks rows changed but not
 // saved yet. Put it after Tabler's script, once per page.
 templ Script() {
-	@scriptOnce.Once() {
-		<script { csp.Nonce(ctx)... }>
-			(function () {
-				"use strict";
-				document.addEventListener("submit", function (e) {
-					var b = e.submitter, f = e.target;
-					var q = (b && b.getAttribute("data-kit-confirm")) || (f.getAttribute && f.getAttribute("data-kit-confirm"));
-					if (q && !window.confirm(q)) { e.preventDefault(); e.stopImmediatePropagation(); }
-				}, true);
-				document.addEventListener("input", function (e) {
-					var row = e.target.closest ? e.target.closest("form.kit-rowedit-row") : null;
-					if (row) row.classList.add("kit-rowedit-changed");
-				});
-			})();
-		</script>
-	}
+	@plugin.Once("rowedit", script)
 }
 
-var scriptOnce = templ.NewOnceHandle()
+// script: the confirm runs in the capture phase, once per page, whatever the content swapped in.
+const script = `
+document.addEventListener("submit", function (e) {
+	var b = e.submitter, f = e.target;
+	var q = (b && b.getAttribute("data-kit-confirm")) || (f.getAttribute && f.getAttribute("data-kit-confirm"));
+	if (q && !window.confirm(q)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+document.addEventListener("input", function (e) {
+	var row = e.target.closest ? e.target.closest("form.kit-rowedit-row") : null;
+	if (row) row.classList.add("kit-rowedit-changed");
+});`
 
 var styles = csp.Sheet("blocks/rowedit", css+cards("sm", "575.98px")+cards("md", "767.98px")+cards("lg", "991.98px"))
 

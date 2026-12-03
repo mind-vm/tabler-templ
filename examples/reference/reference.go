@@ -391,7 +391,7 @@ func (a *App) customerWith(w http.ResponseWriter, r *http.Request, status int, s
 	}
 	offers := a.store.OffersOf(c.No)
 	a.render(w, r, status, page{Key: "B-04", Title: c.Name, Crumbs: []shell.Crumb{{Text: "Tagesgeschäft"}, {Text: "Kunden", Href: pathCustomers}, {Text: c.Name}},
-		HeadingExtra: customerHeading(c)}, customerView(c, offers, !a.store.ReadOnly(), st))
+		HeadingExtra: customerHeading(c), withHTMX: true}, customerView(c, offers, !a.store.ReadOnly(), st))
 }
 
 func (a *App) newCustomer(w http.ResponseWriter, r *http.Request) {
@@ -572,7 +572,7 @@ func (a *App) offerWith(w http.ResponseWriter, r *http.Request, status int, st d
 		act = submitButton(o)
 	}
 	a.render(w, r, status, page{Key: "B-05", Title: o.No + " · " + o.Title, Heading: o.Title, Actions: act, HeadingExtra: offerHeading(o),
-		Crumbs: []shell.Crumb{{Text: "Tagesgeschäft"}, {Text: "Angebote", Href: pathOffers}, {Text: o.No}}}, offerView(o, c, edit, st))
+		Crumbs: []shell.Crumb{{Text: "Tagesgeschäft"}, {Text: "Angebote", Href: pathOffers}, {Text: o.No}}, withHTMX: true}, offerView(o, c, edit, st))
 }
 
 func (a *App) offerFailed(w http.ResponseWriter, r *http.Request, err error, st dialogState) {

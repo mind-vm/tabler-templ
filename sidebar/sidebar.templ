@@ -20,12 +20,12 @@ package sidebar
 
 import (
 	"context"
-	"io"
 	"strconv"
 	"strings"
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -47,12 +47,10 @@ templ Styles() {
 	@styles
 }
 
-// Script renders the toggle script; put it at the end of <body>. It carries templ's nonce, if set.
+// Script renders the toggle script; put it at the end of <body>. It carries templ's nonce, if set. Its
+// listeners sit on document and are added once per page, so it may be rendered again in swapped content.
 func Script() templ.Component {
-	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		_, err := io.WriteString(w, csp.Open(ctx, "script")+script+"</script>")
-		return err
-	})
+	return plugin.Once("sidebar", script)
 }
 
 type Props struct {
