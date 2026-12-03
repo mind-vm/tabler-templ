@@ -115,3 +115,18 @@ func TestHost(t *testing.T) {
 		t.Errorf("unknown resource: %v %v", err, res.Status)
 	}
 }
+
+func TestDemoTableOffersContextAndFullscreen(t *testing.T) {
+	res, err := New(NewStore()).Resource(context.Background(), ResourceURI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The demo needs no browser feature, so it asks for none.
+	if _, ok := res["_meta"].(map[string]any)["ui"].(map[string]any)["permissions"]; ok {
+		t.Error("the demo declares permissions it does not use")
+	}
+	h := html(t, New(NewStore()).Call(context.Background(), "list_orders", nil, nil))
+	if !strings.Contains(h, `data-mcp-context="The user is looking at the order list: A-1001, A-1002`) || !strings.Contains(h, `data-mcp-display="fullscreen"`) {
+		t.Errorf("table lacks the model context or the fullscreen button:\n%s", h)
+	}
+}

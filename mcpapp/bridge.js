@@ -7,6 +7,7 @@
 	if (window.mcpApp) return;
 	var me = document.currentScript;
 	var KEY = me.dataset.key, VERSION = me.dataset.protocol, hostStyles = me.hasAttribute('data-host-styles');
+	var MODES = (me.dataset.displayModes || '').split(',').filter(Boolean);
 	var HOST_KEY = me.dataset.hostKey, ERROR = me.dataset.error || 'Error', refreshTool = me.dataset.refresh || '';
 	var host = window.parent;
 	var standalone = host === window;
@@ -38,6 +39,31 @@
 		'--font-mono': ['--tblr-font-monospace'],
 		'--border-radius-md': ['--tblr-border-radius']
 	};
+	// Container: a fixed height or width (the host sizes the frame) or a maximum (the view sizes itself up
+	// to it). The root gets the limit as a custom property and scrolls when the page is taller or wider.
+	var dimensionVars = { height: '--mcp-height', maxHeight: '--mcp-max-height', width: '--mcp-width', maxWidth: '--mcp-max-width' };
+	var applyDimensions = function (d) {
+		var r = document.querySelector('[data-mcp-root]') || document.body, any = false;
+		d = d || {};
+		Object.keys(dimensionVars).forEach(function (k) {
+			if (typeof d[k] === 'number' && d[k] > 0) { r.style.setProperty(dimensionVars[k], d[k] + 'px'); any = true; }
+			else r.style.removeProperty(dimensionVars[k]);
+		});
+		r.toggleAttribute('data-mcp-bounded', any);
+		resized();
+	};
+	// Display mode: elements with data-mcp-display are shown only when the host offers that mode (and
+	// the view declared it, Props.DisplayModes).
+	var offered = function (mode) {
+		return MODES.indexOf(mode) >= 0 && (context.availableDisplayModes || []).indexOf(mode) >= 0;
+	};
+	var syncDisplay = function () {
+		document.querySelectorAll('[data-mcp-display]').forEach(function (el) {
+			el.hidden = !offered(el.getAttribute('data-mcp-display'));
+			el.setAttribute('aria-pressed', String(context.displayMode === el.getAttribute('data-mcp-display')));
+		});
+	};
+	document.addEventListener('mcp:swapped', syncDisplay);
 	var fontsStyle, applied = [];
 	var applyContext = function (c) {
 		if (!c) return;
@@ -48,6 +74,12 @@
 			root.style.colorScheme = c.theme;
 		}
 		if (c.locale && !root.getAttribute('lang')) root.setAttribute('lang', c.locale);
+		if ('containerDimensions' in c) applyDimensions(c.containerDimensions);
+		if ('displayMode' in c) {
+			if (c.displayMode) root.setAttribute('data-display-mode', c.displayMode); else root.removeAttribute('data-display-mode');
+			emit(null, 'display-mode', c.displayMode);
+		}
+		if ('displayMode' in c || 'availableDisplayModes' in c) syncDisplay();
 		if (!hostStyles || !c.styles) return;
 		// A new set of variables replaces the last one.
 		applied.forEach(function (name) { root.style.removeProperty(name); });
@@ -164,9 +196,10 @@
 	var ready = send('ui/initialize', {
 		protocolVersion: VERSION,
 		appInfo: { name: me.dataset.name || document.title || 'tabler-templ', version: me.dataset.version || '0' },
-		appCapabilities: {}
+		appCapabilities: MODES.length ? { availableDisplayModes: MODES } : {}
 	}).then(function (r) {
 		applyContext(r && r.hostContext);
+		syncDisplay();
 		notify('ui/notifications/initialized', {});
 		if (window.ResizeObserver) new ResizeObserver(resized).observe(document.querySelector('[data-mcp-root]') || document.body);
 		measure();
@@ -188,6 +221,23 @@
 	};
 	var message = function (text) { return ready.then(function () { return send('ui/message', { role: 'user', content: [{ type: 'text', text: text }] }); }); };
 	var openLink = function (url) { return ready.then(function () { return send('ui/open-link', { url: url }); }); };
+
+	// ui/update-model-context: what the model should know about the view's state at its next turn; each
+	// request replaces the last. text, or {content, structuredContent}.
+	var updateContext = function (c) {
+		var p = typeof c === 'string' ? { content: [{ type: 'text', text: c }] } : (c || {});
+		return ready.then(function () { return send('ui/update-model-context', p); });
+	};
+	// ui/request-display-mode: the host answers with the mode it set, which may differ from the request.
+	var requestDisplayMode = function (mode) {
+		return ready.then(function () {
+			if (!offered(mode) && mode !== context.displayMode) return { mode: context.displayMode || 'inline' };
+			return send('ui/request-display-mode', { mode: mode });
+		}).then(function (r) {
+			if (r && r.mode && r.mode !== context.displayMode) applyContext({ displayMode: r.mode });
+			return r;
+		});
+	};
 
 	var busy = function (el, on) {
 		if (!el) return;
@@ -227,7 +277,7 @@
 	};
 
 	document.addEventListener('click', function (e) {
-		var el = e.target.closest('[data-mcp-tool], [data-mcp-prompt], a[href], button, input[type=submit]');
+		var el = e.target.closest('[data-mcp-tool], [data-mcp-prompt], [data-mcp-context], [data-mcp-display], a[href], button, input[type=submit]');
 		if (!el || el.tagName === 'FORM') return;
 		var form = el.form;
 		if (form && form.hasAttribute('data-mcp-tool') && el.type === 'submit') {
@@ -244,6 +294,17 @@
 			busy(el, true);
 			message(el.getAttribute('data-mcp-prompt')).catch(function (err) { emit(el, 'error', { error: err }); })
 				.then(function () { busy(el, false); });
+		} else if (el.hasAttribute('data-mcp-context')) {
+			e.preventDefault();
+			busy(el, true);
+			updateContext(el.getAttribute('data-mcp-context')).then(function (r) { emit(el, 'context-updated', r); },
+				function (err) { emit(el, 'error', { error: err }); }).then(function () { busy(el, false); });
+		} else if (el.hasAttribute('data-mcp-display')) {
+			e.preventDefault();
+			// Pressing the mode that is already on goes back to inline.
+			var mode = el.getAttribute('data-mcp-display');
+			requestDisplayMode(context.displayMode === mode ? 'inline' : mode)
+				.catch(function (err) { emit(el, 'error', { error: err }); });
 		} else if (/^https?:/.test(el.href) && el.getAttribute('href').charAt(0) !== '#') {
 			e.preventDefault();
 			openLink(el.href).catch(function (err) { emit(el, 'error', { error: err }); });
@@ -274,6 +335,7 @@
 	window.mcpApp = {
 		ready: ready, context: context,
 		call: call, message: message, openLink: openLink,
+		updateContext: updateContext, requestDisplayMode: requestDisplayMode,
 		request: send, notify: notify,
 		log: function (level, data) { notify('notifications/message', { level: level || 'info', data: data }); }
 	};
