@@ -5,7 +5,9 @@
 	var frame = document.getElementById('view');
 	var logList = document.getElementById('log');
 	var chat = document.getElementById('chat');
-	var theme = 'light', hostStyles = false, initialized = false, args = {};
+	var query = new URLSearchParams(location.search);
+	var theme = query.get('theme') === 'dark' ? 'dark' : 'light', lang = query.get('lang') === 'de' ? 'de-DE' : 'en-US';
+	var hostStyles = false, initialized = false, args = {};
 
 	var log = function (dir, m) {
 		var li = document.createElement('li');
@@ -26,8 +28,12 @@
 	var fail = function (id, message) { post({ id: id, error: { code: -32000, message: message } }); };
 	var notify = function (method, params) { if (initialized) post({ method: method, params: params }); };
 
-	var callTool = function (name, a) {
-		return fetch(base + '/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, arguments: a || {} }) })
+	// The view's calls carry its _meta (the host's locale, theme and time zone, from the bridge); the
+	// model's own call (list_orders at the start) carries none.
+	var callTool = function (name, a, meta) {
+		var body = { name: name, arguments: a || {} };
+		if (meta) body._meta = meta;
+		return fetch(base + '/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 			.then(function (r) { if (!r.ok) throw new Error(r.statusText); return r.json(); });
 	};
 
@@ -44,7 +50,7 @@
 	};
 	var hostContext = function () {
 		return { theme: theme, styles: { variables: variables() }, displayMode: 'inline', availableDisplayModes: ['inline'],
-			containerDimensions: { maxHeight: 4000 }, locale: 'en-US', platform: 'web' };
+			containerDimensions: { maxHeight: 4000 }, locale: lang, timeZone: 'Europe/Berlin', platform: 'web' };
 	};
 
 	// The host builds the sandbox's CSP from the resource's _meta.ui.csp (default: nothing outside; data: for fonts, which a self-contained view inlines).
@@ -92,7 +98,7 @@
 				frame.style.height = Math.min(p.height, 4000) + 'px';
 				return;
 			case 'tools/call':
-				callTool(p.name, p.arguments).then(function (r) { reply(m.id, r); }, function (err) { fail(m.id, err.message); });
+				callTool(p.name, p.arguments, p._meta).then(function (r) { reply(m.id, r); }, function (err) { fail(m.id, err.message); });
 				return;
 			case 'ui/message':
 				var text = (p.content || []).map(function (c) { return c.text || ''; }).join('\n');
@@ -114,7 +120,16 @@
 		if (m.id != null && m.method) post({ id: m.id, error: { code: -32601, message: 'Method not found' } });
 	});
 
+	document.querySelectorAll('[data-lang]').forEach(function (b) {
+		b.classList.toggle('active', b.dataset.lang === lang.slice(0, 2));
+		b.addEventListener('click', function () {
+			lang = b.dataset.lang === 'de' ? 'de-DE' : 'en-US';
+			document.querySelectorAll('[data-lang]').forEach(function (x) { x.classList.toggle('active', x === b); });
+			notify('ui/notifications/host-context-changed', { locale: lang });
+		});
+	});
 	document.querySelectorAll('[data-theme]').forEach(function (b) {
+		b.classList.toggle('active', b.dataset.theme === theme);
 		b.addEventListener('click', function () {
 			theme = b.dataset.theme;
 			document.querySelectorAll('[data-theme]').forEach(function (x) { x.classList.toggle('active', x === b); });
@@ -130,5 +145,6 @@
 		notify('ui/notifications/host-context-changed', { styles: { variables: variables() } });
 	});
 
+	document.documentElement.setAttribute('data-bs-theme', theme);
 	open({});
 })();
