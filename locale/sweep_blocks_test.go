@@ -7,11 +7,13 @@ import (
 	"github.com/a-h/templ"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/blocks/auth"
 	"github.com/mind-vm/tabler-templ/blocks/billing"
 	"github.com/mind-vm/tabler-templ/blocks/cookie"
 	"github.com/mind-vm/tabler-templ/blocks/crm"
 	"github.com/mind-vm/tabler-templ/blocks/errorpage"
+	"github.com/mind-vm/tabler-templ/blocks/game"
 	"github.com/mind-vm/tabler-templ/blocks/landing"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/legal"
@@ -55,6 +57,10 @@ func init() {
 		"landing":              children(landing.Page(landing.Props{AppName: "Acme"}), "<p>x</p>"),
 		"listpage loading":     listpage.Loading(sweepList("/x"), listpage.TableProps{Caption: "Kunden"}, 3),
 		"checkout":             billing.CheckoutPage(billing.CheckoutProps{Title: "T"}),
+		"game level":           game.Level(game.LevelProps{Level: 3, XP: 40, Need: 100, Title: "Rookie", Total: 340}),
+		"game level max":       game.Level(game.LevelProps{Level: 9, Need: 0, Total: 9000, Size: game.SizeLarge}),
+		"game badge":           game.LevelBadge(3),
+		"game avatar ring":     game.AvatarRing(avatar.Props{Initials: "AL"}, game.LevelProps{Level: 3, XP: 40, Need: 100}),
 	} {
 		sweepCases[name] = c
 	}

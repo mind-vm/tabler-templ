@@ -259,6 +259,7 @@ var arcadeGrays = []string{
 // ghost buttons, text-primary, bg-primary-lt) takes the accent instead: it keeps 4.5:1 on the dark surfaces,
 // where the primary colour, dark enough for white text on it, does not (GS-07).
 const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 45%,transparent);--kit-arcade-violet:light-dark(oklch(52% 0.24 300deg),oklch(62% 0.24 305deg))}` +
+	`&{--kit-game-glow:0 0 0 1px color-mix(in oklab,var(--tblr-primary) 60%,transparent),0 4px 18px -4px var(--kit-arcade-glow);--kit-game-shine:1}` +
 	`& body{background-image:radial-gradient(circle at 1px 1px,light-dark(color-mix(in oklab,var(--tblr-primary) 22%,transparent),color-mix(in oklab,var(--tblr-gray-300) 22%,transparent)) 1px,transparent 1.5px);background-size:22px 22px;background-attachment:fixed}` +
 	`& .card{box-shadow:light-dark(0 1px 2px rgba(30,20,80,.06),0 1px 0 color-mix(in oklab,var(--tblr-white) 4%,transparent) inset,0 8px 24px rgba(0,0,0,.25))}` +
 	`& .btn-primary:not(:disabled):not(.disabled){box-shadow:0 0 0 1px color-mix(in oklab,var(--tblr-primary) 60%,transparent),0 4px 18px -4px var(--kit-arcade-glow)}` +

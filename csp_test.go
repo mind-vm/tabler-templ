@@ -14,6 +14,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/blocks/detail"
+	"github.com/mind-vm/tabler-templ/blocks/game"
 	"github.com/mind-vm/tabler-templ/blocks/invoice"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
@@ -52,6 +53,7 @@ func TestNonceRendered(t *testing.T) {
 		"confetti":   confetti.Burst(confetti.Props{}),
 		"datepicker": templ.Join(datepicker.Library(), datepicker.Script()),
 		"detail":     templ.Join(detail.Styles(), detail.Script(detail.ScriptConfig{})),
+		"game":       game.Styles(),
 		"form":       form.PasswordToggleScript(),
 		"htmx":       templ.Join(htmx.Library(), htmx.Setup()),
 		"icon":       icon.Styles(),

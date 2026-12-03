@@ -160,6 +160,7 @@ func TestArcadeRules(t *testing.T) {
 	css := Arcade.CSS()
 	sel := `[data-bs-theme-pack="arcade"]`
 	for _, want := range []string{sel + ` body{background-image:radial-gradient(`, sel + ` .btn-primary:not(:disabled)`,
+		sel + `{--kit-game-glow:`, `--kit-game-shine:1}`,
 		sel + ` .progress-bar:not([class*="bg-"]){background-image:linear-gradient(`, `--tblr-font-sans-serif:"Rubik Variable"`} {
 		assert.Contains(t, css, want)
 	}

@@ -58,3 +58,15 @@ func TestLanguageSwitch(t *testing.T) {
 		assert.Equal(t, http.StatusOK, get(t, "/"+name+"?lang=de").Code, name)
 	}
 }
+
+// The gamification demo page renders in both languages, with the numbers of the locale.
+func TestGamificationPage(t *testing.T) {
+	en := get(t, "/gamification")
+	assert.Equal(t, http.StatusOK, en.Code)
+	assert.Contains(t, en.Body.String(), "1,250 of 2,000 XP")
+	de := get(t, "/gamification?lang=de")
+	assert.Equal(t, http.StatusOK, de.Code)
+	assert.Contains(t, de.Body.String(), "1.250 von 2.000 XP")
+	assert.Contains(t, de.Body.String(), "Höchstes Level")
+	assert.Contains(t, get(t, "/").Body.String(), `href="/gamification"`)
+}
