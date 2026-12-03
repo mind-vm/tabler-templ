@@ -750,6 +750,11 @@ table, _ := mcpapp.Render(ctx, orderTable(orders))
 - `ResourceMeta` declares the origin of `cdn.Base` (jsDelivr) in the resource's CSP; anything else the page
   loads must be declared there too. The package needs no MCP SDK: it gives the strings and `_meta` maps.
 
+The full guide is [docs/mcp-apps.md](docs/mcp-apps.md): the bundle and its size (about 715 KB, 2 MB with
+charts), host language and `Props.RefreshOnLocale`, lists, charts and assistant actions, security, and what is
+verified (round trips with the Go SDK, the demo's host simulation) and what is not (real Claude Desktop and
+other hosts, with steps to try). A runnable server: [examples/mcpserver](examples/mcpserver).
+
 ## Serve Tabler yourself
 
 An app that should not depend on jsDelivr (offline, privacy, an intranet, a strict Content-Security-Policy)
