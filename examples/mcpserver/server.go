@@ -20,25 +20,30 @@ import (
 func newServer(app *orders.App) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "tabler-templ-orders", Version: "1.0.0"}, nil)
 
-	s.AddResource(&mcp.Resource{
-		URI:         orders.ResourceURI,
-		Name:        "orders",
-		Title:       "Orders",
-		Description: "The order list as an MCP App.",
-		MIMEType:    mcpapp.MIMEType,
-	}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
-		uri := req.Params.URI
-		res, err := app.Resource(ctx, uri)
-		if err != nil {
-			return nil, mcp.ResourceNotFoundError(uri)
-		}
-		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{
-			URI:      uri,
-			MIMEType: mcpapp.MIMEType,
-			Text:     res["text"].(string),
-			Meta:     res["_meta"].(map[string]any),
-		}}}, nil
-	})
+	for _, r := range []struct{ uri, name, title, description string }{
+		{orders.ResourceURI, "orders", "Orders", "The order list as an MCP App."},
+		{orders.ChartResourceURI, "order-insights", "Order insights", "Assistant result blocks and charts as an MCP App."},
+	} {
+		s.AddResource(&mcp.Resource{
+			URI:         r.uri,
+			Name:        r.name,
+			Title:       r.title,
+			Description: r.description,
+			MIMEType:    mcpapp.MIMEType,
+		}, func(ctx context.Context, req *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
+			uri := req.Params.URI
+			res, err := app.Resource(ctx, uri)
+			if err != nil {
+				return nil, mcp.ResourceNotFoundError(uri)
+			}
+			return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{{
+				URI:      uri,
+				MIMEType: mcpapp.MIMEType,
+				Text:     res["text"].(string),
+				Meta:     res["_meta"].(map[string]any),
+			}}}, nil
+		})
+	}
 
 	for _, t := range app.Tools() {
 		s.AddTool(&mcp.Tool{

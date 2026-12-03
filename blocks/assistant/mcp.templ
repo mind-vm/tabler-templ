@@ -1,0 +1,59 @@
+package assistant
+
+import (
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/mcpapp"
+)
+
+// ResultAction is a button below result blocks in an MCP App (package mcpapp): where the assistant's own
+// page posts to its server and the catalog's actions navigate the page, inside a host's sandbox a button
+// calls a tool of the MCP server or speaks to the conversation. Set one of Tool, Prompt and Context.
+type ResultAction struct {
+	Label string
+	Icon  string // a Tabler icon class, "ti-check"
+	// Tool calls the tool with Args (tools/call). The HTML of its result goes into Target (a selector), or
+	// replaces Target itself with Outer; without a Target the result is only announced.
+	Tool   string
+	Args   map[string]any
+	Target string
+	Outer  bool
+	// Prompt sends the text to the conversation as the user's message (ui/message): the follow-up the
+	// reader would otherwise type, "Explain the overdue orders".
+	Prompt string
+	// Context tells the model something without a message (ui/update-model-context).
+	Context string
+	// Primary makes it the main button.
+	Primary bool
+}
+
+func (a ResultAction) attributes() templ.Attributes {
+	switch {
+	case a.Tool != "":
+		var more []templ.Attributes
+		if a.Target != "" {
+			more = append(more, mcpapp.Target(a.Target, a.Outer))
+		}
+		return mcpapp.Tool(a.Tool, a.Args, more...)
+	case a.Prompt != "":
+		return mcpapp.Prompt(a.Prompt)
+	case a.Context != "":
+		return mcpapp.ModelContext(a.Context)
+	}
+	return nil
+}
+
+// ResultActions is a row of buttons for the blocks of a result in an MCP App: each becomes a tool call
+// (mcpapp.Tool), a message to the conversation (mcpapp.Prompt) or an update of the model's context
+// (mcpapp.ModelContext). Put it after the BlockViews of the tool's result.
+templ ResultActions(actions []ResultAction) {
+	<div class="assistant-result-actions d-flex flex-wrap gap-2 mt-3">
+		for _, a := range actions {
+			<button type="button" class={ "btn btn-sm", templ.KV("btn-primary", a.Primary) } { a.attributes()... }>
+				if a.Icon != "" {
+					@icon.Icon(a.Icon)
+				}
+				{ a.Label }
+			</button>
+		}
+	</div>
+}

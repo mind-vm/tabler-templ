@@ -52,7 +52,7 @@ func TestRoundTrip(t *testing.T) {
 			uri = ui(tl.Meta)["resourceUri"]
 		}
 	}
-	if len(tools.Tools) != 4 || uri != orders.ResourceURI {
+	if len(tools.Tools) != 7 || uri != orders.ResourceURI {
 		t.Fatalf("tools = %v, list_orders resourceUri = %v", vis, uri)
 	}
 	if v, _ := vis["complete_order"].([]any); len(v) != 1 || v[0] != mcpapp.VisibilityApp {
@@ -60,8 +60,9 @@ func TestRoundTrip(t *testing.T) {
 	}
 
 	list, err := cs.ListResources(ctx, nil)
-	if err != nil || len(list.Resources) != 1 || list.Resources[0].URI != orders.ResourceURI ||
-		list.Resources[0].MIMEType != mcpapp.MIMEType {
+	// the list is sorted by URI
+	if err != nil || len(list.Resources) != 2 || list.Resources[0].URI != orders.ChartResourceURI ||
+		list.Resources[1].URI != orders.ResourceURI || list.Resources[1].MIMEType != mcpapp.MIMEType {
 		t.Fatalf("resources = %+v, %v", list, err)
 	}
 
@@ -161,5 +162,57 @@ func TestStreamableHTTP(t *testing.T) {
 	}
 	if h, _ := call.Meta[mcpapp.MetaHTML].(string); !strings.Contains(h, "<table") {
 		t.Errorf("_meta html = %.100q", h)
+	}
+}
+
+// The chart view: order_insights names its own resource, which carries what starts the charts, and its
+// result is the assistant's blocks with the chart, the donut and the buttons; the view's tools answer
+// in the host's language and complete_overdue changes the data.
+func TestInsightsView(t *testing.T) {
+	ctx := context.Background()
+	cs := connect(t)
+
+	tools, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tl := range tools.Tools {
+		if tl.Name == "order_insights" && ui(tl.Meta)["resourceUri"] != orders.ChartResourceURI {
+			t.Errorf("order_insights resourceUri = %v", ui(tl.Meta)["resourceUri"])
+		}
+	}
+	res, err := cs.ReadResource(ctx, &mcp.ReadResourceParams{URI: orders.ChartResourceURI})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc := res.Contents[0].Text; !strings.Contains(doc, "window.tablerCharts = ") || !strings.Contains(doc, "echarts") {
+		t.Errorf("the chart resource has no ECharts or chart script: %.80s", doc)
+	}
+
+	call, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "order_insights"})
+	if err != nil || call.IsError {
+		t.Fatalf("order_insights: %v %+v", err, call)
+	}
+	h, _ := call.Meta[mcpapp.MetaHTML].(string)
+	for _, want := range []string{`data-tabler-chart=`, `data-block="stats"`, `data-mcp-tool="complete_overdue"`, `data-mcp-prompt=`} {
+		if !strings.Contains(h, want) {
+			t.Errorf("order_insights HTML lacks %q", want)
+		}
+	}
+	if txt := call.Content[0].(*mcp.TextContent).Text; !strings.Contains(txt, "12 open orders") {
+		t.Errorf("text for the model = %q", txt)
+	}
+
+	de, err := cs.CallTool(ctx, &mcp.CallToolParams{
+		Meta: mcp.Meta{mcpapp.MetaHost: map[string]any{"locale": "de-DE"}}, Name: "refresh_insights"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h, _ := de.Meta[mcpapp.MetaHTML].(string); !strings.Contains(h, "Offene Bestellungen") || !strings.Contains(h, "21.520") {
+		t.Errorf("refresh_insights is not German: %.200s", h)
+	}
+	done, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "complete_overdue"})
+	if err != nil || done.IsError || !strings.Contains(done.Content[0].(*mcp.TextContent).Text, "Marked as done: 2") {
+		t.Errorf("complete_overdue = %+v, %v", done, err)
 	}
 }

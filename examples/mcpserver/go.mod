@@ -4,6 +4,8 @@ go 1.26.5
 
 require github.com/mind-vm/tabler-templ v0.0.0
 
+require github.com/yuin/goldmark v1.8.7 // indirect
+
 require (
 	github.com/a-h/templ v0.3.1100 // indirect
 	github.com/andybalholm/brotli v1.2.7 // indirect
