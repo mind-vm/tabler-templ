@@ -11,6 +11,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/chart/svg"
 )
 
@@ -171,6 +172,26 @@ func TestStatsShowsUnitTrendAndHint(t *testing.T) {
 	}
 }
 
+func TestStatsTrendReadOutUsesTexts(t *testing.T) {
+	b := Block{Type: "stats", Payload: payload(t,
+		`{"items":[{"label":"A","value":"1","delta":0.1},{"label":"B","value":"2","delta":-0.1},{"label":"C","value":"3","delta":0}]}`)}
+	out, err := Fragment(WithTexts(context.Background(), German), BlockView(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Gestiegen um ", "Gesunken um ", "Unverändert, "} {
+		if !strings.Contains(out, want) {
+			t.Errorf("stats lack %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Increased by") {
+		t.Errorf("English read-out under German texts:\n%s", out)
+	}
+	if out := render(t, b); !strings.Contains(out, "Increased by ") || !strings.Contains(out, "No change, ") {
+		t.Errorf("English read-out missing by default:\n%s", out)
+	}
+}
+
 // The model's markdown reaches the page unescaped, so the renderer must be
 // the one that removes what a page must not run.
 func TestMarkdownDropsRawHTMLAndScriptLinks(t *testing.T) {
@@ -320,5 +341,56 @@ func TestChartBlockSVG(t *testing.T) {
 	}
 	if strings.Contains(out, "chart-svg") || !strings.Contains(out, "<th class=\"text-end\">b</th>") {
 		t.Errorf("a scatter block is not a table:\n%s", out)
+	}
+}
+
+// horizontal and unit reach chart.Props: bars from the left (bar only), the unit after every value.
+func TestChartHorizontalAndUnit(t *testing.T) {
+	const costs = `"x":"company","series":["cost"],"data":[{"company":"A GmbH","cost":95187.26},{"company":"B AG","cost":40000}]`
+	p := ChartProps("c", payload(t, `{"variant":"bar","horizontal":true,"unit":" €\n",`+costs+`}`))
+	if !p.Horizontal || p.Unit != "€" {
+		t.Errorf("bar: Horizontal %v, Unit %q", p.Horizontal, p.Unit)
+	}
+	if p := ChartProps("c", payload(t, `{"variant":"line","horizontal":true,"unit":"kWh",`+costs+`}`)); p.Horizontal || p.Unit != "kWh" {
+		t.Errorf("line: Horizontal %v, Unit %q", p.Horizontal, p.Unit)
+	}
+	if p := ChartProps("c", payload(t, `{"variant":"bar","unit":"abcdefghijklmnopq",`+costs+`}`)); p.Unit != "abcdefghijkl" {
+		t.Errorf("a long unit is kept whole: %q", p.Unit)
+	}
+
+	// ECharts: the categories on the y axis, the unit on the value axis (x) and in the tooltip.
+	out := render(t, Block{Type: "chart", ChartID: "c", Payload: payload(t, `{"variant":"bar","horizontal":true,"unit":"€",`+costs+`}`)})
+	cfg := chartConfig(t, out)
+	if y := cfg["yAxis"].([]any)[0].(map[string]any); y["type"] != "category" || y["data"].([]any)[0] != "A GmbH" {
+		t.Errorf("yAxis = %v", y)
+	}
+	if !strings.Contains(out, `&#34;unit&#34;:{&#34;text&#34;:&#34;€&#34;,&#34;paths&#34;:[&#34;tooltip.valueFormatter&#34;,&#34;xAxis.0.axisLabel.formatter&#34;]}`) {
+		t.Errorf("no unit in %s", out)
+	}
+
+	if strings.Contains(out, "&#34;number&#34;") {
+		t.Errorf("a number format without ChartOptions.Format: %s", out)
+	}
+
+	// ECharts in German: the format goes to the chart script as data.
+	ctx := WithChartOptions(context.Background(), ChartOptions{Format: chart.German})
+	out, err := Fragment(ctx, BlockView(Block{Type: "chart", ChartID: "c", Payload: payload(t, `{"variant":"bar","horizontal":true,"unit":"€",`+costs+`}`)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, `&#34;number&#34;:{&#34;decimals&#34;:2,&#34;decimal&#34;:&#34;,&#34;,&#34;group&#34;:&#34;.&#34;}`) {
+		t.Errorf("no German number format in %s", out)
+	}
+
+	// SVG: the same chart, the numbers in German with the unit.
+	ctx = WithChartOptions(context.Background(), ChartOptions{SVG: true, Format: svg.German})
+	out, err = Fragment(ctx, BlockView(Block{Type: "chart", ChartID: "c", Payload: payload(t, `{"variant":"bar","horizontal":true,"unit":"€",`+costs+`}`)}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<span class="chart-svg-y" style="top:25%;">A GmbH</span>`, `>100.000 €</span>`, "cost: 95.187,26 €</title>", "<td>95.187,26 €</td>"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in\n%s", want, out)
+		}
 	}
 }

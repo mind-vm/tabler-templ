@@ -1,15 +1,18 @@
 package assistant
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/chart/svg"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Normalize turns a payload into JSON's shapes — float64, []any and map[string]any — which is what the
@@ -79,13 +82,46 @@ func pretty(v any) string {
 	return string(b)
 }
 
-func cellText(v any) string {
+func cellText(ctx context.Context, v any) string {
 	switch v.(type) {
 	case map[string]any, []any:
 		b, _ := json.Marshal(v)
 		return string(b)
 	}
-	return cell(v)
+	return localCell(ctx, v, false)
+}
+
+// localCell is cell for what the reader sees: a number is written in the page's locale (grouping and
+// decimal separator, all the digits it has), 1234567.5 as "1.234.567,5" in German. English, the default,
+// is cell's own output, byte for byte. group adds the thousands grouping (stat values, counts); a table
+// cell has none, as in English, because a year, an ID or an order number sent as a number must not read "2.024". Text, including a numeric string, is left as it is.
+func localCell(ctx context.Context, v any, group bool) string {
+	n, ok := v.(float64)
+	if !ok {
+		return cell(v)
+	}
+	f := locale.From(ctx).Number
+	if f.IsZero() || f == locale.English.Number {
+		return cell(v)
+	}
+	s := cell(n)
+	neg := strings.HasPrefix(s, "-")
+	whole, frac, hasFrac := strings.Cut(strings.TrimPrefix(s, "-"), ".")
+	if strings.ContainsAny(whole+frac, "eEIN") { // 1e+21, +Inf, NaN: no grouping
+		return s
+	}
+	if group && f.Group != "" {
+		for i := len(whole) - 3; i > 0; i -= 3 {
+			whole = whole[:i] + f.Group + whole[i:]
+		}
+	}
+	if hasFrac {
+		whole += f.Decimal + frac
+	}
+	if neg {
+		whole = "-" + whole
+	}
+	return whole
 }
 
 // joinAnswer is an answer as one line: a multi-select's labels comma-joined.
@@ -108,7 +144,10 @@ func joinAnswer(v any, t Texts) string {
 
 // ChartProps maps a chart block's spec onto chart.Props. The spec is
 // thinking-core's emitChart: variant, title, data (rows), x, series, and for some
-// variants types, size. Every chart type wants its data in its own shape; this is
+// variants types, size. Two optional keys hold for every variant: unit, the
+// values' unit ("€", "%", "kWh"), written after the numbers; and horizontal: true,
+// bars from the left (bar only), which reads better with long category names.
+// Every chart type wants its data in its own shape; this is
 // where it gets it. A key no row has gives zeros, so check the spec first (the
 // pack does).
 //
@@ -124,6 +163,7 @@ func ChartProps(id string, p map[string]any) chart.Props {
 	// monthly totals draws dips and peaks between the points that no row
 	// holds, and every number on this page has to come from the data.
 	props.StrokeCurve = "straight"
+	props.Unit = unit(str(p, "unit"))
 
 	switch str(p, "variant") {
 	case "line":
@@ -184,16 +224,32 @@ func ChartProps(id string, p map[string]any) chart.Props {
 		props.Color = "primary"
 	default:
 		props.Type = chart.Bar
+		props.Horizontal = p["horizontal"] == true
 		props.Categories, props.Series = categories(data, x), columns(data, series)
 	}
 	return props
 }
 
+// unit is a payload's unit as short plain text: a model writes it, and it goes into every label.
+func unit(s string) string {
+	var b []rune
+	for _, r := range strings.TrimSpace(s) {
+		if unicode.IsControl(r) {
+			continue
+		}
+		if b = append(b, r); len(b) == 12 {
+			break
+		}
+	}
+	return strings.TrimSpace(string(b))
+}
+
 // svgProps draws a chart block's props with package chart/svg: the data as a hidden table as well, and
 // the numbers in the request's format.
 func svgProps(c chart.Props, o ChartOptions) svg.Props {
+	c.Format = o.Format
 	p := svg.FromChart(c)
-	p.Format, p.Table = o.Format, true
+	p.Table = true
 	if c.Funnel {
 		p.Legend = false
 	}

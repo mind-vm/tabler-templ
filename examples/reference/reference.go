@@ -27,6 +27,7 @@
 package reference
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"embed"
@@ -47,7 +48,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/blocks/sidepanel"
-	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/static"
 )
 
@@ -124,6 +125,7 @@ func RegisterWith(mux *http.ServeMux, store *Store) *App {
 	mux.HandleFunc("POST "+pathOffers+"/{no}/positionen/{id}", a.writes(a.savePosition))
 	mux.HandleFunc("POST "+pathOffers+"/{no}/positionen/{id}/loeschen", a.writes(a.deletePosition))
 	mux.HandleFunc("GET "+pathRequests, a.requests)
+	mux.HandleFunc("POST "+pathRequests+"/verwerfen", a.writes(a.discardMany))
 	mux.HandleFunc("GET "+pathRequests+"/{no}", a.request)
 	mux.HandleFunc("POST "+pathRequests+"/{no}/senden", a.writes(a.sendReply))
 	mux.HandleFunc("POST "+pathRequests+"/{no}/verwerfen", a.writes(a.discard))
@@ -153,9 +155,10 @@ func RegisterWith(mux *http.ServeMux, store *Store) *App {
 
 // --- rendering -----------------------------------------------------------------------------------
 
-// context sets the German texts of the kit and the assistant (GS-70).
+// germanContext makes the request's context German: the kit's and the assistant's texts and the number
+// and date formats all come from locale.German (GS-70).
 func germanContext(ctx context.Context) context.Context {
-	return assistant.WithTexts(kit.WithMessages(ctx, kit.German), assistant.German)
+	return locale.With(ctx, locale.German)
 }
 
 func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p page, body templ.Component) {
@@ -295,12 +298,30 @@ var signalFilter = listpage.Filter{Name: "posten", Label: "Alle offenen Posten",
 	return os
 }()}
 
+// customerColumns: sorting by a column is an addition to the action-driven order of GS-53, which stays the
+// order without ?sort= (Store.Customers: overdue first, then by name). Revenue starts descending.
+var customerColumns = []listpage.Column{
+	{Key: "name", Label: "Name", Sort: true},
+	{Key: "city", Label: "Ort", Sort: true},
+	{Key: "no", Label: "Nummer"},
+	{Key: "status", Label: "Stand"},
+	{Key: "signal", Label: "Offene Posten"},
+	{Key: "revenue", Label: "Umsatz 2026", Sort: true, DescFirst: true, Num: true, Class: "ref-num"},
+}
+
+// customerOrder is the allow-list of sort keys: the URL's key is only looked up here (GS-51).
+var customerOrder = map[string]func(a, b Customer) int{
+	"name":    func(a, b Customer) int { return strings.Compare(fold(a.Name), fold(b.Name)) },
+	"city":    func(a, b Customer) int { return strings.Compare(fold(a.City), fold(b.City)) },
+	"revenue": func(a, b Customer) int { return cmp.Compare(a.Revenue, b.Revenue) },
+}
+
 func (a *App) customers(w http.ResponseWriter, r *http.Request) {
-	l := listpage.New(r, listpage.Config{Placeholder: "Name, Ort oder Nummer"}, signalFilter)
-	rows := listpage.Paginate(l, a.store.Customers(), func(c Customer) bool {
+	l := listpage.New(r, listpage.Config{Placeholder: "Name, Ort oder Nummer", ID: "kunden", Columns: customerColumns, HTMX: true}, signalFilter)
+	rows := listpage.Paginate(l, listpage.SortRows(l, a.store.Customers(), customerOrder), func(c Customer) bool {
 		return (l.Value("posten") == "" || string(c.Signal) == l.Value("posten")) && matches(l.Query, c.Name, c.City, c.No)
 	})
-	a.render(w, r, 0, page{Key: "B-03", Title: "Kunden", Crumbs: []shell.Crumb{{Text: "Kunden"}}, Actions: a.mainAction(newCustomerButton())},
+	a.render(w, r, 0, page{Key: "B-03", Title: "Kunden", Crumbs: []shell.Crumb{{Text: "Kunden"}}, Actions: a.mainAction(newCustomerButton()), withHTMX: true},
 		customersView(l, rows))
 }
 
@@ -700,22 +721,45 @@ var requestFilter = listpage.Filter{Name: "stand", Label: "Alle Stände", Option
 
 func (a *App) requests(w http.ResponseWriter, r *http.Request) {
 	names := a.customerNames()
-	l := listpage.New(r, listpage.Config{Placeholder: "Betreff, Kunde oder Nummer"}, requestFilter)
-	all := a.store.Requests()
-	// GS-53: open ones first, by deadline.
-	slices.SortStableFunc(all, func(x, y Request) int {
-		if (x.Status == RequestOpen) != (y.Status == RequestOpen) {
-			if x.Status == RequestOpen {
-				return -1
-			}
-			return 1
-		}
-		return x.Due.Compare(y.Due)
-	})
+	l := listpage.New(r, listpage.Config{Placeholder: "Betreff, Kunde oder Nummer", ID: "anfragen", Columns: RequestColumns, DefaultSort: "due"}, requestFilter)
+	// GS-53: open ones first, by deadline; that is the order of "due", the default sort.
+	all := listpage.SortRows(l, a.store.Requests(), requestOrder(names))
 	rows := listpage.Paginate(l, all, func(q Request) bool {
 		return (l.Value("stand") == "" || string(q.Status) == l.Value("stand")) && matches(l.Query, q.Subject, q.No, names[q.Customer])
 	})
-	a.render(w, r, 0, page{Key: "requests", Title: "Anfragen", Crumbs: []shell.Crumb{{Text: "Erledigen"}, {Text: "Anfragen"}}}, requestsView(l, rows, names))
+	a.render(w, r, 0, page{Key: "requests", Title: "Anfragen", Crumbs: []shell.Crumb{{Text: "Erledigen"}, {Text: "Anfragen"}}},
+		requestsView(l, rows, names, !a.store.ReadOnly()))
+}
+
+// discardMany is the bulk action of the list of requests: the ticked open requests are discarded for one
+// reason. It answers like every action (GS-60): a message on the list the form came from, with its sort,
+// search and page (listpage.Return).
+func (a *App) discardMany(w http.ResponseWriter, r *http.Request) {
+	nos := listpage.Selected(r)
+	back := func(f flashData) {
+		if f.Variant == "" {
+			f.Variant = "success"
+		}
+		setFlash(w, f)
+		listpage.Return(w, r, pathRequests)
+	}
+	if len(nos) == 0 {
+		back(flashData{Variant: "danger", Text: "Es ist keine Anfrage ausgewählt."})
+		return
+	}
+	done, skipped, err := a.store.DiscardMany(nos, r.PostFormValue("reason"))
+	if err != nil {
+		back(flashData{Variant: "danger", Text: reasonError(err)})
+		return
+	}
+	text := itoa(done) + " Vorschläge verworfen; nichts wurde gesendet."
+	if done == 1 {
+		text = "Ein Vorschlag verworfen; nichts wurde gesendet."
+	}
+	if skipped > 0 {
+		text += " Schon entschieden: " + itoa(skipped) + "."
+	}
+	back(flashData{Text: text})
 }
 
 func (a *App) request(w http.ResponseWriter, r *http.Request) { a.requestWith(w, r, 0, dialogState{}) }

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/mind-vm/tabler-templ/blocks/detail"
-	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // The data of the reference app lives in memory (GS-75: sample data without a recognisable trade). Today
@@ -292,7 +292,7 @@ func (s *Store) DeleteCustomer(no, typed string) (Customer, error) {
 		return Customer{}, ErrNotFound
 	}
 	if !detail.TypedMatches(typed, c.Name) {
-		return *c, FieldErrors{"confirm": detail.TypedError(kit.WithMessages(context.Background(), kit.German), c.Name)}
+		return *c, FieldErrors{"confirm": detail.TypedError(locale.With(context.Background(), locale.German), c.Name)}
 	}
 	s.customers = slices.DeleteFunc(s.customers, func(x *Customer) bool { return x.No == no })
 	s.offers = slices.DeleteFunc(s.offers, func(o *Offer) bool { return o.Customer == no })

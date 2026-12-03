@@ -80,7 +80,7 @@ handlers, markup and tests; `crud.go` only composes them:
 
 | Package | Shows |
 |---|---|
-| `contacttable` | search, filter, order and pages in the URL (`blocks/listpage`), boosted with htmx, the address follows |
+| `contacttable` | search, filter, sort links in the header and pages in the URL (`blocks/listpage`), boosted with htmx, the address follows |
 | `contactform` | create and edit in a dialog; 422 with errors at the fields; 409 when someone else saved first; a page and Post/Redirect/Get without JavaScript |
 | `contactrow` | the status cell edited in place (only the cell is swapped) |
 | `contactdelete` | deleting after a question, with Undo in the toast |
@@ -102,6 +102,18 @@ and logs the protocol. See [MCP Apps](#mcp-apps).
 page) with Playwright (the only place that
 uses Node; set `CHROMIUM` to use an installed Chromium). `scripts/screenshots/compare.mjs` puts a rebuilt page
 next to the Tabler original to check it by eye.
+
+## Checks before every PR
+
+GitHub Actions builds, vets, checks the generated templ files and runs `go test -short ./...` (a few seconds).
+`-short` skips the slow `examples/reference` suite (~16 s); the full suite runs locally before each PR:
+
+```sh
+go tool templ generate
+git diff --exit-code -- '*_templ.go'   # generated files are committed and up to date
+go vet ./...
+go test ./...
+```
 
 ## Start a new app
 
@@ -190,7 +202,7 @@ in front compresses already.
 | `carousel` | `Carousel(Props, []Slide)`: captions, controls, line/dot/thumbnail/vertical indicators, fade, interval |
 | `theme`, `themes` | Tabler's theme settings as typed values (`theme.Settings`: accent color, base, font, radius); 13 ready-made themes (`themes.Rose` …) with `Apply`, `Head`, `Section` for the settings panel, and your own via `themes.Theme` |
 | `vectormap` | Tabler's vector map: `Map` (world and other maps, values, selected regions, markers, lines, legend, zoom), `Library` |
-| `chart` | Apache ECharts the Tabler way: `Chart` (line, area, bar, pie, donut, radial bar, radar, polar area, heatmap, treemap, timeline, box plot, bubble, scatter, candlestick; sparkline, stacked, funnel, two y-axes, annotations, brush, synced groups, legend toggles; options built in Go, any ECharts option on top), `Radial` (one percentage), `Library`, `Toggle` |
+| `chart` | Apache ECharts the Tabler way: `Chart` (line, area, bar, pie, donut, radial bar, radar, polar area, heatmap, treemap, timeline, box plot, bubble, scatter, candlestick; sparkline, stacked, horizontal bars, funnel, two y-axes, a value unit (`Unit`), German or other number formats (`Format`), annotations, brush, synced groups, legend toggles; options built in Go, any ECharts option on top), `Radial` (one percentage), `Library`, `Toggle` |
 | `chart/svg` | Simple charts drawn as SVG on the server, without a chart library or JavaScript: `Chart` (bar vertical, horizontal or stacked, line straight, smooth or stepped, area, mixed columns and lines, pie, donut, radial bar and gauge; axes, grid, legend, value labels, target lines, tooltips as `<title>`, a hidden data table), `FromChart` (from `chart.Props`), `Number`/`German`/`English` (number formats), `Supported`; see [SVG charts](#svg-charts-without-javascript) |
 | `chat` | `Chat`, `Message` (author, time, avatar, own messages), `Bubble` |
 | `hovergallery` | `Gallery(Props, []Image)`: indicators, aspect ratio |
@@ -217,7 +229,7 @@ in front compresses already.
 | `htmx` | htmx for interactive components with their own endpoints: `Library` (head), `Setup` (once per page: toast container, a dialog, 422 and `Error` responses swapped in, eval off, offline toast, Tabler after swaps); `Route` (an endpoint defined once: `Pattern` for the mux, `URL` for the markup), `ID`, `Target`, `Vals`, `Query`, `On` (hx-trigger for events from the body); `Respond` (headers before the body, `Vary: HX-Request`, `Status`, `Trigger`, `Retarget`, `Reswap`, `PushURL`, `OOB`, `Toast`, `CloseDialog`, `FullPage`, `Frame.Page` for requests without htmx; render errors are logged), `Error` with the real status (`Fail`, rules from domain errors with `Is`), `Redirect` (local paths only, `LocalPath`; `RedirectExternal`), `Vary`; `CheckRoutes` (contract test) |
 | `markdown` | `Markdown(src)`: GitHub-flavoured Markdown (tables, task lists, autolinks) in a `Prose`, `HTML(src)`; raw HTML and `javascript:` links are dropped, so it is safe for user or model text (goldmark). `Strict(src)` / `StrictHTML(src)` also turn links into their text and images into their alt text, so nothing leads to another site or loads a file from outside |
 | `social` | `Social`: brand icons of the socials stylesheet (sizes, grey) |
-| `sidebar` | `Sidebar` (fixed left, collapsible to icons, a sheet on small screens), `Header`, `Brand`, `Switcher` (workspace or team with a dropdown, in place of the brand), `Content`, `Group` (optionally `Collapsible`), `Item` (icon, active, count badge), `Separator`, `Footer`, `User` (dropdown), `Trigger` (menu and collapse buttons for the page header), `Styles`, `Script`, `Collapsed(r)` |
+| `sidebar` | `Sidebar` (fixed left, collapsible to icons, a sheet on small screens), `Header`, `Brand`, `Switcher` (workspace or team with a dropdown, in place of the brand), `Content`, `Group` (optionally `Collapsible`), `Item` (icon, active, count badge: red, or neutral or primary with `CountVariant`), `Separator`, `Footer`, `User` (dropdown), `Trigger` (menu and collapse buttons for the page header), `Styles`, `Script`, `Collapsed(r)` |
 | `icon` | `Icon("ti-…")` with Tabler's `.icon` sizing, sizes, color, inline, filled icons (`Filled` or a `-filled` name, from the filled webfont) – full class name, so icon-font subsetters can find it in the source; `Styles()` sizes webfont icons where Tabler's CSS only sizes SVG (avatars, stamps, empty states) |
 | `kit` | `Classes`, `If`, `Attrs`, `Default`, `Messages` |
 
@@ -261,11 +273,11 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 | Package | Block |
 |---|---|
 | `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content; `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
-| `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers) |
+| `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers). Sorting: `Config.Columns`/`DefaultSort` give `?sort=name` or `?sort=-name`; `SortLink`, `SizeLink`, `ResetLink` and `Link` keep the sort and every other query parameter; `OrderSQL` (only from your own allow-list map) and `SortRows` apply it. `Table(l, TableProps{Rows: Rows(items, f)})` renders the header from `Config.Columns` (sortable headers are links with `aria-sort`, `Num` right-aligned with tabular digits, `Hide` per breakpoint), `data-label` on every cell for `Mobile` cards, a caption, an empty row with Reset,, a "Sort by" select for phones, and (with `Config.PageSizes`) a "Rows per page" select that works as a GET form and submits on change; `TableProps{Sticky: true}` (opt-in) scrolls the table in a box of its own with the header kept at its top, from the `Mobile` breakpoint up, `StickyHeight` "sm" or "lg" sizes the box. Selection: `TableProps.BulkForm` adds a checkbox column (rows need `Row.ID`, `Row.Label`) tied to the `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` form by the `form` attribute, so rows may hold forms of their own; select-all, "2 of 25 selected" and Clear apply to the current page only, a destructive `BulkAction{Confirm}` asks first, and it works without JavaScript; the handler calls `Selected(r)` and `Return(w, r, fallback)` (local paths only). htmx (opt-in): `Config{HTMX: true}` swaps only the card (id `Config.ID`, default `list`) for the list's own sort, page, size and search links and forms, pushes the URL, dims the rows with a progress bar and sets `aria-busy`, and moves focus back to the sorted header, the search field or the table; `l.Partial(r)` tells the handler to answer with the card alone (`htmx.Respond`), and without htmx everything stays plain links and forms. `Live` searches while typing, `Lazy` with `Loading(l, props, n)` fetches the card after the page is shown, and the bulk form posts with htmx. Row links are not boosted |
 | `blocks/detail` | `Section` (card with title, extra and at most one action), `Actions`, `EditButton`, `Fields`/`Field`; `Dialog` (a section's edit dialog: context line, error, `Section` hint, `Large` for lists) and `Script(ScriptConfig)`: hidden fields in its forms, footer with Cancel, focus, reopening with error and values after a failed save, reopening a large dialog after saving a row, values from the opening button; `window.kitDialog.open/matchForm`. `TypedConfirm` (a typed confirmation before an action that cannot be undone: the dialog's submit buttons stay disabled until the word matches) with `TypedMatches` and `TypedError` for the server |
 | `blocks/create` | `Form` (post form of a create page) and `Footer` (hint, Cancel back to the list, primary Create button): creating is a page of its own, not a dialog |
 | `blocks/history` | `Timeline([]Entry)`: when, who, what and the changed fields, newest first; the app phrases the text |
-| `blocks/signin` | `Page` (centered sign-in page without sidebar: brand, heading, intro, flash, footer), `Password` (user name and password with the browser's autocomplete names, error, "stay signed in", hidden fields) and `Picker` (accounts to choose, e.g. for demos); credentials and sessions stay in the app |
+| `blocks/signin` | `Page` (centered sign-in page without sidebar: brand, heading, intro, flash, footer), `Password` (user name and password with the browser's autocomplete names, error, "stay signed in", hidden fields) and `Picker` (accounts to choose, e.g. for demos; `Hidden` fields in every row, e.g. a CSRF token); `Theme`, `Appearance` and `HTMLAttributes` (`themes.Theme.ApplySignin`) as on the other pages; credentials and sessions stay in the app |
 | `blocks/layout` | Tabler's page frame: `Page` (sidebar and/or navbar, page header, footer; layout variants vertical, combined, fluid, boxed, sticky, floating, dark or primary navigation, folded sidebar, floating offcanvas, RTL, theme `Appearance` as props), `ThemeSettings` (Tabler's theme panel), `Navbar` (condensed, dark, transparent), `Sidebar` (end, transparent, folded), `Menu` from `[]Entry` (sections, dropdowns with columns and submenus, badges, active state), `Brand`, `FoldToggle`, `ThemeToggle`, `NavDropdown`, `Notifications`, `Apps`, `UserMenu`, `SidebarUser`, `Search`, `PageHeader`, `Footer` |
 | `blocks/errorpage` | `Page` (404, 500, maintenance: illustration or code, title, text, button home), `LoaderPage` |
 | `blocks/modals` | Ready-made dialogs: `Status` (success, danger …), `Confirm`, `ConfirmDelete` (items, check box before deleting), `ChangePassword` (strength, match check) |
@@ -281,7 +293,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 | `blocks/crypto` | `Markets` (coin table), `Orders` (order book), `OrderForm` (buy/sell), `ChartCard` with a time-frame `Switch` |
 | `blocks/split` | Back-office panes: `Split` (a list beside its detail, an inspector on the right; each pane scrolls on its own and fills the window; on small screens list or detail with a back link), `ListItem` (title, time, text, badge, unread), `AsideToggle`; demo at `/enterprise` |
 | `blocks/actionbar` | `Bar`: a form's buttons in a bar that sticks to the bottom of the window, says "Unsaved changes" once a field changed and, with `Guard`, asks before leaving the page |
-| `blocks/assistant` | An AI assistant's conversation, rendered on the server and streamed as fragments: `Conversation` (intro with example prompts, composer, the client script), `Turn` (slots for steps, questions, blocks, answer, status), `Step` (a folded script or tool call with its result), `Ask`/`Answered` (text, confirm, choice or a form of questions), `BlockView` (markdown, table, chart, stats; a block sent again under its id replaces the earlier one), `Answer` (Markdown), `Failure`, `Usage`; `Thinking`, `ToolChips`, `Cite`/`Sources`, `FollowUps`; more block types (code, context, screen, tasks, insights); interactive blocks as Go state + method + htmx component: `RecommendationCard`, `ApprovalCard`, `DiffCard`, `TaskListCard`; `Open` starts the event stream, `Fragment` renders without page-wide scripts. The payloads follow thinking-core's `ext.BlocksPack`; demo at `/assistant` and `/assistant/parts`. **Acting on the page:** `Catalog` (the app's allowlist of actions: open a page, fill in a form, point at an element; refuses unknown actions, foreign pages, invalid IDs, sensitive fields and values such as IBAN and e-mail), `Stream.Action` (card plus event), `ActionScript` (runs actions on the page, also after going to another page; never submits), `ActionCard`/`ActionRefused`, `AnswerStrict` (no links or images); `Copilot`/`CopilotButton` (the conversation as a panel beside the app, open from page to page) and `Transcript` (the server keeps the conversation and draws it again on the next page). Demo app at `/copilot` (`examples/copilot`) |
+| `blocks/assistant` | An AI assistant's conversation, rendered on the server and streamed as fragments: `Conversation` (intro with example prompts, composer, the client script; fields beyond message, sessionId and model go into the run POST through `Extra`, CSS selectors of forms, fields or data-* elements read at send time, or an `assistant:send` listener extending `event.detail.body`), `Turn` (slots for steps, questions, blocks, answer, status), `Step` (a folded script or tool call with its result), `Ask`/`Answered` (text, confirm, choice or a form of questions), `BlockView` (markdown, table, chart, stats; a block sent again under its id replaces the earlier one), `Answer` (Markdown), `Failure`, `Usage`; `Thinking`, `ToolChips`, `Cite`/`Sources`, `FollowUps`; more block types (code, context, screen, tasks, insights); interactive blocks as Go state + method + htmx component: `RecommendationCard`, `ApprovalCard`, `DiffCard`, `TaskListCard`; `Open` starts the event stream, `Fragment` renders without page-wide scripts. The payloads follow thinking-core's `ext.BlocksPack`; demo at `/assistant` and `/assistant/parts`. **Acting on the page:** `Catalog` (the app's allowlist of actions: open a page, fill in a form, point at an element; refuses unknown actions, foreign pages, invalid IDs (an ID is 1 to 64 letters, digits, `-` and `_`; no `/`, `.` or spaces), sensitive fields and values such as IBAN and e-mail), `Stream.Action` (card plus event), `ActionScript` (runs actions on the page, also after going to another page; never submits), `ActionCard`/`ActionRefused`, `AnswerStrict` (no links or images); `Copilot`/`CopilotButton` (the conversation as a panel beside the app, open from page to page) and `Transcript` (the server keeps the conversation and draws it again on the next page). Demo app at `/copilot` (`examples/copilot`) |
 | `blocks/activity` | `Feed` (avatar, text, time, unread), `Card` (scrolling activity card) |
 | `blocks/uptime` | Monitor page: `Header`, `SystemStatus` (services with history), `Incidents`, `Availability` |
 | `blocks/tasks` | `Board` (kanban columns of task `Card`s: status, image, people, due date, subtasks, comments), `Table` (tasks with priority) |
@@ -331,6 +343,77 @@ The detail script is the kit's second script (after the sidebar's). The server a
 the dialog's state after a failed save: the page sets a global variable (default `kitDialogState`) to
 `{"id": …, "error": …, "values": {field: [values]}}`, and the forms carry hidden fields with the dialog's
 ID and the page to return to. `ScriptConfig` renames all of them for apps that already have their own.
+
+### Lists for real data
+
+`blocks/listpage` is one table for data that lives on the server: search, filters, sorting, paging, selection with
+bulk actions, empty states and phones. Everything is server-driven, the state is in the URL and it works without
+JavaScript; htmx only makes it quicker. For a small table that is already on the page (a few dozen rows, sorted and
+searched in the browser) use `datatable` (List.js) instead. The reference app shows both paths: `/reference/kunden`
+(sorting, htmx) and `/reference/anfragen` (selection, a bulk action, no JavaScript needed), and `examples/crud` the
+sort links inside a component of its own.
+
+```go
+var columns = []listpage.Column{
+	{Key: "name", Label: "Name", Sort: true},
+	{Key: "city", Label: "City", Sort: true, Hide: "md"},
+	{Key: "revenue", Label: "Revenue", Sort: true, DescFirst: true, Num: true},
+}
+
+// The allow-list: the only place where a key from the URL is looked up.
+var order = map[string]func(a, b Customer) int{
+	"name":    func(a, b Customer) int { return strings.Compare(a.Name, b.Name) },
+	"city":    func(a, b Customer) int { return strings.Compare(a.City, b.City) },
+	"revenue": func(a, b Customer) int { return cmp.Compare(a.Revenue, b.Revenue) },
+}
+
+func customers(w http.ResponseWriter, r *http.Request) {
+	l := listpage.New(r, listpage.Config{ID: "customers", Columns: columns, DefaultSort: "name", PageSizes: []int{25, 50, 100}, HTMX: true})
+	rows := listpage.Paginate(l, listpage.SortRows(l, allCustomers(), order), func(c Customer) bool { return listpage.Contains(l.Query, c.Name, c.City) })
+	customersPage(l, rows).Render(r.Context(), w)
+}
+
+templ customersPage(l *listpage.List, rows []Customer) {
+	@listpage.Card(l) {
+		@listpage.Table(l, listpage.TableProps{
+			Props:   table.Props{Card: true, VCenter: true, Mobile: "md"},
+			Caption: "Customers",
+			Sticky:  true,
+			Rows: listpage.Rows(rows, func(c Customer) listpage.Row {
+				return listpage.Row{Cells: []templ.Component{nameCell(c), cityCell(c), revenueCell(c)}}
+			}),
+		})
+	}
+}
+```
+
+- **State in the URL.** `?q=…&filter=…&sort=-revenue&size=50&page=2`. `l.Link(page)`, `SortLink(key)`, `SizeLink(n)` and
+  `ResetLink()` keep every other parameter (a `theme`, an app's `tab`); a new sort, size or filter goes back to page 1,
+  and the default sort is left out of the links.
+- **Sorting with an allow-list.** A sort key from the URL is never SQL. Unknown keys and columns without `Sort` are
+  ignored and show the default order. For rows in memory `SortRows` takes a map from key to comparison; for SQL
+  `l.OrderSQL(map[string]string{"name": "c.name", …}, "c.id")` returns the `ORDER BY` expression from your map only,
+  and `l.Window()` / `l.SetTotal(n)` page in SQL. A sortable header is a link with `aria-sort` on the sorted column;
+  `DescFirst` starts amounts and dates descending. Sorting is an addition: keep the order that puts what needs action
+  first as `DefaultSort` (or as the base order of your rows).
+- **Selection and bulk actions.** `TableProps.BulkForm` adds a checkbox column (a row without `Row.ID` has none) and
+  `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` renders the form the boxes belong to, so rows may hold forms of
+  their own. The handler reads `listpage.Selected(r)`, acts and answers `listpage.Return(w, r, fallback)`, a redirect
+  to the list the visitor came from, with its sort and page (local paths only). Without JavaScript you tick rows and
+  press an action; the script adds select-all, "2 of 25 selected" and Clear selection, and a `BulkAction{Confirm}`
+  asks first. Selection covers the current page only. On phones the header is hidden, so the bar holds its own
+  "select all on this page" box there (`BulkProps.Mobile` names the breakpoint, "md" by default).
+- **htmx (opt-in).** `Config{HTMX: true}` swaps only the card for the list's own links and forms, pushes the URL,
+  dims the rows with a progress bar and sets `aria-busy`. Load htmx yourself (`htmx.Library()`); without it everything
+  is a plain link or GET form. `l.Partial(r)` lets a handler answer with the card alone; a handler that always renders
+  the page works too. `Live` searches while typing, `Lazy` with `Loading` fetches the card after the page.
+- **Sticky header, page size.** `TableProps{Sticky: true}` scrolls the table in a box of its own with the header kept
+  at its top (opt-in, `StickyHeight` "sm" or "lg"); `Config.PageSizes` adds a "Rows per page" select.
+- **Phones.** With `Mobile: "md"` the table becomes cards below 768 px, every cell with its column as `data-label`;
+  a "Sort by" select above the cards takes the place of the header links.
+- **Texts.** Everything the list says (Sort by, sorted ascending, Select all rows on this page, "2 of 25 selected",
+  Rows per page, Loading …, empty states) comes from `kit.Messages` and the request's locale, so `locale.With(ctx,
+  locale.German)` makes the whole list German, plural forms and number formats included.
 
 ### A section with its own navigation
 
@@ -442,7 +525,7 @@ The kit never hardcodes colors, radii or fonts. All appearance comes from Tabler
        Font: theme.Serif, Radius: theme.Radius2}}
    ```
 
-   `auth.PageProps` takes the same `Theme` and `Appearance`, so sign-in matches the app.
+   `auth.PageProps` and `signin.Props` take the same `Theme` and `Appearance`, so sign-in matches the app.
 2. **Let users choose.** `layout.ThemeSettings` is Tabler's settings panel: a floating button (or
    `ThemeSettingsToggle` on any button, e.g. in the user menu) opens an offcanvas with color scheme, accent
    color, font, base, radius and, optionally, the layout. Choices apply at once and are saved in the browser.
@@ -465,10 +548,14 @@ markup stays Tabler's; a theme only sets Tabler's CSS custom properties.
 - **Own palette and font:** Rose, Violet, Amber, Emerald, Graphite, Sunset and Midnight bring a palette
   from Tailwind CSS's colors (the ones shadcn uses, generated by `internal/tools/twcolors`) and a variable
   web font from Fontsource on jsDelivr.
+- **A look of its own:** Arcade is the gamification look of chat and game apps: dark by default, blue-violet on
+  night-blue grays, set in Rubik, with `Rules` beyond the custom properties — a dotted page ground, glowing
+  primary buttons and progress bars as a blue-to-violet gradient (an XP bar). An app's own theme can bring rules
+  the same way: `Rules: "& body{…}"`, where `&` is the theme's selector.
 
 ```go
 props := layout.PageProps{Title: "Orders", Head: head(), …}
-themes.Rose.Apply(&props)                 // the look, its CSS and fonts; ApplyShell, ApplyAuth, ApplyMarketing for the others
+themes.Rose.Apply(&props)                 // the look, its CSS and fonts; ApplyShell, ApplyAuth, ApplySignin, ApplyMarketing for the others
 themes.Rose.Fixed().ApplyShell(&shellProps) // users do not switch: only Rose's fonts and CSS, no panel script
 ```
 
@@ -488,15 +575,83 @@ over the theme's. A theme of your own is a `themes.Theme` value (e.g. `Primary: 
 
 ## Texts and languages
 
-The kit renders only a few texts itself (aria-labels such as "Close", "Previous page"). Set them once per
-request; props still override them per call:
+The kit renders only a few texts itself (aria-labels such as "Close", "Previous page", the buttons and
+messages of its blocks). Package `locale` bundles them with what else a language needs: the `<html lang>`
+tag, number, percent, money and date formats, month and weekday names, plural forms. English is the default
+and renders exactly as before; `locale.German` is the second built-in language. German writes `1.234,5`,
+`12,5 %`, `1.234,56 €`, `02.01.2026` and addresses the reader with "Sie".
+
+### Setting the language per request
 
 ```go
-ctx = kit.WithMessages(r.Context(), kit.German) // or your own kit.Messages{…}
+// once per request, in a handler ...
+ctx := locale.With(r.Context(), locale.German)
+
+// ... or for every request, with the language picked from the request
+mux := locale.Middleware(func(r *http.Request) locale.Locale {
+	return locale.Match(r.Header.Get("Accept-Language"), locale.English, locale.German) // the first one is the fallback
+})(appMux)
 ```
 
-There are no translation files in the kit. An app with several languages picks the `Messages` for the
-request's language (and translates its own texts with whatever it uses, e.g. go-i18n).
+`locale.From(ctx)` returns the locale in components and handlers (English when none was set), and has the
+formatting methods for your own code: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`,
+`Time`, `MonthYear` and `N(plural, n)` for texts with a count. `cmd/demo` is a working example: `?lang=de` (or
+the switch in the navbar) shows every page with German kit texts, formats and `<html lang>`; it keeps the
+choice in a cookie.
+
+### What wins
+
+Highest first:
+
+1. a component's own prop (`Placeholder`, `Label`, `Format:` ...);
+2. an older override: `kit.WithMessages`, `assistant.WithTexts`, `ChartOptions.Format`;
+3. the locale in the context (`locale.With`);
+4. English, for any field that is still empty.
+
+A field a language leaves empty shows English, so a new kit text never breaks an app with its own language.
+
+### Another language
+
+Copy `locale.German`, change `Tag` and the texts, and pass it to `locale.With` (and to `locale.Match`):
+
+```go
+var French = locale.German // a copy; Messages is a struct value
+func init() {
+	French.Tag = "fr-FR"
+	French.Messages.Close = "Fermer"
+	French.Number = locale.NumberOf(2, ",", "\u202f")
+	// Months, Weekdays, Dates, ... as in locale.German; a language with more plural forms sets PluralRule
+}
+```
+
+There are no translation files in the kit. An app translates its own texts with whatever it uses, e.g.
+go-i18n, and formats numbers and dates with `locale.From(ctx)`.
+
+### Migrating a German app
+
+Before, a German page needed three settings: `kit.WithMessages(ctx, kit.German)`, `assistant.WithTexts(ctx,
+assistant.German)` and `Format: chart.German` on every chart and gauge. Now it is one:
+`locale.With(ctx, locale.German)` (or `locale.Middleware` around the handler). What changes on a German page
+that adds it:
+
+- numbers in trends, charts, gauges, sparklines, progress and the assistant's tables are written `1.234,5`
+  instead of `1234.5`; percentages `12,5 %`;
+- dates and months (calendar, date picker, deadlines, chart time axes) are German, weeks start on Monday;
+- `<html lang>` is `de-DE` unless the page sets `Lang`; screen readers and `Intl` in scripts follow;
+- every text the kit renders is German and uses "Sie". `kit.German` used "du" before this release.
+
+The old calls keep working, and a prop still wins. They are deprecated and go away at v1 at the earliest:
+`kit.WithMessages` (use `locale.With`), `assistant.WithTexts` (`assistant.Texts` is now `kit.AssistantTexts`,
+`assistant.German` is `kit.German.Assistant`), `Format: chart.German` (a zero `Format` now means the
+locale's). `kit.WithMessages` alone still changes only the texts, never the number format.
+
+### What stays English
+
+The English-fallback ratchet (`locale/testdata/kit_or_literals.txt`) lists the `kit.Or(prop, "literal")`
+calls that remain, 316 in 76 files, for two reasons: the blocks that rebuild a Tabler preview page (maps,
+mail, crypto, dashboard, marketing, uptime, plans, messenger, ...) use the preview's sample content as the
+default, content the caller replaces and not a text of the kit; and the rest is not text at all (HTML ids,
+form field names, CSS classes, icon names, colors, hrefs such as `kit.Or(p.Name, "q")`).
 
 ## MCP Apps
 
@@ -598,6 +753,7 @@ var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.With
 **Plugins, charts and theme fonts.** Everything else the packages load in the browser comes from
 `cdn.Base` (default jsDelivr):
 - ECharts;
+- htmx (`htmx.Library`) and Motion;
 - the plugins (date picker, select, editor, maps …);
 - the theme fonts;
 - the filled icon font;
@@ -607,6 +763,7 @@ var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.With
 
 ```sh
 go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm chart theme:graphite   # -list shows the groups
+go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm htmx motion            # htmx.org@<htmx.Version>, motion
 ```
 
 ```go
@@ -624,7 +781,7 @@ come from their providers.
 ```sh
 go tool templ generate             # after editing .templ files (templ is a Go tool dependency)
 go run ./internal/catalog/roadmap  # after changing a status in internal/catalog
-go test ./...
+go test ./...          # full suite; CI runs `go test -short ./...`
 ```
 
 `internal/catalog` holds the checklist (every Tabler component, block and preview page with its status);
@@ -696,14 +853,20 @@ no script, nothing to license. The props carry the names of `chart.Props` (`svg.
   `chart.Pie`, `chart.Donut` (`Hollow`) and `chart.RadialBar` (one ring with its value in the middle, or
   several; `StartAngle`/`EndAngle` for a half gauge or Tabler's radial). `Sparkline` drops axes and grid.
 - **Look:** Tabler's chart palette and colors as CSS variables, so themes and dark mode apply; axis and value
-  labels are HTML over a stretched SVG, so the text keeps its size at any width (every other category label
-  goes on narrow charts); round charts keep their aspect ratio. The chart's CSS (about 2 kB) is rendered
+  labels are HTML over a stretched SVG, so the text keeps its size at any width (on narrow charts up to 4 long
+  category labels wrap onto two lines, of more every other one goes); round charts keep their aspect ratio. The chart's CSS (about 2 kB) is rendered
   once per page through `internal/csp` (nonce, or the kit's CSS file with `static`).
 - **Reading:** a tooltip per bar, slice and ring, and one per category with all its values (`<title>`, no
   script). The chart is one image for screen readers (`role="img"`, `Label`); `Table` adds the data as a
   visually hidden table.
 - **Numbers:** `Format` writes axes, labels, tooltips and table: `svg.English` (12,400.5, default),
-  `svg.German` (12.400,5) or `svg.Number(decimals, decimal, group)`; `YFormatter` appends `%` or `K`.
+  `svg.German` (12.400,5) or `svg.Number(decimals, decimal, group)`; `YFormatter` appends `%` or `K`, and
+  `Unit` the values' unit (`95.187,26 €`, also in the table; not with `chart.Percent`). `svg.Format` is
+  `chart.Format`, so the same value goes into `chart.Props.Format` (`chart.German`, `chart.Number(…)`) and
+  `svg.FromChart` keeps it: the ECharts charts then write their value axes, tooltips, data labels, the
+  `thousands`/`suffix-k`/`percent` formatters, pie and gauge percentages and the unit in it too
+  (`95.187,26 €`, `100.000 €`); without it they write ECharts' English numbers as before. Dates and month
+  names on an ECharts time axis stay ECharts' English.
 - **Limits:** at most `svg.MaxSeries` (12) series and `svg.MaxCategories` (400) categories; more are left
   out. No radar, polar area, scatter, bubble, heatmap, treemap, timeline, box plot or candlestick, no
   `Serie.Points`, no zoom, brush, second y axis or x annotations (`svg.Supported` tells). A bar chart of 7
@@ -711,6 +874,8 @@ no script, nothing to license. The props carry the names of `chart.Props` (`svg.
 - **Switches in the blocks** (default: `chart` with ECharts): `metric.GaugeProps{SVG: true, Format: …}`;
   `assistant.WithChartOptions(ctx, assistant.ChartOptions{SVG: true, Format: svg.German})` draws the chart
   blocks of the request as SVG, with the data table, and shows radar, scatter, bubble and heatmap blocks
-  as a table of their data.
+  as a table of their data; `Format` alone (`ChartOptions{Format: chart.German}`) writes the numbers of
+  the ECharts chart blocks in German. A chart block's payload may carry `"unit": "€"` (`chart.Props.Unit`, written
+  after every value) and, for bars, `"horizontal": true`, which reads better with long category names.
 
 Demo at `/charts-svg`.

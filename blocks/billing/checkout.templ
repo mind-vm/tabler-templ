@@ -6,11 +6,12 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/payment"
 )
 
 type CheckoutProps struct {
-	Lang       string // default "en"
+	Lang       string // <html lang>, default the locale's tag ("en" without one)
 	Title      string
 	Head       templ.Component
 	Scripts    templ.Component
@@ -27,7 +28,7 @@ type CheckoutProps struct {
 // product and, as children, the payment (e.g. a nav.Segmented with a CardForm and a PayPal button).
 templ CheckoutPage(p CheckoutProps) {
 	<!DOCTYPE html>
-	<html lang={ kit.Or(p.Lang, "en") }>
+	<html lang={ kit.Or(p.Lang, locale.From(ctx).Tag) }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>

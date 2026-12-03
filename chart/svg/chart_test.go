@@ -98,7 +98,7 @@ func TestNumber(t *testing.T) {
 		{English, 12400.5, "12,400.5"}, {German, 12400.5, "12.400,5"}, {German, -1234567.126, "-1.234.567,13"},
 		{English, 0.1 + 0.2, "0.3"}, {English, -0.001, "0"}, {Number(0, ",", " "), 999999.6, "1 000 000"}, {English, 100, "100"},
 	} {
-		if got := c.f(c.in); got != c.want {
+		if got := c.f.Format(c.in); got != c.want {
 			t.Errorf("%v: got %q, want %q", c.in, got, c.want)
 		}
 	}
@@ -133,11 +133,71 @@ func TestLimits(t *testing.T) {
 }
 
 func TestFromChartAndSupported(t *testing.T) {
-	p := FromChart(chart.Props{ID: "x", Type: chart.Bar, Funnel: true, Legend: true, Series: two})
-	if !p.Horizontal || !p.Legend || p.ID != "x" || len(p.Series) != 2 {
+	p := FromChart(chart.Props{ID: "x", Type: chart.Bar, Funnel: true, Legend: true, Series: two, Format: chart.German})
+	if !p.Horizontal || !p.Legend || p.ID != "x" || len(p.Series) != 2 || p.Format != German {
 		t.Errorf("FromChart: %+v", p)
 	}
 	if !Supported(chart.Donut) || Supported(chart.Heatmap) {
 		t.Error("Supported")
+	}
+}
+
+// A few long category names wrap on a narrow chart instead of losing every other one (#58).
+func TestFewLongLabelsKept(t *testing.T) {
+	names := []string{"Mayer Dosch", "Korbinian Taubert", "A. Stöckner GmbH"}
+	p := Props{Label: "Umsatz", Categories: names, Series: []chart.Serie{{Name: "Umsatz", Data: []float64{12, 30, 8}}}}
+	v := p.view()
+	if len(v.XTicks) != len(names) {
+		t.Fatalf("%d labels, want %d", len(v.XTicks), len(names))
+	}
+	for i, x := range v.XTicks {
+		if x.Text != names[i] || x.Alt || x.Width <= 0 {
+			t.Errorf("label %d: %+v", i, x)
+		}
+	}
+	html := strings.Replace(render(t, Chart(p)), "<style>"+CSS+"</style>", "", 1)
+	if strings.Contains(html, "chart-svg-alt") || strings.Count(html, "chart-svg-wrap") != len(names) {
+		t.Error("a label is hidden on narrow charts")
+	}
+	// Many categories still drop every other label.
+	many := make([]string, 12)
+	for i := range many {
+		many[i] = "Category " + string(rune('A'+i))
+	}
+	v = Props{Categories: many, Series: []chart.Serie{{Name: "n", Data: make([]float64, 12)}}}.view()
+	if !v.XTicks[1].Alt || v.XTicks[1].Width != 0 {
+		t.Errorf("many labels: %+v", v.XTicks[1])
+	}
+}
+
+// Unit follows the formatted number on the value axis, in tooltips, labels and the table; Percent has its own.
+func TestUnit(t *testing.T) {
+	c := chart.Props{Label: "Kosten", Categories: []string{"A GmbH", "B AG"}, Series: []chart.Serie{{Name: "Kosten", Data: []float64{95187.26, 40000}}},
+		Horizontal: true, DataLabels: true, Unit: "€"}
+	p := FromChart(c)
+	p.Format, p.Table = German, true
+	html := render(t, Chart(p))
+	for _, want := range []string{
+		`<span class="chart-svg-y" style="top:25%;">A GmbH</span>`, // categories on the left
+		`>100.000 €</span>`, // the value axis, below
+		`<title>A GmbH` + "\n" + `Kosten: 95.187,26 €</title>`,                                    // tooltip
+		`<span class="chart-svg-v chart-svg-end" style="left:95.19%;top:25%;">95.187,26 €</span>`, // data label
+		`<td>95.187,26 €</td>`, // table
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %q in\n%s", want, html)
+		}
+	}
+	for _, c := range []struct {
+		p    Props
+		want string
+	}{
+		{Props{Unit: "€", YFormatter: chart.SuffixK}, "12,400.5K €"},
+		{Props{Unit: "€", YFormatter: chart.Percent}, "12,400.5%"},
+		{Props{Unit: " "}, "12,400.5"},
+	} {
+		if got := c.p.format(12400.5); got != c.want {
+			t.Errorf("%+v: got %q, want %q", c.p, got, c.want)
+		}
 	}
 }

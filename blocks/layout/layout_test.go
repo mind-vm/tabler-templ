@@ -2,6 +2,7 @@ package layout_test
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -78,4 +79,29 @@ func TestAppsBadge(t *testing.T) {
 	assert.Contains(t, h, `<span class="badge badge-notification badge-pill bg-red text-red-fg" aria-hidden="true">3</span> <span class="visually-hidden">3 urgent</span>`)
 	assert.Contains(t, h, `<span class="badge badge-notification badge-pill bg-green text-green-fg">New</span>`)
 	assert.Equal(t, 2, strings.Count(h, "badge-notification"))
+}
+
+func TestThemeToggle(t *testing.T) {
+	h := render(t, layout.ThemeToggle(layout.ThemeToggleProps{}))
+	assert.Contains(t, h, `href="?theme=dark" class="nav-link px-0 hide-theme-dark" data-kit-theme="dark"`)
+	assert.Contains(t, h, `href="?theme=light" class="nav-link px-0 hide-theme-light" data-kit-theme="light"`)
+	// The script switches in the browser and stores the choice where Tabler's theme script reads it.
+	assert.Contains(t, h, `localStorage.setItem("tabler-theme", mode)`)
+	assert.Contains(t, h, `setAttribute("data-bs-theme", mode)`)
+	assert.Equal(t, 1, strings.Count(h, "<script"))
+
+	// The links keep the page's other query parameters.
+	u, err := url.Parse("/projects?status=hobby&theme=light&zeitraum=7t")
+	require.NoError(t, err)
+	h = render(t, layout.ThemeToggle(layout.ThemeToggleProps{URL: u}))
+	assert.Contains(t, h, `href="?status=hobby&amp;theme=dark&amp;zeitraum=7t"`)
+	assert.Contains(t, h, `href="?status=hobby&amp;theme=light&amp;zeitraum=7t"`)
+	assert.Equal(t, "?theme=dark", layout.ThemeHref(nil, "dark"))
+
+	// Twice on a page (navbar and sidebar), the script comes once.
+	var b strings.Builder
+	both := templ.Join(layout.ThemeToggle(layout.ThemeToggleProps{}), layout.ThemeToggle(layout.ThemeToggleProps{}))
+	require.NoError(t, both.Render(templ.InitializeContext(context.Background()), &b))
+	h = b.String()
+	assert.Equal(t, 1, strings.Count(h, "<script"))
 }

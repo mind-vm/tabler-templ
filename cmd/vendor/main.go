@@ -1,6 +1,7 @@
-// Command vendor downloads the files tabler-templ loads in the browser (Tabler, its icons, ECharts, the
-// plugins, the theme fonts) into a folder, in the layout cdn.URL builds: <package>@<version>/<path>. Serve
-// the folder (or embed it) and point cdn.Base at it, and the app loads nothing from outside at runtime:
+// Command vendor downloads the files tabler-templ loads in the browser (Tabler, its icons, ECharts, htmx,
+// Motion, the plugins, the theme fonts) into a folder, in the layout cdn.URL builds:
+// <package>@<version>/<path>. Serve the folder (or embed it) and point cdn.Base at it, and the app loads
+// nothing from outside at runtime:
 //
 //	go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm tabler chart theme:graphite
 //	cdn.Base = "/static/npm/" // in the app
@@ -36,9 +37,11 @@ import (
 	_ "github.com/mind-vm/tabler-templ/datatable"
 	_ "github.com/mind-vm/tabler-templ/datepicker"
 	_ "github.com/mind-vm/tabler-templ/dropzone"
+	_ "github.com/mind-vm/tabler-templ/htmx"
 	_ "github.com/mind-vm/tabler-templ/inputmask"
 	_ "github.com/mind-vm/tabler-templ/lightbox"
 	_ "github.com/mind-vm/tabler-templ/mapview"
+	_ "github.com/mind-vm/tabler-templ/motion"
 	_ "github.com/mind-vm/tabler-templ/player"
 	_ "github.com/mind-vm/tabler-templ/rangeslider"
 	_ "github.com/mind-vm/tabler-templ/rating"

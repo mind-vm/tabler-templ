@@ -47,7 +47,7 @@ func barColor(d Deal) string {
 }
 
 templ dealButton(Deal) {
-	<button type="button" class="btn btn-icon btn-sm" aria-label="Deal actions">
+	<button type="button" class="btn btn-icon btn-sm" aria-label={ kit.T(ctx).DealActions }>
 		@icon.Icon("ti-dots")
 	</button>
 }

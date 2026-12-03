@@ -35,9 +35,12 @@ type ActionSpec struct {
 	// Path is the page the action runs on: "/orders/{id}". Each {param} is filled from Params; the
 	// parameter "path" (ParamPath) carries a whole path, which must lie in Catalog.Pages.
 	Path   string
-	Form   string   // ActionFill: the form's data-form attribute
-	Anchor string   // ActionShow: the element's data-tour attribute
-	Params []string // the placeholders in Path: IDs, or ParamPath
+	Form   string // ActionFill: the form's data-form attribute
+	Anchor string // ActionShow: the element's data-tour attribute
+	// Params are the placeholders in Path: IDs, or ParamPath. An ID value is 1 to 64 letters, digits,
+	// "-" and "_" ("A-1003", "artikel_kategorie"); anything else is refused, so a value cannot add a path
+	// segment ("/", "."), a query or a fragment. The last segment of a ParamPath follows the same rule.
+	Params []string
 	Fields []string // ActionFill: the form fields (name attributes) the agent may fill
 	Roles  []string // who may get the action; empty: everyone
 }
@@ -109,7 +112,7 @@ var DefaultSensitiveFields = regexp.MustCompile(`(?i)iban|bic|swift|e-?mail|pass
 var DefaultSensitiveValues = regexp.MustCompile(`(?i)\b[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]){11,30}\b|[^\s@]+@[^\s@]+\.[^\s@]+`)
 
 var (
-	validID     = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+	validID     = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 	validName   = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 	validAnchor = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*$`)
 	validField  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,63}$`)

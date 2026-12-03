@@ -5,7 +5,6 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
-	"github.com/mind-vm/tabler-templ/tooltip"
 )
 
 type NavbarProps struct {
@@ -47,7 +46,7 @@ templ Navbar(p NavbarProps, entries []Entry) {
 	>
 		<div class="container-xl">
 			if len(entries) > 0 || p.Search != nil {
-				@toggler(id, kit.Or(p.ToggleLabel, "Toggle primary navigation"))
+				@toggler(id, kit.Or(p.ToggleLabel, kit.T(ctx).Layout.TogglePrimary))
 			}
 			if p.Brand != nil {
 				@p.Brand
@@ -103,7 +102,7 @@ templ Navbar(p NavbarProps, entries []Entry) {
 }
 
 templ overflowMenu(p MenuProps, entries []Entry) {
-	<nav aria-label="Primary" class="nav-overflow" data-bs-toggle="nav-overflow">
+	<nav aria-label={ kit.T(ctx).Layout.NavPrimary } class="nav-overflow" data-bs-toggle="nav-overflow">
 		@Menu(p, entries)
 	</nav>
 }
@@ -148,14 +147,14 @@ templ Sidebar(p SidebarProps, entries []Entry) {
 		}
 	>
 		<div class="container-fluid">
-			@toggler(id, kit.Or(p.ToggleLabel, "Toggle sidebar navigation"))
+			@toggler(id, kit.Or(p.ToggleLabel, kit.T(ctx).Layout.ToggleSidebar))
 			if p.Brand != nil {
 				@p.Brand
 			}
 			if p.User != nil {
 				@p.User
 			}
-			<nav class="collapse navbar-collapse" id={ id } aria-label="Sidebar">
+			<nav class="collapse navbar-collapse" id={ id } aria-label={ kit.T(ctx).Layout.NavSidebar }>
 				@Menu(sidebarMenu(p), entries)
 				if p.Side != nil {
 					<div class="navbar-side">
@@ -224,30 +223,10 @@ templ FoldToggle(label string, folded bool) {
 		} else {
 			aria-pressed="false"
 		}
-		aria-label={ kit.Or(label, "Pin sidebar") }
+		aria-label={ kit.Or(label, kit.T(ctx).Layout.PinSidebar) }
 	>
 		@icon.Icon("ti-pin")
 	</button>
-}
-
-type ThemeToggleProps struct {
-	DarkHref   string // default "?theme=dark"
-	LightHref  string // default "?theme=light"
-	DarkLabel  string // default "Enable dark mode"
-	LightLabel string // default "Enable light mode"
-}
-
-// ThemeToggle switches between light and dark mode; the links set ?theme=, which Tabler's theme script
-// reads (or the app handles them itself).
-templ ThemeToggle(p ThemeToggleProps) {
-	<div class="nav-item">
-		<a href={ templ.URL(kit.Or(p.DarkHref, "?theme=dark")) } class="nav-link px-0 hide-theme-dark" { tooltip.Attrs(kit.Or(p.DarkLabel, "Enable dark mode"), tooltip.Bottom)... }>
-			@icon.Icon("ti-moon")
-		</a>
-		<a href={ templ.URL(kit.Or(p.LightHref, "?theme=light")) } class="nav-link px-0 hide-theme-light" { tooltip.Attrs(kit.Or(p.LightLabel, "Enable light mode"), tooltip.Bottom)... }>
-			@icon.Icon("ti-sun")
-		</a>
-	</div>
 }
 
 type NavDropdownProps struct {
@@ -294,7 +273,7 @@ templ UserMenu(p UserProps) {
 	{{ a := p.Avatar }}
 	{{ a.Size = avatar.SizeSmall }}
 	<div class="nav-item dropdown">
-		<a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-label={ kit.Or(p.Label, "Open user menu") }>
+		<a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-label={ kit.Or(p.Label, kit.T(ctx).Layout.UserMenu) }>
 			@avatar.Avatar(a)
 			if !p.HideName {
 				<div class="d-none d-xl-block ps-2">
@@ -318,7 +297,7 @@ templ SidebarUser(p UserProps) {
 	<div class="navbar-footer">
 		<ul class="navbar-nav">
 			<li class="nav-item dropup">
-				<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-label={ kit.Or(p.Label, "Open user menu") }>
+				<a href="#" class="nav-link" data-bs-toggle="dropdown" aria-label={ kit.Or(p.Label, kit.T(ctx).Layout.UserMenu) }>
 					@avatar.Avatar(a)
 					<div class="nav-link-title">
 						{ p.Name }
@@ -348,7 +327,7 @@ type SearchProps struct {
 templ Search(p SearchProps) {
 	<form action={ templ.URL(kit.Or(p.Action, "./")) } method="get" autocomplete="off" novalidate role="search">
 		@form.InputIcon(form.InputIconProps{Icon: "ti-search", Start: true}) {
-			@form.Input(form.InputProps{Name: kit.Or(p.Name, "q"), Value: p.Value, Placeholder: kit.Or(p.Placeholder, "Search…"), AriaLabel: kit.Or(p.Label, "Search in website")})
+			@form.Input(form.InputProps{Name: kit.Or(p.Name, "q"), Value: p.Value, Placeholder: kit.Or(p.Placeholder, kit.T(ctx).Layout.SearchHint), AriaLabel: kit.Or(p.Label, kit.T(ctx).Layout.SearchSite)})
 		}
 	</form>
 }

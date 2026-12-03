@@ -25,19 +25,10 @@ templ View(p Props) {
 	>
 		@listpage.Card(p.List) {
 			@table.Table(table.Props{Card: true, VCenter: true, Responsive: true, Hover: true}) {
-				<thead>
-					<tr>
-						<th>Name</th>
-						<th>Company</th>
-						<th class="d-none d-md-table-cell">E-mail</th>
-						<th>Status</th>
-						<th class="d-none d-lg-table-cell">Tags</th>
-						<th class="w-1"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
+				@listpage.Head(p.List, listpage.TableProps{})
 				<tbody>
 					if len(p.Rows) == 0 {
-						@table.Empty(6, p.List.Empty("No contacts yet.", "No contacts match."))
+						@table.Empty(len(Columns), p.List.Empty("No contacts yet.", "No contacts match."))
 					}
 					for _, c := range p.Rows {
 						<tr>
@@ -54,6 +45,7 @@ templ View(p Props) {
 									}
 								}
 							</td>
+							<td class="d-none d-xl-table-cell text-secondary text-nowrap">{ c.Updated.Format("2 Jan 2006") }</td>
 							<td class="text-nowrap">
 								@contactform.EditButton(c)
 								@contactdelete.Button(c, "", false)

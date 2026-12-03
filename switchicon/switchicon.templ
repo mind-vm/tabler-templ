@@ -3,6 +3,7 @@
 package switchicon
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 )
@@ -49,8 +50,8 @@ templ inner(p Props) {
 // fills tells whether the on state of an icon is its filled variant: Tabler fills hearts and stars.
 func fills(name string) bool { return name == "ti-heart" || name == "ti-star" }
 
-func attrs(p Props) templ.Attributes {
-	a := templ.Attributes{"data-bs-toggle": "switch-icon", "aria-pressed": "false", "aria-label": kit.Or(p.Label, "Toggle")}
+func attrs(ctx context.Context, p Props) templ.Attributes {
+	a := templ.Attributes{"data-bs-toggle": "switch-icon", "aria-pressed": "false", "aria-label": kit.Or(p.Label, kit.T(ctx).Toggle)}
 	if p.Active {
 		a["aria-pressed"] = "true"
 	}
@@ -66,13 +67,13 @@ func classes(p Props) string {
 
 templ SwitchIcon(p Props) {
 	if p.Action {
-		<button type="button" class={ kit.Classes("btn btn-action", p.Class) } { attrs(p)... }>
+		<button type="button" class={ kit.Classes("btn btn-action", p.Class) } { attrs(ctx, p)... }>
 			<span class={ classes(p) }>
 				@inner(p)
 			</span>
 		</button>
 	} else {
-		<button type="button" class={ kit.Classes(classes(p), p.Class) } { attrs(p)... }>
+		<button type="button" class={ kit.Classes(classes(p), p.Class) } { attrs(ctx, p)... }>
 			@inner(p)
 		</button>
 	}

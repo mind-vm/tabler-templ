@@ -1,5 +1,5 @@
-// Package contacttable is the list of contacts: search, a status filter, the order and pages, all in the
-// URL (blocks/listpage), so a list can be bookmarked. Without JavaScript the search is a plain GET form
+// Package contacttable is the list of contacts: search, a status filter, the order (sort links in the header)
+// and pages, all in the URL (blocks/listpage), so a list can be bookmarked. Without JavaScript the search is a plain GET form
 // and the pages are links; with htmx the same form and links are boosted into the table (hx-boost) and
 // the page's address follows (HX-Push-Url). The table refreshes itself on the other components' events.
 package contacttable
@@ -69,18 +69,37 @@ var statusFilter = listpage.Filter{Name: "status", Label: "All states", Options:
 	return out
 }()}
 
-var sortFilter = listpage.Filter{Name: "sort", Label: "By name", Options: []listpage.Option{
-	{Value: "company", Label: "By company"}, {Value: "updated", Label: "Recently updated"}}}
+// Columns: the header's sort links replace the former "sort" filter. Name is the default order.
+var Columns = []listpage.Column{
+	{Key: "name", Label: "Name", Sort: true},
+	{Key: "company", Label: "Company", Sort: true},
+	{Key: "email", Label: "E-mail", Hide: "md"},
+	{Key: "status", Label: "Status"},
+	{Key: "tags", Label: "Tags", Hide: "lg"},
+	{Key: "updated", Label: "Updated", Sort: true, DescFirst: true, Hide: "xl"},
+	{Key: "actions", Label: "Actions", HideLabel: true, Class: "w-1"},
+}
+
+// order is the allow-list of sort keys: a key from the URL is only looked up here.
+var order = map[string]func(a, b contacts.Contact) int{
+	"name": func(a, b contacts.Contact) int {
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	},
+	"company": func(a, b contacts.Contact) int {
+		return strings.Compare(strings.ToLower(a.Company), strings.ToLower(b.Company))
+	},
+	"updated": func(a, b contacts.Contact) int { return a.Updated.Compare(b.Updated) },
+}
 
 // Props reads the query from r and loads the page of contacts.
 func (t *Table) Props(r *http.Request) (Props, error) {
-	l := listpage.New(r, listpage.Config{Placeholder: "Name, company, e-mail, tag …", PageSize: t.o.PageSize}, statusFilter, sortFilter)
+	l := listpage.New(r, listpage.Config{Placeholder: "Name, company, e-mail, tag …", PageSize: t.o.PageSize, ID: RootID + "-list", Columns: Columns, DefaultSort: "name"}, statusFilter)
 	l.Path = List.URL() // the form and the page links ask the component, not the page
-	rows, err := t.svc.List(r.Context(), contacts.Query{Search: l.Query, Status: contacts.Status(l.Value("status")), Sort: l.Value("sort")})
+	rows, err := t.svc.List(r.Context(), contacts.Query{Search: l.Query, Status: contacts.Status(l.Value("status"))})
 	if err != nil {
 		return Props{}, err
 	}
-	return Props{List: l, Rows: listpage.Paginate(l, rows, nil), Detail: t.o.Detail}, nil
+	return Props{List: l, Rows: listpage.Paginate(l, listpage.SortRows(l, rows, order), nil), Detail: t.o.Detail}, nil
 }
 
 // pageURL is the page's address with the list's query, without empty parameters.

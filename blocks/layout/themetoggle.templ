@@ -1,0 +1,83 @@
+package layout
+
+import (
+	"net/url"
+
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/tooltip"
+)
+
+type ThemeToggleProps struct {
+	// URL is the current request's URL (r.URL); the links then keep its other query parameters and only
+	// set theme. Without it they are "?theme=dark" and "?theme=light". With JavaScript the toggle switches
+	// in the browser and does not follow the links.
+	URL        *url.URL
+	DarkHref   string // default ThemeHref(URL, "dark")
+	LightHref  string // default ThemeHref(URL, "light")
+	DarkLabel  string // default "Enable dark mode"
+	LightLabel string // default "Enable light mode"
+}
+
+// ThemeHref is the link that switches the color mode to theme ("light" or "dark"): u's query with theme
+// set and the other parameters kept, e.g. "?status=open&theme=dark". u may be nil.
+func ThemeHref(u *url.URL, theme string) string {
+	q := url.Values{}
+	if u != nil {
+		q = u.Query()
+	}
+	q.Set("theme", theme)
+	return "?" + q.Encode()
+}
+
+// ThemeToggle switches between light and dark mode. With JavaScript it switches in the browser without a
+// reload (ThemeToggleScript): it sets data-bs-theme on <html> and saves the choice where Tabler's theme
+// script reads it (localStorage tabler-theme). The links (?theme=, keeping the page's other query
+// parameters when URL is set) are the fallback, read by Tabler's theme script or handled by the app.
+templ ThemeToggle(p ThemeToggleProps) {
+	<div class="nav-item">
+		<a href={ templ.URL(kit.Or(p.DarkHref, ThemeHref(p.URL, "dark"))) } class="nav-link px-0 hide-theme-dark" data-kit-theme="dark" { tooltip.Attrs(kit.Or(p.DarkLabel, kit.T(ctx).Layout.EnableDark), tooltip.Bottom)... }>
+			@icon.Icon("ti-moon")
+		</a>
+		<a href={ templ.URL(kit.Or(p.LightHref, ThemeHref(p.URL, "light"))) } class="nav-link px-0 hide-theme-light" data-kit-theme="light" { tooltip.Attrs(kit.Or(p.LightLabel, kit.T(ctx).Layout.EnableLight), tooltip.Bottom)... }>
+			@icon.Icon("ti-sun")
+		</a>
+	</div>
+	@ThemeToggleScript()
+}
+
+var themeToggleOnce = templ.NewOnceHandle()
+
+// ThemeToggleScript switches the color mode on a click on any link with data-kit-theme="light" or "dark"
+// (ThemeToggle renders it once per page). It listens on the document, so links swapped in by htmx work
+// too. A click with a modifier key (new tab) follows the link, with theme merged into the current query.
+templ ThemeToggleScript() {
+	@themeToggleOnce.Once() {
+		<script { csp.Nonce(ctx)... }>
+			(function () {
+				"use strict";
+				if (window.kitThemeToggle) return;
+				window.kitThemeToggle = true;
+				document.addEventListener("click", function (e) {
+					var a = e.target.closest ? e.target.closest("a[data-kit-theme]") : null;
+					if (!a) return;
+					var mode = a.getAttribute("data-kit-theme");
+					if (mode !== "light" && mode !== "dark") return;
+					var url = new URL(window.location.href);
+					var had = url.searchParams.has("theme");
+					url.searchParams.set("theme", mode);
+					if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { a.href = url.href; return; }
+					e.preventDefault();
+					document.documentElement.setAttribute("data-bs-theme", mode);
+					try { localStorage.setItem("tabler-theme", mode); } catch (err) {}
+					// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.
+					if (had) history.replaceState(history.state, "", url.href);
+					if (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }
+					var other = a.parentElement && a.parentElement.querySelector('a[data-kit-theme]:not([data-kit-theme="' + mode + '"])');
+					if (other && document.activeElement === a) other.focus();
+				});
+			})();
+		</script>
+	}
+}

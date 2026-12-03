@@ -6,6 +6,7 @@
 package datepicker
 
 import (
+	"context"
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/versions"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Version is the Vanilla Calendar Pro version Library loads.
@@ -64,8 +66,18 @@ type Props struct {
 
 // Attrs are the attributes that make any element a date picker, e.g. a button with a
 // data-bs-datepicker-display span for the picked date.
-func Attrs(p Props) templ.Attributes {
+func Attrs(p Props) templ.Attributes { return AttrsIn(context.TODO(), p) }
+
+// AttrsIn is Attrs for a page with a locale (package locale): the picker shows the dates and month
+// names of the locale's language (data-bs-locale) and starts its weeks on the locale's first weekday,
+// unless Props.FirstWeekday says otherwise. English adds nothing: the picker follows the browser's
+// language as before, with Monday first.
+func AttrsIn(ctx context.Context, p Props) templ.Attributes {
 	a := templ.Attributes{"data-bs-toggle": "datepicker"}
+	if l := locale.From(ctx); l.Tag != locale.English.Tag {
+		a["data-bs-locale"] = l.Tag
+		a["data-bs-first-weekday"] = strconv.Itoa(int(l.FirstWeekday))
+	}
 	if p.Inline {
 		a["data-bs-inline"] = "true"
 	}
@@ -109,11 +121,11 @@ templ input(p Props, class string) {
 		if p.Value != "" {
 			value={ p.Value }
 		}
-		placeholder={ kit.Or(p.Placeholder, "Select a date") }
+		placeholder={ kit.Or(p.Placeholder, kit.T(ctx).SelectDate) }
 		autocomplete="off"
 		disabled?={ p.Disabled }
 		required?={ p.Required }
-		{ Attrs(p)... }
+		{ AttrsIn(ctx, p)... }
 	/>
 }
 
@@ -127,7 +139,7 @@ templ Input(p Props) {
 			if p.ID != "" {
 				id={ p.ID }
 			}
-			{ Attrs(p)... }
+			{ AttrsIn(ctx, p)... }
 		>
 			if p.Name != "" {
 				<input

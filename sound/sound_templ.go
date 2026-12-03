@@ -79,7 +79,7 @@ func Toggle(p ToggleProps) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		label := kit.Or(p.Label, "Sounds")
+		label := kit.Or(p.Label, kit.T(ctx).Sounds)
 		templ_7745c5c3_Err = toggleStyles.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

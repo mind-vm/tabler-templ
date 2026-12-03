@@ -6,6 +6,7 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/iconlist"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/prose"
 )
 
@@ -30,7 +31,7 @@ templ Card(p CardProps) {
 }
 
 type PageProps struct {
-	Lang    string // default "en"
+	Lang    string // <html lang>, default the locale's tag ("en" without one)
 	Title   string
 	Head    templ.Component
 	Scripts templ.Component
@@ -41,7 +42,7 @@ type PageProps struct {
 // children are usually a Card.
 templ Page(p PageProps) {
 	<!DOCTYPE html>
-	<html lang={ kit.Or(p.Lang, "en") }>
+	<html lang={ kit.Or(p.Lang, locale.From(ctx).Tag) }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -115,9 +116,9 @@ templ LicenseSummary(p LicenseProps) {
 			if p.Text != "" {
 				<div class="text-secondary mb-3">{ p.Text }</div>
 			}
-			@terms(kit.Or(p.PermissionsTitle, "Permissions"), p.Permissions, "green", "ti-check")
-			@terms(kit.Or(p.LimitationsTitle, "Limitations"), p.Limitations, "red", "ti-x")
-			@terms(kit.Or(p.ConditionsTitle, "Conditions"), p.Conditions, "blue", "ti-info-circle")
+			@terms(kit.Or(p.PermissionsTitle, kit.T(ctx).Permissions), p.Permissions, "green", "ti-check")
+			@terms(kit.Or(p.LimitationsTitle, kit.T(ctx).Limitations), p.Limitations, "red", "ti-x")
+			@terms(kit.Or(p.ConditionsTitle, kit.T(ctx).Conditions), p.Conditions, "blue", "ti-info-circle")
 		</div>
 		if p.Footer != nil {
 			<div class="card-footer">

@@ -175,7 +175,7 @@ templ mapElement(p Props) {
 		}
 		class={ p.mapClass() }
 		role="region"
-		aria-label={ kit.Or(p.Label, "Map") }
+		aria-label={ kit.Or(p.Label, kit.T(ctx).Map) }
 		data-bs-toggle="map"
 		data-bs-library={ kit.Or(p.Library, LibraryURL()) }
 		if p.Center != nil {

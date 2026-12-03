@@ -234,17 +234,42 @@ func slug(s string) string {
 	return string(b)
 }
 
+// CountVariant is the colour of an Item's Count: red for things that need attention (the default), a
+// neutral gray or the theme's primary colour for counts that are only information (sessions, projects …).
+// Each is a Tabler light badge (bg-red-lt, bg-secondary-lt, bg-primary-lt); the sidebar's CSS darkens the
+// text of the neutral and primary ones so they keep 4.5:1 (WCAG 2.1 AA) in light and dark mode and in every
+// theme of package themes. When collapsed, the count is a dot in the same colour.
+type CountVariant string
+
+const (
+	CountDanger    CountVariant = "danger"    // the default ("" too): red
+	CountSecondary CountVariant = "secondary" // neutral gray
+	CountPrimary   CountVariant = "primary"   // the theme's primary colour
+)
+
+// countClass is the badge's Tabler colour class for a variant; unknown variants are red.
+func countClass(v CountVariant) string {
+	switch v {
+	case CountSecondary:
+		return "bg-secondary-lt"
+	case CountPrimary:
+		return "bg-primary-lt"
+	}
+	return "bg-red-lt"
+}
+
 type ItemProps struct {
-	Href       string
-	Icon       string // "ti-…"; the only thing left when collapsed
-	Label      string
-	Active     bool // the current page: aria-current="page"
-	Count      int  // > 0 shows a badge (a dot when collapsed)
-	CountTitle string
-	Trailing   string // icon after the label, e.g. "ti-chevron-right"; hidden when collapsed
-	ID         string
-	Class      string
-	Attributes templ.Attributes
+	Href         string
+	Icon         string // "ti-…"; the only thing left when collapsed
+	Label        string
+	Active       bool // the current page: aria-current="page"
+	Count        int  // > 0 shows a badge (a dot when collapsed)
+	CountTitle   string
+	CountVariant CountVariant // the badge's colour; default CountDanger (red)
+	Trailing     string       // icon after the label, e.g. "ti-chevron-right"; hidden when collapsed
+	ID           string
+	Class        string
+	Attributes   templ.Attributes
 }
 
 templ Item(p ItemProps) {
@@ -269,7 +294,7 @@ templ Item(p ItemProps) {
 			}
 			<span class="kit-sidebar-text">{ p.Label }</span>
 			if p.Count > 0 {
-				<span class="badge bg-red-lt kit-sidebar-badge" title={ p.CountTitle }>{ strconv.Itoa(p.Count) }</span>
+				<span class={ "badge " + countClass(p.CountVariant) + " kit-sidebar-badge" } title={ p.CountTitle }>{ strconv.Itoa(p.Count) }</span>
 			}
 			if p.Trailing != "" {
 				@icon.Icon(p.Trailing, icon.Props{Class: "kit-sidebar-hide-collapsed text-secondary ms-auto"})

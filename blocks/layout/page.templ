@@ -11,8 +11,11 @@
 package layout
 
 import (
+	"context"
+
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/theme"
 )
 
@@ -44,7 +47,7 @@ const (
 )
 
 type PageProps struct {
-	Lang    string          // <html lang>, default "en"
+	Lang    string          // <html lang>, default the locale's tag ("en" without one)
 	Title   string          // <title>
 	Head    templ.Component // the app's stylesheets (Tabler, icons, theme)
 	Scripts templ.Component // end of <body>: Tabler's script and the app's
@@ -77,8 +80,8 @@ type PageProps struct {
 	ContainerClass string
 }
 
-func htmlAttrs(p PageProps) templ.Attributes {
-	a := templ.Attributes{"lang": kit.Or(p.Lang, "en")}
+func htmlAttrs(ctx context.Context, p PageProps) templ.Attributes {
+	a := templ.Attributes{"lang": kit.Or(p.Lang, locale.From(ctx).Tag)}
 	set := func(k, v string) {
 		if v != "" {
 			a["data-bs-"+k] = v
@@ -108,7 +111,7 @@ func htmlAttrs(p PageProps) templ.Attributes {
 // the footer.
 templ Page(p PageProps) {
 	<!DOCTYPE html>
-	<html { htmlAttrs(p)... }>
+	<html { htmlAttrs(ctx, p)... }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -230,7 +233,7 @@ templ Footer(p FooterProps) {
 			<div class="row text-center align-items-center flex-row-reverse">
 				<div class="col-lg-auto ms-lg-auto">
 					if len(p.Links) > 0 {
-						<nav aria-label="Footer">
+						<nav aria-label={ kit.T(ctx).Layout.NavFooter }>
 							<ul class="list-inline list-inline-dots mb-0">
 								for _, l := range p.Links {
 									<li class="list-inline-item">

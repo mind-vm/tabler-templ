@@ -18,11 +18,14 @@
 package shell
 
 import (
+	"context"
+
 	"github.com/mind-vm/tabler-templ/alert"
 	"github.com/mind-vm/tabler-templ/breadcrumb"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/theme"
 )
@@ -42,7 +45,7 @@ type Flash struct {
 }
 
 type Props struct {
-	Lang    string // <html lang>, default "en"
+	Lang    string // <html lang>, default the locale's tag (locale.With), "en" without one
 	Title   string // <title>Title · AppName</title> and, unless Heading is set, the page heading
 	AppName string
 	Head    templ.Component // stylesheets and meta tags of the app (Tabler, icons, theme …)
@@ -92,9 +95,9 @@ func title(p Props) string {
 	return p.Title + " · " + p.AppName
 }
 
-func htmlAttrs(p Props) templ.Attributes {
+func htmlAttrs(ctx context.Context, p Props) templ.Attributes {
 	a := p.Appearance.Attrs()
-	a["lang"] = kit.Or(p.Lang, "en")
+	a["lang"] = kit.Or(p.Lang, locale.From(ctx).Tag)
 	if p.Theme != "" {
 		a["data-bs-theme"] = p.Theme
 	}
@@ -107,7 +110,7 @@ func htmlAttrs(p Props) templ.Attributes {
 templ Page(p Props) {
 	{{ p.SidebarID = kit.Or(p.SidebarID, "sidebar") }}
 	<!DOCTYPE html>
-	<html { htmlAttrs(p)... }>
+	<html { htmlAttrs(ctx, p)... }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>

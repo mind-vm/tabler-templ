@@ -68,7 +68,7 @@ templ Carousel(p Props, slides []Slide) {
 						type="button"
 						data-bs-target={ "#" + p.ID }
 						data-bs-slide-to={ strconv.Itoa(i) }
-						aria-label={ kit.Or(p.SlideLabel, "Slide") + " " + strconv.Itoa(i+1) }
+						aria-label={ kit.Or(p.SlideLabel, kit.T(ctx).Slide) + " " + strconv.Itoa(i+1) }
 						if i == 0 {
 							aria-current="true"
 						}
@@ -109,11 +109,11 @@ templ Carousel(p Props, slides []Slide) {
 		if !p.NoControls {
 			<button class="carousel-control-prev" type="button" data-bs-target={ "#" + p.ID } data-bs-slide="prev">
 				<span class="carousel-control-prev-icon" aria-hidden="true"></span>
-				<span class="visually-hidden">{ kit.Or(p.PrevLabel, "Previous") }</span>
+				<span class="visually-hidden">{ kit.Or(p.PrevLabel, kit.T(ctx).Previous) }</span>
 			</button>
 			<button class="carousel-control-next" type="button" data-bs-target={ "#" + p.ID } data-bs-slide="next">
 				<span class="carousel-control-next-icon" aria-hidden="true"></span>
-				<span class="visually-hidden">{ kit.Or(p.NextLabel, "Next") }</span>
+				<span class="visually-hidden">{ kit.Or(p.NextLabel, kit.T(ctx).Next) }</span>
 			</button>
 		}
 	</div>

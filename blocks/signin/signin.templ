@@ -14,6 +14,7 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/theme"
 )
 
 // Flash is a message above the card, e.g. after signing out.
@@ -33,12 +34,30 @@ type Props struct {
 	Wide    bool            // wider card, e.g. for a picker with many accounts
 	Flash   *Flash
 	Footer  templ.Component // below the card, e.g. a link to the imprint
+	// Theme is "light" or "dark" (data-bs-theme); Appearance the accent color, base, font and radius,
+	// usually the same as the app's other pages.
+	Theme      string
+	Appearance theme.Settings
+	// HTMLAttributes go on <html> as well, e.g. a ready-made theme's (themes.Theme.ApplySignin sets them).
+	HTMLAttributes templ.Attributes
+}
+
+func htmlAttrs(p Props) templ.Attributes {
+	a := p.Appearance.Attrs()
+	a["lang"] = kit.Or(p.Lang, "en")
+	if p.Theme != "" {
+		a["data-bs-theme"] = p.Theme
+	}
+	for k, v := range p.HTMLAttributes {
+		a[k] = v
+	}
+	return a
 }
 
 templ Page(p Props) {
 	{{ heading := kit.Or(p.Title, kit.T(ctx).SignIn) }}
 	<!DOCTYPE html>
-	<html lang={ kit.Or(p.Lang, "en") }>
+	<html { htmlAttrs(p)... }>
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -150,8 +169,9 @@ type Choice struct {
 
 type PickerProps struct {
 	Action string
-	Field  string // name of the posted field, default "id"
-	Empty  string // text without choices
+	Field  string        // name of the posted field, default "id"
+	Empty  string        // text without choices
+	Hidden []HiddenField // further hidden fields in every row's form, e.g. a CSRF token or where to go after signing in
 }
 
 // Picker lists accounts as buttons; choosing one posts its Value.
@@ -159,6 +179,9 @@ templ Picker(p PickerProps, choices []Choice) {
 	<div class="kit-signin-picker">
 		for _, c := range choices {
 			<form method="post" action={ templ.URL(p.Action) } class="m-0">
+				for _, h := range p.Hidden {
+					<input type="hidden" name={ h.Name } value={ h.Value }/>
+				}
 				<input type="hidden" name={ kit.Or(p.Field, "id") } value={ c.Value }/>
 				<button type="submit" class={ kit.Classes("card card-link card-link-pop w-100 text-start kit-signin-choice", kit.If(c.Disabled, "opacity-50")) } disabled?={ c.Disabled }>
 					<span class="card-body d-flex align-items-center gap-3">

@@ -107,10 +107,23 @@ func New(prefix string, fsys fs.FS, opts ...Option) *Files {
 	// version includes kit.css only once WithKitCSS has run (found by Vergabe).
 	if d.filled && icon.FilledFontURL == "" {
 		if _, err := fs.Stat(d.fsys, FilledIcons); err == nil {
-			icon.FilledFontURL = d.URL(FilledIcons)
+			icon.FilledFontURL = d.filledFontURL()
 		}
 	}
 	return d
+}
+
+// filledFontURL is the address of the bundle's filled font for icon.FilledFontURL. With WithKitCSS the
+// font's @font-face is in kit.css, and kit.css is part of the bundle's version: the versioned address
+// needs the version, the version needs kit.css, so asking for it here built kit.css while FilledFontURL
+// was still empty and kept the CDN address in it (issue #105). An address relative to kit.css needs no
+// version and resolves within kit.css's own version. Without WithKitCSS the CSS is inline in each page,
+// where only the full versioned address works.
+func (d *Files) filledFontURL() string {
+	if d.kit {
+		return strings.Repeat("../", strings.Count(KitCSS, "/")) + FilledIcons
+	}
+	return d.URL(FilledIcons)
 }
 
 // Options only record what they ask for; New acts on them once all are set.
@@ -139,7 +152,7 @@ const FilledIcons = "icons/fonts/tabler-icons-filled.woff2"
 
 // WithFilledIcons loads the filled icons' webfont (icon.Props.Filled) from the bundle instead of cdn.Base,
 // when the bundle has it (cmd/static writes it): it sets icon.FilledFontURL for the whole program, unless
-// the app set it already. The browser fetches the font only on a page with a filled icon.
+// the app set it already. With WithKitCSS the address is relative to kit.css. The browser fetches the font only on a page with a filled icon.
 func WithFilledIcons() Option {
 	return func(d *Files) { d.filled = true }
 }

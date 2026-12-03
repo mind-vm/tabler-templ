@@ -334,7 +334,7 @@ type DropdownProps struct {
 // Dropdown is the "more" button of a card header with its menu; the children are dropdown.Items.
 templ Dropdown(p DropdownProps) {
 	<div class={ kit.Classes("dropdown", p.Class) }>
-		<button type="button" class="btn btn-action" data-bs-toggle="dropdown" aria-expanded="false" aria-label={ kit.Or(p.Label, "More actions") }>
+		<button type="button" class="btn btn-action" data-bs-toggle="dropdown" aria-expanded="false" aria-label={ kit.Or(p.Label, kit.T(ctx).MoreActions) }>
 			@icon.Icon("ti-dots-vertical")
 		</button>
 		<div class="dropdown-menu dropdown-menu-end">

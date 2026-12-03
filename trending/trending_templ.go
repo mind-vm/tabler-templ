@@ -4,7 +4,7 @@
 
 // Package trending renders a change as a colored value with an arrow: green and up, red and down, muted
 
-// for no change.
+// for no change. The read-out and the number follow the page's locale (package locale).
 
 package trending
 
@@ -15,9 +15,11 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 type Props struct {
@@ -25,33 +27,40 @@ type Props struct {
 	Value float64
 	// Text is the value as shown, e.g. "+9.5"; default the formatted Value.
 	Text string
-	Unit string // default "%"; "-" for none
-	// Read-out texts, default "Increased by", "Decreased by", "No change,".
+	Unit string // default "%", written the locale's way ("9,5 %" in German); "-" for none
+	// Read-out texts, default the locale's (kit.Messages TrendUp, TrendDown, TrendSame): "Increased by",
+	// "Decreased by", "No change,".
 	Up, Down, Same string
 }
 
-func parts(p Props) (color, ic, said string) {
+func parts(m kit.Messages, p Props) (color, ic, said string) {
 	switch {
 	case p.Value > 0:
-		return "green", "ti-arrow-up", kit.Or(p.Up, "Increased by")
+		return "green", "ti-arrow-up", kit.Or(p.Up, m.TrendUp)
 	case p.Value < 0:
-		return "red", "ti-arrow-down", kit.Or(p.Down, "Decreased by")
+		return "red", "ti-arrow-down", kit.Or(p.Down, m.TrendDown)
 	}
-	return "muted", "ti-minus", kit.Or(p.Same, "No change,")
+	return "muted", "ti-minus", kit.Or(p.Same, m.TrendSame)
 }
 
-func text(p Props) string {
+// text writes the value with the locale's decimal separator, without grouping and with as many
+// decimals as the value has, as it always did.
+func text(l locale.Locale, p Props) string {
 	if p.Text != "" {
 		return p.Text
 	}
-	return strconv.FormatFloat(p.Value, 'f', -1, 64)
+	s := strconv.FormatFloat(p.Value, 'f', -1, 64)
+	if d := l.Number.Decimal; d != "" && d != "." {
+		s = strings.Replace(s, ".", d, 1)
+	}
+	return s
 }
 
-func unit(p Props) string {
+func unit(l locale.Locale, p Props) string {
 	if p.Unit == "-" {
 		return ""
 	}
-	return kit.Or(p.Unit, "%")
+	return kit.Or(p.Unit, l.PercentSuffix())
 }
 
 func Trending(p Props) templ.Component {
@@ -71,7 +80,8 @@ func Trending(p Props) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		color, ic, said := parts(p)
+		l := locale.From(ctx)
+		color, ic, said := parts(l.Messages, p)
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
@@ -115,7 +125,7 @@ func Trending(p Props) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(said + " ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 49, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 59, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -126,18 +136,18 @@ func Trending(p Props) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(text(p))
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(text(l, p))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 49, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 59, Col: 65}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var6 string
-		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(unit(p))
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(unit(l, p))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 49, Col: 73}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `trending/trending.templ`, Line: 59, Col: 79}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 		if templ_7745c5c3_Err != nil {

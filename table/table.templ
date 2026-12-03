@@ -82,6 +82,46 @@ templ SortHeader(p SortProps) {
 	</button>
 }
 
+// AriaSort is the value of aria-sort for a direction: "ascending" or "descending", "" for an unsorted
+// column (which gets no attribute, so a reader announces only the column that decides the order).
+func AriaSort(d Sort) string {
+	switch d {
+	case Asc:
+		return "ascending"
+	case Desc:
+		return "descending"
+	}
+	return ""
+}
+
+type SortLinkProps struct {
+	Href  string // where a click leads, e.g. listpage's SortLink
+	Dir   Sort   // direction this column is sorted in now, Unsorted for another column
+	ID    string // optional id, so that a swap can keep the focus on the link
+	Class string
+}
+
+// SortLink is the link of a server-sorted column header (table-sort): Tabler styles it with the arrow
+// of Dir, and it works without JavaScript. Put it in a <th aria-sort={ AriaSort(dir) }>; the children
+// are the label, followed by a visually hidden "sorted ascending" for the sorted column.
+templ SortLink(p SortLinkProps) {
+	<a
+		href={ templ.SafeURL(p.Href) }
+		class={ kit.Classes("table-sort", p.Class, string(p.Dir)) }
+		if p.ID != "" {
+			id={ p.ID }
+		}
+	>
+		{ children... }
+		switch p.Dir {
+			case Asc:
+				<span class="visually-hidden">, { kit.T(ctx).SortedAsc }</span>
+			case Desc:
+				<span class="visually-hidden">, { kit.T(ctx).SortedDesc }</span>
+		}
+	</a>
+}
+
 type CheckProps struct {
 	Label   string // aria-label, e.g. "Select invoice 001401"
 	Checked bool

@@ -14,10 +14,12 @@ import (
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/mark"
-	"github.com/mind-vm/tabler-templ/table"
 )
 
-const dialogDiscard = "dialog-verwerfen"
+const (
+	dialogDiscard = "dialog-verwerfen"
+	formBulk      = "anfragen-sammel"
+)
 
 templ requestPill(s RequestStatus) {
 	@badge.Badge(badge.Props{Color: pick(s == RequestOpen, "blue", "secondary"), Light: true, Class: "ref-pill"}) {
@@ -33,33 +35,28 @@ templ requestDue(r Request) {
 	}
 }
 
-templ requestsView(l *listpage.List, rows []Request, names map[string]string) {
+// requestsView is the list of requests (B-10). Only an open request can be selected: the bulk action
+// discards proposals, which needs a reason (GS-44) and never sends anything (KA-01).
+templ requestsView(l *listpage.List, rows []Request, names map[string]string, bulk bool) {
 	@listpage.Card(l) {
 		if l.Total == 0 {
 			@emptyList(l, "Anfragen", "Keine Anfragen", "Neue Anfragen von Kunden erscheinen hier.", "", "")
 		} else {
-			@table.Table(table.Props{Card: true, VCenter: true, Responsive: true, Nowrap: true, Mobile: "md", Class: "ref-table"}) {
-				<thead>
-					<tr><th>Betreff</th><th>Kunde</th><th>Frist</th><th>Stand</th><th>Nummer</th></tr>
-				</thead>
-				<tbody>
-					for _, r := range rows {
-						<tr>
-							<td data-label="Betreff"><a href={ templ.URL(requestURL(r.No)) }>{ r.Subject }</a></td>
-							<td data-label="Kunde">{ names[r.Customer] }</td>
-							<td data-label="Frist">
-								@requestDue(r)
-							</td>
-							<td data-label="Stand">
-								@requestPill(r.Status)
-							</td>
-							<td data-label="Nummer" class="mono">{ r.No }</td>
-						</tr>
-					}
-				</tbody>
+			{{ tp := requestsTable(rows, names, bulk) }}
+			if bulk {
+				@listpage.BulkBar(l, listpage.BulkProps{ID: formBulk, Action: pathRequests + "/verwerfen", Rows: openOf(rows)}) {
+					@form.Select(form.SelectProps{Name: "reason", Empty: "Grund wählen", Options: reasonOptions(), Attributes: templ.Attributes{"aria-label": "Grund", "required": true}})
+					@listpage.BulkAction(listpage.BulkActionProps{Value: "discard", Label: "Vorschläge verwerfen", Icon: "ti-x", Danger: true,
+						Confirm: "Die ausgewählten Vorschläge verwerfen? Es wird nichts gesendet."})
+				}
 			}
+			@listpage.Table(l, tp)
 		}
 	}
+}
+
+templ requestSubject(r Request) {
+	<a href={ templ.URL(requestURL(r.No)) }>{ r.Subject }</a>
 }
 
 templ requestHeading(r Request) {
@@ -146,7 +143,7 @@ templ requestView(r Request, c Customer, open []Offer, canDecide bool, st dialog
 // proposalIsland: the AI's proposal with how sure it is, what it read and why; the person checks, may change
 // the reply and decides. It never sends by itself (Assistent KA-01, KA-02).
 templ proposalIsland(r Request, canDecide bool, st dialogState) {
-	{{ word, color := assistant.Level(r.Proposal.Confidence, assistant.German) }}
+	{{ word, color := assistant.Level(r.Proposal.Confidence, assistant.T(ctx)) }}
 	@detail.Section(detail.SectionProps{Title: "Vorschlag der KI", Extra: "Sicherheit: " + word, Attributes: templ.Attributes{"data-work": true, "data-proposal": true, "data-confidence": color}}) {
 		@card.Body() {
 			<p class="ref-ai-note">

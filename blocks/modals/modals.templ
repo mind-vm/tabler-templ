@@ -152,7 +152,7 @@ templ ConfirmDelete(p ConfirmDeleteProps) {
 		m := p.props()
 		m.NoHeader, m.Status, m.Size, m.BodyClass = true, "danger", modal.SizeSmall, "text-center py-4"
 		del := p.Delete
-		del.Text = kit.Or(del.Text, "Delete")
+		del.Text = kit.Or(del.Text, kit.T(ctx).Modals.Delete)
 		if del.Variant == "" {
 			del.Variant = button.VariantDanger
 		}
@@ -162,14 +162,14 @@ templ ConfirmDelete(p ConfirmDeleteProps) {
 	}}
 	@modal.Modal(m) {
 		@icon.Icon("ti-alert-triangle", icon.Props{Class: "mb-2", Color: "danger", Size: icon.SizeLarge})
-		<h3 id={ modal.TitleID(p.ID) }>{ kit.Or(p.Title, "Are you sure?") }</h3>
+		<h3 id={ modal.TitleID(p.ID) }>{ kit.Or(p.Title, kit.T(ctx).Modals.AreYouSure) }</h3>
 		<div class="text-secondary mb-4">
-			<p>{ kit.Or(p.Text, "Do you really want to delete this item? This action cannot be undone.") }</p>
+			<p>{ kit.Or(p.Text, kit.T(ctx).Modals.DeleteText) }</p>
 			if len(p.Items) > 0 {
 				<div class="text-start">
 					<div class="card card-sm mt-3">
 						<div class="card-body">
-							<div class="fw-bold mb-2">{ kit.Or(p.ItemsTitle, "Items to be deleted:") }</div>
+							<div class="fw-bold mb-2">{ kit.Or(p.ItemsTitle, kit.T(ctx).Modals.ItemsTitle) }</div>
 							<ul class="list-unstyled mb-0">
 								for _, it := range p.Items {
 									<li>• { it }</li>
@@ -221,27 +221,27 @@ type ChangePasswordProps struct {
 // ChangePassword asks for the current and the new password (twice), with a strength meter.
 templ ChangePassword(p ChangePasswordProps) {
 	{{ m := p.props() }}
-	{{ m.Title = kit.Or(p.Title, "Change password") }}
+	{{ m.Title = kit.Or(p.Title, kit.T(ctx).Modals.ChangePassword) }}
 	@modal.Modal(m) {
 		<form action={ templ.URL(p.Action) } method={ kit.Or(p.Method, "post") } data-password-match={ p.ID + "-new" }>
 			if p.Error != "" {
 				<div class="alert alert-danger" role="alert">{ p.Error }</div>
 			}
-			@passwordField(p.ID+"-current", "current_password", kit.Or(p.Current, "Current password"), "Enter your current password", "current-password")
+			@passwordField(p.ID+"-current", "current_password", kit.Or(p.Current, kit.T(ctx).Modals.CurrentPassword), kit.T(ctx).Modals.EnterCurrent, "current-password")
 			<div class="mb-4">
-				<label class="form-label" for={ p.ID + "-new" }>{ kit.Or(p.New, "New password") }</label>
+				<label class="form-label" for={ p.ID + "-new" }>{ kit.Or(p.New, kit.T(ctx).Modals.NewPassword) }</label>
 				@passwordGroup(p.ID+"-new", "new_password", "Enter new password", "new-password")
 				@form.Strength(form.StrengthProps{Input: "#" + p.ID + "-new", Label: "New password strength"}) {
-					{ kit.Or(p.Hint, "Use 8 to 20 characters, with letters and numbers.") }
+					{ kit.Or(p.Hint, kit.T(ctx).Modals.PasswordHint) }
 				}
 			</div>
 			<div class="mb-4">
-				<label class="form-label" for={ p.ID + "-confirm" }>{ kit.Or(p.Repeat, "Confirm new password") }</label>
+				<label class="form-label" for={ p.ID + "-confirm" }>{ kit.Or(p.Repeat, kit.T(ctx).Modals.ConfirmPassword) }</label>
 				@passwordGroup(p.ID+"-confirm", "confirm_password", "Confirm your new password", "new-password")
-				<div class="invalid-feedback d-none" id={ p.ID + "-mismatch" } role="alert">{ kit.Or(p.Mismatch, "Passwords do not match.") }</div>
+				<div class="invalid-feedback d-none" id={ p.ID + "-mismatch" } role="alert">{ kit.Or(p.Mismatch, kit.T(ctx).Modals.Mismatch) }</div>
 			</div>
 			@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true, Class: "mt-4"}) {
-				{ kit.Or(p.Submit, "Update password") }
+				{ kit.Or(p.Submit, kit.T(ctx).Modals.UpdatePassword) }
 			}
 			@form.PasswordToggleScript()
 			@matchScript()

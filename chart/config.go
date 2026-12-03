@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"html"
 	"math"
+	"strings"
 	"time"
+	"unicode"
 )
 
 // build turns Props into an Apache ECharts option. Colors stay CSS (var(), color-mix()); the chart
@@ -19,6 +21,19 @@ type config struct {
 	Formatters map[string]string `json:"formatters,omitempty"`
 	Group      string            `json:"group,omitempty"`
 	Brush      *brush            `json:"brush,omitempty"`
+	Unit       *unit             `json:"unit,omitempty"`
+	// Number is Props.Format, for the script to write the numbers with; nil writes them as ECharts does.
+	Number *Format `json:"number,omitempty"`
+	// Percent is what follows a percentage ("\u00a0%" on a German page); empty is "%".
+	Percent string `json:"percent,omitempty"`
+	// Locale is the page's month and weekday names for time axes; nil is ECharts' English.
+	Locale *calendarNames `json:"locale,omitempty"`
+}
+
+// unit is a unit the script writes after the numbers at Paths (formatters, or none yet).
+type unit struct {
+	Text  string   `json:"text"`
+	Paths []string `json:"paths"`
 }
 
 type brush struct {
@@ -149,11 +164,74 @@ func (p Props) build() config {
 		f[k] = v
 	}
 	if p.raw != nil {
-		return config{Option: p.raw, Formatters: f, Group: p.Group}
+		return config{Option: p.raw, Formatters: f, Group: p.Group, Number: p.number(), Percent: p.percent, Locale: p.names()}
 	}
 	c := p.option(f)
+	c.Number, c.Percent, c.Locale = p.number(), p.percent, p.names()
+	c.Unit = p.unit(c.Option)
 	merge(c.Option, p.Options)
 	return c
+}
+
+// number is Format for the script, nil for the default.
+func (p Props) number() *Format {
+	if p.Format.IsZero() {
+		return nil
+	}
+	f := p.Format
+	return &f
+}
+
+// unit says where the script writes Unit: the value axes, the tooltip and the data labels.
+func (p Props) unit(o obj) *unit {
+	text := cleanUnit(p.Unit)
+	if text == "" || p.YFormatter == Percent {
+		return nil
+	}
+	t := p.typ()
+	switch t {
+	case RadialBar, Heatmap, RangeBar, BoxPlot, Candlestick, Bubble:
+		return nil // percentages, colors, times or several values per point
+	}
+	u := &unit{Text: text}
+	if tt, _ := o["tooltip"].(obj); tt != nil && tt["show"] != false {
+		u.Paths = append(u.Paths, "tooltip.valueFormatter")
+	}
+	for _, a := range []string{"xAxis", "yAxis"} {
+		axes, _ := o[a].([]obj)
+		for i, ax := range axes {
+			if ax["type"] == "value" && ax["show"] != false {
+				u.Paths = append(u.Paths, fmt.Sprintf("%s.%d.axisLabel.formatter", a, i))
+			}
+		}
+	}
+	if p.DataLabels && !p.Funnel {
+		switch t {
+		case Bar, Line, Area, Scatter:
+			for i := range p.Series {
+				u.Paths = append(u.Paths, fmt.Sprintf("series.%d.label.formatter", i))
+			}
+		}
+	}
+	if u.Paths == nil {
+		return nil
+	}
+	return u
+}
+
+// cleanUnit keeps a unit short plain text: no markup or template characters (tooltips are HTML, and
+// ECharts reads {…} in labels), no control characters, at most 12 characters.
+func cleanUnit(s string) string {
+	var b []rune
+	for _, r := range strings.TrimSpace(s) {
+		if unicode.IsControl(r) || strings.ContainsRune("<>&\"'`{}\\", r) {
+			continue
+		}
+		if b = append(b, r); len(b) == 12 {
+			break
+		}
+	}
+	return strings.TrimSpace(string(b))
 }
 
 func (p Props) option(f map[string]string) config {
@@ -246,6 +324,10 @@ func (p Props) option(f map[string]string) config {
 		labels = days(p.StartDate, n)
 	case p.Categories != nil:
 		x["data"] = p.Categories
+	}
+	if t == Scatter && !p.Datetime && p.Categories == nil && numericX(p.Series) {
+		// Points at their x value: a category axis would read x as an index.
+		x["type"], x["scale"] = "value", true
 	}
 	if p.YFormatter != "" {
 		f["yAxis.0.axisLabel.formatter"] = string(p.YFormatter)
@@ -613,7 +695,7 @@ func candlestick(p Props, x obj) []obj {
 		var cats []string
 		var data [][4]float64
 		for _, pt := range s.Points {
-			cats = append(cats, time.UnixMilli(int64(num(pt.X))).UTC().Format("Jan 2006"))
+			cats = append(cats, p.monthYear(time.UnixMilli(int64(num(pt.X))).UTC()))
 			y := floats(pt.Y) // Point: open, high, low, close; ECharts: open, close, low, high
 			if len(y) == 4 {
 				data = append(data, [4]float64{y[0], y[3], y[2], y[1]})
@@ -650,6 +732,22 @@ func timeline(p Props, x, y obj, f map[string]string) []obj {
 	y["type"] = "time"
 	y["splitLine"].(obj)["show"] = true
 	return out
+}
+
+// numericX reports whether every point has a number as its x, so the x axis is a value axis.
+func numericX(series []Serie) bool {
+	n := 0
+	for _, s := range series {
+		for _, pt := range s.Points {
+			switch pt.X.(type) {
+			case float64, float32, int, int64, int32, uint, uint64, uint32:
+				n++
+			default:
+				return false
+			}
+		}
+	}
+	return n > 0
 }
 
 func bubble(p Props, x obj) []obj {

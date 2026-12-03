@@ -1,14 +1,121 @@
 # Changelog
 
-## Unreleased
+## v0.29.0
 
-- **`mcpapp`** (new): tabler-templ pages as [MCP Apps](https://modelcontextprotocol.io/docs/extensions/apps)
-  (formerly MCP-UI, stable spec 2026-01-26). `Document`/`Page` is the UI resource with Tabler and a small bridge
-  script (JSON-RPC over postMessage: `ui/initialize`, tool input and result, theme, size); `Tool`, `Target`,
-  `Prompt` and `Result` say what elements do (`tools/call`, `ui/message`; links go through `ui/open-link`);
-  `ToolMeta`, `AppToolMeta`, `ResultMeta` and `ResourceMeta` are the `_meta` an MCP SDK needs. No MCP SDK
-  dependency.
-- **`examples/mcpapp`:** an order list as an MCP App, with a host simulation in the demo at `/mcpapp`.
+German as a first-class language across the kit, and tables for real data: sorting, filtering with the state in the
+URL, selection with bulk actions, partial updates with htmx, a sticky header and a phone layout. The fast tests run in
+CI again.
+
+- **Changed text, `kit`:** `kit.German` addresses the user with "Sie" instead of "du", like the assistant always did.
+  An app that shows German kit texts reads "Sie" after the update (#131).
+- **Changed behaviour, `blocks/listpage`:** `List.Link` keeps the page's other query parameters (and sort and page
+  size), as `layout.ThemeHref` does; a link built for page 2 no longer drops an app's own parameters (#130).
+- **`locale` (new):** one value per request holds the language tag, the texts (`kit.Messages`) and the formats for
+  numbers, percent, currency and dates, with plurals. `locale.With(ctx, locale.German)` or `locale.Middleware` makes a
+  page German: texts with "Sie", `1.234,56 €`, `12,5 %` (no-break space), `Jan.`, `März`, Monday first.
+  Precedence: a component's own prop, then the old per-package override, then the locale, then English. English
+  output is unchanged (#131, #129).
+- **Locale everywhere:** the assistant (`kit.Messages.Assistant`; `assistant.Texts` is an alias, `assistant.WithTexts`
+  is deprecated; table cells without thousands grouping, so years and numbers stay `2024`) (#132); the components'
+  texts and aria-labels (#134); datepicker, calendar, the ECharts time axis and percent labels, progress, motion
+  counter and deadline (#136); the app blocks (auth, layout, modals, error pages, search, legal, cookie) and
+  `<html lang>` from the locale (#138). `chart.Format` is an alias of `locale.NumberFormat`. A German sweep test fails
+  on English words in German pages, and a ratchet keeps the remaining English fallbacks from growing (#129).
+- **Demo:** the language switch in the navbar works (`?lang=de`, remembered in a cookie); the reference app runs on
+  `locale.German` (#140).
+- **`blocks/listpage`, tables (#128):**
+  - sorting by column (`sort=name`, `sort=-name`), page sizes, links that keep the query; `OrderSQL` takes SQL only
+    from the app's allow-list, `SortRows` for lists in memory (#130);
+  - `Table`, `Head`, `Rows[T]`: sortable headers with `aria-sort`, number columns, columns hidden on phones, cards
+    with labels below a breakpoint and a "Sort by" select there; `table.SortLink`, `table.AriaSort` (#133);
+  - row selection for the current page with a bulk bar ("2 of 25 selected"), confirmation for destructive actions,
+    `Selected` and `Return` (local paths only); works without JavaScript (#135);
+  - opt-in partial updates with htmx (`Config.HTMX`, `Live`, `Lazy`, `l.Partial(r)`, `l.Vary(w)`), a loading state
+    with `aria-busy`, focus kept after a swap (#137);
+  - an opt-in sticky header in its own scroll box (`TableProps.Sticky`) and a page-size select (#139);
+  - the reference app sorts `/kunden` and discards requests in bulk on `/anfragen`; the crud example sorts by header;
+    select-all on phones; README "Lists for real data"; GS-53 notes that column sorting is an addition (#142).
+- **CI:** build, a check that the generated templ files are current, `go vet` and `go test -short` run on every pull
+  request again; the reference app's HTTP tests run locally (#127).
+
+## v0.28.0
+
+Tabler 1.7.5, a light/dark switch without a reload, neutral counts in the sidebar, htmx in the bundle and charts
+whose axis labels fit.
+
+- **Tabler 1.7.5:** Tabler 1.7.3 → 1.7.5 (fixes in its CSS and JS: Datepicker, NumberInput, nav-overflow, toasts,
+  the sidebar's icon, card-table borders, dark borders), icons 3.49.0 → 3.51.0, MapLibre 6.17.0, Tom Select 2.7.0,
+  HugeRTE 1.0.15, Coloris 0.25.1, Driver 1.11.0. No markup changes for the components here; an app that bundles
+  its files (`cmd/static`, `cmd/vendor`) runs them again (#125).
+- **`blocks/layout`:** `ThemeToggle` switches light and dark in the browser without a reload (sets `data-bs-theme`,
+  stores the choice under Tabler's `tabler-theme`), also for toggles swapped in by htmx; the `?theme=` links stay
+  as the fallback without JavaScript and keep the page's other query parameters when `ThemeToggleProps.URL` is set
+  (`layout.ThemeHref`). The toggle moved to its own file; `layout.ThemeToggleScript` (#118, #124).
+- **`sidebar`:** `ItemProps.CountVariant`: `CountDanger` (the red default), `CountSecondary` (neutral) and
+  `CountPrimary`, with text at 4.5:1 in every theme and every primary colour of the panel, light and dark (#117,
+  #123).
+- **`cmd/vendor`:** groups `htmx` and `motion`, also in `all`, so `htmx.Library()` loads from the app's own bundle;
+  a test fails when a package registers files that `cmd/vendor` does not know (#116, #122).
+- **`chart`:** axis labels are measured in the page's font, and a horizontal value axis gets room for its last
+  label: "50 orders" in a horizontal bar chart was cut to "50 ord", category labels on the left lost their first
+  letter (#114, #121).
+
+## v0.27.0
+
+Fixes and small additions asked for by the apps: the filled icon font from the bundle with kit.css, extra fields for
+the assistant's runs, IDs with underscores, translated trend texts and hidden fields in the sign-in picker.
+
+- **`static`:** with `WithKitCSS` and `WithFilledIcons` together, kit.css loads the filled icon font from the bundle
+  instead of jsDelivr (a strict `font-src 'self'` blocked it). kit.css now names the font relative to itself
+  (`../icons/fonts/tabler-icons-filled.woff2`); code that reads `icon.FilledFontURL` sees that relative address
+  (#105, #112).
+- **`blocks/assistant`:** apps add fields to the run POST without a script of their own: `ConversationProps.Extra`
+  names CSS selectors of forms, fields or `data-*` elements read at send time, and an `assistant:send` listener may
+  extend `event.detail.body`; `message`, `sessionId` and `model` stay as they are (#106, #113).
+- **`blocks/assistant`:** catalog IDs (`Params` values, the last segment of page paths) may contain `_`, e.g.
+  `artikel_kategorie`; `.` stays refused, so no value forms a `..` segment (#107, #109).
+- **`blocks/assistant`, `blocks/metric`:** `Texts.Up`, `Down` and `Same` are the screen-reader texts of a stats
+  block's trend, German in `assistant.German`; a metric's value no longer wraps inside a number and unit, and the
+  trend moves below it in a narrow tile (#108, #111).
+- **`blocks/signin`:** `PickerProps.Hidden` puts hidden fields (a CSRF token, the target) into every row's form;
+  `signin.Page` takes `Theme`, `Appearance` and `HTMLAttributes` like `auth.Page`, and `themes.Theme.ApplySignin`
+  gives it a ready-made theme (#98, #110).
+
+## v0.26.0
+
+A new ready-made theme for gamified and community apps, and themes that bring CSS rules of their own.
+
+- **`themes`:** `Arcade`, a gamification look for community and game apps in the style of Discord: dark by default,
+  blue-violet on night-blue grays, set in Rubik, with a dotted page ground, glowing primary buttons and progress bars
+  as a blue-to-violet gradient; text in the primary colour keeps AA contrast in dark mode (GS-07). `Theme.Rules`
+  carries CSS rules of a theme's own beyond the custom properties (`&` is the theme's selector); a theme dark by
+  default shows its dark surfaces in its swatch (Midnight too) (#103).
+
+## v0.25.0
+
+Charts write German numbers and units on both renderers, and several fixes from the apps: a scatter's x axis, narrow SVG
+labels, icon fonts that broke every icon, and section actions on phones.
+
+- **Breaking, `chart`:** `Props.Format` writes the numbers of ECharts charts in German or another format (`chart.German`:
+  `95.187,26 €`, `100.000 €`) on value axes, tooltips, data labels, the named formatters, pie, funnel and gauge;
+  `svg.Format` is now `chart.Format`, a struct instead of a func (`svg.German(v)` becomes `svg.German.Format(v)`;
+  `Format: svg.German` still compiles), so `assistant.ChartOptions.Format` and `metric.GaugeProps.Format` reach the
+  ECharts charts too (#99).
+- **`blocks/assistant`, `chart`, `chart/svg`:** a chart block's payload takes `"unit": "€"` (`Props.Unit`, written after
+  the numbers on the value axis, in tooltips, data labels and the SVG table: `95.187,26 €`) and `"horizontal": true` for
+  bars (asked by the archive app, #59).
+- **`chart`:** a scatter whose points have numbers as x draws them on a value axis; it was a category axis, which put
+  each point at the index its x named (#89).
+- **`chart/svg`:** on a narrow chart, up to 4 long category labels wrap onto two lines within their bar instead of
+  losing every other one (#58).
+- **`cmd/static`:** an icon subset of 31, 63, 127 … icons (a multiple of 32 glyphs with `.notdef`) no longer breaks the
+  whole font in browsers (tdewolff's woff2 writer; one more empty glyph avoids it), and the generator and `-check` read
+  the fonts back and fail on a broken one (#33, found by Auftragsbutler).
+- **`blocks/detail`, `themes`:** several actions in a section head (`detail.Actions`, e.g. a search field and two
+  buttons) wrap instead of widening the page on phones, and below 480 px they move under the title; `SignalCSS` gives
+  fields 16 px on touch screens and below 1200 px, so iOS does not zoom in on focus (#9, found in auftrag).
+- Not yet covered: month and day names on ECharts time axes stay English (ECharts' `i18n/langDE`), the assistant's table
+  and stats blocks write raw numbers, and `metric`'s gauge footer is always English.
 
 ## v0.24.0
 

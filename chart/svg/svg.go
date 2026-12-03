@@ -24,6 +24,7 @@
 package svg
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"strconv"
@@ -33,6 +34,8 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
 )
 
 // Limits of a chart; series and categories beyond them are not drawn.
@@ -41,41 +44,19 @@ const (
 	MaxCategories = 400
 )
 
-// Format writes a number, e.g. for a German page "1.234,5".
-type Format func(float64) string
+// Format writes a number, e.g. for a German page "1.234,5": it is chart.Format, so the same value
+// formats the ECharts charts of package chart too (chart.Props.Format).
+type Format = chart.Format
 
 // Number formats with up to maxDecimals decimals (trailing zeros dropped), decimal as the decimal
 // separator and group between groups of three digits ("" for none).
 func Number(maxDecimals int, decimal, group string) Format {
-	return func(v float64) string {
-		if math.IsNaN(v) || math.IsInf(v, 0) {
-			return ""
-		}
-		s := strconv.FormatFloat(v, 'f', max(maxDecimals, 0), 64)
-		if strings.Contains(s, ".") {
-			s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
-		}
-		neg := strings.HasPrefix(s, "-")
-		s = strings.TrimPrefix(s, "-")
-		whole, frac, _ := strings.Cut(s, ".")
-		if group != "" {
-			for i := len(whole) - 3; i > 0; i -= 3 {
-				whole = whole[:i] + group + whole[i:]
-			}
-		}
-		if frac != "" {
-			whole += decimal + frac
-		}
-		if neg && strings.Trim(whole, "0"+decimal+group) != "" {
-			whole = "-" + whole
-		}
-		return whole
-	}
+	return chart.Number(maxDecimals, decimal, group)
 }
 
 var (
-	English = Number(2, ".", ",") // 12,400.5
-	German  = Number(2, ",", ".") // 12.400,5
+	English = chart.English // 12,400.5
+	German  = chart.German  // 12.400,5
 )
 
 // Props describe a chart. The fields shared with chart.Props mean the same.
@@ -110,10 +91,14 @@ type Props struct {
 	StrokeDash  []float64
 	// YMin and YMax fix the value axis; by default it runs over the data (bars and areas from zero) to
 	// round numbers.
-	YMin, YMax   *float64
-	YFormatter   chart.Formatter // Percent and SuffixK append "%" and "K" to the formatted number
+	YMin, YMax *float64
+	YFormatter chart.Formatter // Percent and SuffixK append "%" and "K" to the formatted number
+	// Unit is the values' unit, e.g. "€", written after the number on the value axis, in tooltips,
+	// labels and the table ("1.250 €"); ignored with Percent and on a radial bar (percentages).
+	Unit         string
 	AnnotationsY []chart.Annotation
-	// Format writes the numbers of axes, labels, tooltips and table; default English.
+	// Format writes the numbers of axes, labels, tooltips and table: English (default), German or
+	// Number(…); the same value as chart.Props.Format.
 	Format Format
 	// Table adds the data as a table that only screen readers see.
 	Table bool
@@ -122,6 +107,8 @@ type Props struct {
 	StartAngle, EndAngle float64
 	// Hollow is the hole of a donut or radial bar in percent of its radius, default 60 (donut) or 65.
 	Hollow float64
+
+	percent string // what follows a percentage: "%", or " %" on a German page; set from the context
 }
 
 // FromChart converts chart.Props. Fields the SVG charts do not have (toolbar, zoom, brush, y axes,
@@ -131,7 +118,7 @@ func FromChart(c chart.Props) Props {
 		Size: c.Size, Series: c.Series, Categories: c.Categories, Stacked: c.Stacked, Horizontal: c.Horizontal || c.Funnel,
 		Sparkline: c.Sparkline, Legend: c.Legend, DataLabels: c.DataLabels, ShowMarkers: c.ShowMarkers, HideGrid: c.HideGrid,
 		Color: c.Color, Colors: c.Colors, StrokeCurve: c.StrokeCurve, StrokeWidth: c.StrokeWidth, StrokeDash: c.StrokeDash,
-		YMax: c.YMax, YFormatter: c.YFormatter, AnnotationsY: c.AnnotationsY}
+		YMax: c.YMax, YFormatter: c.YFormatter, Unit: c.Unit, AnnotationsY: c.AnnotationsY, Format: c.Format}
 }
 
 // Supported tells whether Chart draws charts of type t.
@@ -168,21 +155,37 @@ func (p Props) height() float64 {
 	return 10
 }
 
+// localized returns p with the page's locale where Format is unset (see chart.Format) and its way of
+// writing a percentage; English leaves both as they are.
+func (p Props) localized(ctx context.Context) Props {
+	l := locale.From(ctx)
+	if p.Format.IsZero() && l.Number != locale.English.Number {
+		p.Format = l.Number
+	}
+	if s := l.PercentSuffix(); s != "%" {
+		p.percent = s
+	}
+	return p
+}
+
+// suffix is what follows a percentage.
+func (p Props) suffix() string { return kit.Or(p.percent, "%") }
+
 // plain is v in Format, without YFormatter's suffix.
 func (p Props) plain(v float64) string {
-	if p.Format == nil {
-		return English(v)
-	}
-	return p.Format(v)
+	return p.Format.Format(v)
 }
 
 func (p Props) format(v float64) string {
 	s := p.plain(v)
 	switch p.YFormatter {
 	case chart.Percent:
-		s += "%"
+		return s + p.suffix()
 	case chart.SuffixK:
 		s += "K"
+	}
+	if u := strings.TrimSpace(p.Unit); u != "" && s != "" {
+		s += " " + u
 	}
 	return s
 }
@@ -256,9 +259,10 @@ func value(s chart.Serie, i int) float64 {
 // The view is what the template draws, all positions computed.
 
 type tick struct {
-	Pos  float64 // percent along the axis
-	Text string
-	Alt  bool // hidden on narrow charts
+	Pos   float64 // percent along the axis
+	Text  string
+	Alt   bool    // hidden on narrow charts
+	Width float64 // percent of the plot a label may wrap within on narrow charts; 0: it does not wrap
 }
 
 type shape struct {
@@ -491,11 +495,17 @@ func (p Props) cartesianView() view {
 			target := max(2, min(24, 72/(catWidth+2)))
 			step = (n + target - 1) / target
 		}
-		// Every other label is dropped on a narrow chart (below 24rem) when the labels would not fit there.
-		crowded := (n+step-1)/step*(catWidth+2) > 36
+		// The labels would not fit on a narrow chart (below 24rem): a few wrap onto two lines within
+		// their band there, of many every other one is dropped.
+		shown := (n + step - 1) / step
+		crowded := shown*(catWidth+2) > 36
+		wrap := 0.0
+		if crowded && shown <= 4 && !p.Horizontal {
+			crowded, wrap = false, band*float64(step)
+		}
 		k := 0
 		for j := 0; j < n; j += step {
-			t := tick{Pos: center(j), Text: cat(j), Alt: crowded && k%2 == 1}
+			t := tick{Pos: center(j), Text: cat(j), Alt: crowded && k%2 == 1, Width: wrap}
 			k++
 			if p.Horizontal {
 				v.YTicks = append(v.YTicks, t)
@@ -522,7 +532,11 @@ func (p Props) cartesianView() view {
 		if p.DataLabels && p.Horizontal {
 			right = max(right, width+1)
 		}
-		v.Inset = fmt.Sprintf("left:calc(%dch + .5rem);right:%dch;top:%srem;bottom:1.5rem", left, right, num(top))
+		bottom := 1.5
+		if wrap > 0 {
+			bottom = 2
+		}
+		v.Inset = fmt.Sprintf("left:calc(%dch + .5rem);right:%dch;top:%srem;bottom:%srem", left, right, num(top), num(bottom))
 	} else {
 		v.Inset = "inset:0"
 	}
@@ -928,7 +942,7 @@ func (p Props) roundView() view {
 		if k == 1 {
 			w = ring - 2
 		}
-		pct := func(x float64) string { return p.plain(x) + "%" }
+		pct := func(x float64) string { return p.plain(x) + p.suffix() }
 		for i, s := range series {
 			r := 50 - 1 - w/2 - float64(i)*(w+gapW)
 			x := math.Min(val(s), 100)
@@ -977,7 +991,7 @@ func (p Props) roundView() view {
 			if total > 0 {
 				share = x / total
 			}
-			title := s.Name + ": " + f(value(s, 0)) + " (" + p.plain(math.Round(share*1000)/10) + "%)"
+			title := s.Name + ": " + f(value(s, 0)) + " (" + p.plain(math.Round(share*1000)/10) + p.suffix() + ")"
 			if share > 0 {
 				v.Shapes = append(v.Shapes, shape{D: sector(R, r, a, a+share*360), Class: "chart-svg-slice", Style: fmt.Sprintf("fill:var(--s%d)", i), Title: title})
 				if p.DataLabels && share >= .05 {
@@ -987,7 +1001,7 @@ func (p Props) roundView() view {
 					if r == 0 {
 						lr = R * .62
 					}
-					v.Texts = append(v.Texts, text{X: 50 + lr*math.Sin(rad), Y: 50 - lr*math.Cos(rad) + 2, Text: p.plain(math.Round(share*100)) + "%", Class: "chart-svg-pl"})
+					v.Texts = append(v.Texts, text{X: 50 + lr*math.Sin(rad), Y: 50 - lr*math.Cos(rad) + 2, Text: p.plain(math.Round(share*100)) + p.suffix(), Class: "chart-svg-pl"})
 				}
 			}
 			a += share * 360

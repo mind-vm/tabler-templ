@@ -28,6 +28,23 @@ func TestSidebarCollapsibleGroup(t *testing.T) {
 	assert.NotContains(t, plain, "data-kit-sidebar-group")
 }
 
+// Issue #117: the count is red by default; CountVariant makes it neutral or the primary colour.
+func TestSidebarCountVariant(t *testing.T) {
+	ctx := context.Background()
+	for v, want := range map[sidebar.CountVariant]string{
+		"":                     "bg-red-lt",
+		sidebar.CountDanger:    "bg-red-lt",
+		sidebar.CountSecondary: "bg-secondary-lt",
+		sidebar.CountPrimary:   "bg-primary-lt",
+		"unknown":              "bg-red-lt",
+	} {
+		h := render(t, ctx, sidebar.Item(sidebar.ItemProps{Href: "/s", Label: "Sessions", Count: 4, CountTitle: "active", CountVariant: v}))
+		assert.Contains(t, h, `<span class="badge `+want+` kit-sidebar-badge" title="active">4</span>`, "variant %q", v)
+	}
+	h := render(t, ctx, sidebar.Item(sidebar.ItemProps{Href: "/s", Label: "Sessions", CountVariant: sidebar.CountPrimary}))
+	assert.NotContains(t, h, "kit-sidebar-badge", "no count, no badge")
+}
+
 func TestSidebarSwitcher(t *testing.T) {
 	h := render(t, context.Background(), mit(sidebar.Switcher(sidebar.SwitcherProps{Initials: "AC", Title: "Acme", Subtitle: "Enterprise", Label: "Switch workspace"}),
 		`<a class="dropdown-item" href="/w/2">Globex</a>`))
