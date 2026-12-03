@@ -186,7 +186,7 @@ func TestAnimationsOnlyForNoPreference(t *testing.T) {
 	assert.GreaterOrEqual(t, strings.Count(guarded, "@keyframes"), 3)
 	assert.Equal(t, strings.Count(css, "@keyframes"), strings.Count(guarded, "@keyframes"), "every keyframe is guarded")
 	// No colour is written into the sheet but the fallbacks of the tier tokens: the theme's tokens only.
-	bare := regexp.MustCompile(`var\(--kit-tier-[a-z-]+,#[0-9a-fA-F]{3,6}\)`).ReplaceAllString(css, "")
+	bare := regexp.MustCompile(`var\(--kit-(tier|signal)-[a-z-]+,#[0-9a-fA-F]{3,6}\)`).ReplaceAllString(css, "")
 	assert.NotRegexp(t, regexp.MustCompile(`#[0-9a-fA-F]{6}\b`), bare)
 }
 

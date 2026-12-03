@@ -68,6 +68,10 @@ func TestGamificationPage(t *testing.T) {
 	assert.Equal(t, http.StatusOK, de.Code)
 	assert.Contains(t, de.Body.String(), "1.250 von 2.000 XP")
 	assert.Contains(t, de.Body.String(), "Höchstes Level")
+	assert.Contains(t, en.Body.String(), "Hidden achievement")
+	assert.Contains(t, en.Body.String(), "5 of 10 earned")
+	assert.Contains(t, de.Body.String(), "Geheimer Erfolg")
+	assert.Contains(t, de.Body.String(), "von 10 erreicht")
 	assert.Contains(t, get(t, "/").Body.String(), `href="/gamification"`)
 	// The leaderboard: the own row is announced, the pinned one sits below a gap, the numbers follow the locale.
 	assert.Contains(t, en.Body.String(), `aria-current="true"`)
