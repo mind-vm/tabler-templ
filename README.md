@@ -510,6 +510,14 @@ next.ServeHTTP(w, r.WithContext(templ.WithNonce(r.Context(), nonce)))
 The reference app (`examples/reference`) sends such a policy with a new nonce per request and serves everything
 itself, so it has no external origin at all (`reference.Policy`); `scripts/reference.sh` fails on any violation.
 
+`htmx.Setup` and the policy: a script in swapped content carries the nonce of the response that delivered it, which
+the page's policy does not allow. `Setup` reads the nonce from the response's own `Content-Security-Policy` header
+(`script-src 'nonce-…'`) and replaces exactly that nonce with the page's, so only scripts the server nonced for that
+response run; markup injected without it stays blocked (htmx's `inlineScriptNonce` is not used, it would nonce
+everything). No header or no nonce: nothing changes. `Setup` also turns the history cache off
+(`historyCacheSize = 0`, `refreshOnHistoryMiss = true`): Back and Forward to a page htmx pushed reload that URL as a
+whole page, with a fresh nonce and fresh data, and no page HTML sits in `sessionStorage`.
+
 Styles still need `'unsafe-inline'`: some components and blocks set `style=` attributes (widths, colors,
 images), and Tabler's and ECharts' scripts add styles at run time. (With a nonce in `style-src`, browsers
 ignore `'unsafe-inline'`, so leave the nonce out of `style-src` for now.) `csp_test.go` checks that every
