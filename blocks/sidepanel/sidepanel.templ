@@ -76,12 +76,8 @@ templ Button(p *Panel, t Tab) {
 // Script opens, closes and remembers the panel. Put it after Aside. It exposes
 // window.kitSidepanel.open(tab), .close(), .active() and .isOpen().
 templ Script() {
-	@scriptOnce.Once() {
-		@scriptElement()
-	}
+	@scriptElement()
 }
-
-var scriptOnce = templ.NewOnceHandle()
 
 var styles = csp.Sheet("blocks/sidepanel", css)
 

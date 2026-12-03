@@ -88,7 +88,7 @@ func TestOneTabHasNoTabRow(t *testing.T) {
 
 func TestScriptOncePerPage(t *testing.T) {
 	html := render(t, templ.Join(sidepanel.Script(), sidepanel.Script()))
-	assert.Equal(t, 1, strings.Count(html, "<script"))
+	assert.Equal(t, 2, strings.Count(html, "<script"), "document listeners and setup, once each")
 	assert.Contains(t, html, "kit-sidepanel=")
 	assert.Contains(t, html, "window.kitSidepanel")
 }

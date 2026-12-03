@@ -25,10 +25,10 @@ func TestGS43_StateScript(t *testing.T) {
 	form := url.Values{"titel": {"Preis", "Konzept"}, "_dialog": {"d"}, "csrf": {"x"}, "password": {"p"}}
 	h := render(t, templ.WithNonce(context.Background(), "n0"), detail.StateScript(detail.State{ID: "dialog-kriterien", Error: "Bitte prüfen",
 		Values: detail.StateValues(form, "csrf"), Kind: "kriterium"}))
-	assert.Equal(t, `<script nonce="n0">window["kitDialogState"]={"error":"Bitte prüfen","id":"dialog-kriterien","values":{"_form":["kriterium"],"titel":["Preis","Konzept"]}};</script>`, h)
+	assert.Equal(t, `<script type="application/json" data-kit-dialog-state>{"error":"Bitte prüfen","id":"dialog-kriterien","values":{"_form":["kriterium"],"titel":["Preis","Konzept"]}}</script>`, h, "data, not code: no nonce, not executed")
 	assert.Empty(t, render(t, context.Background(), detail.StateScript(detail.State{})))
 	h = render(t, context.Background(), detail.StateScript(detail.State{ID: "d", Values: url.Values{"x": {"</script>"}}}, detail.ScriptConfig{StateVar: "myState"}))
-	assert.Contains(t, h, `window["myState"]=`)
+	assert.Equal(t, 1, strings.Count(h, "</script>"))
 	assert.NotContains(t, h, "</script><")
 }
 

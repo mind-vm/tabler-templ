@@ -10,18 +10,24 @@ import (
 	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/blocks/game"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/nav"
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/themes"
+	"github.com/mind-vm/tabler-templ/toast"
 )
 
 // The gamification demo shows package blocks/game, one section per block (issue #141). Try it with
 // ?theme-pack=arcade, ?theme=dark and ?lang=de.
 
 func gameRoutes(mux *http.ServeMux) {
-	mux.Handle("GET /gamification", templ.Handler(gamePage()))
+	mux.HandleFunc("GET /gamification", func(w http.ResponseWriter, r *http.Request) {
+		templ.Handler(gamePage(gameRewardToast(r), time.Now())).ServeHTTP(w, r)
+	})
+	mux.HandleFunc("POST /gamification/claim", gameClaimHandler)
+	mux.HandleFunc("POST /gamification/reset", gameQuestReset)
 	gameCelebrateRoutes(mux)
 }
 
@@ -145,8 +151,10 @@ func gameAchievements() []game.Achievement {
 	}
 }
 
-templ gamePage() {
+templ gamePage(reward templ.Component, now time.Time) {
 	{{ p := frameProps("", "Gamification") }}
+	{{ p.Head = templ.Join(p.Head, htmx.Library()) }}
+	{{ p.Scripts = templ.Join(p.Scripts, htmx.Setup()) }}
 	{{
 		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Gamification",
 			Description: "XP, levels and tier colours for community, game and learning apps. The app computes XP and levels; the kit renders them in every theme, best in Arcade (?theme-pack=arcade), in English and German (?lang=de)."})
@@ -154,6 +162,11 @@ templ gamePage() {
 	@layout.Page(p) {
 		@themes.SignalStyles()
 		@csp.Style(gameTierCSS())
+		if reward != nil {
+			@toast.Container(toast.ContainerProps{Position: toast.BottomEnd}) {
+				@reward
+			}
+		}
 		<div class="row row-cards">
 			<div class="col-lg-6">
 				@gameSection("Level", "game.Level: the badge, the rank, the XP bar and what is left. The first bar grows from 1,000 to 1,250 XP, once, unless reduced motion is on.") {
@@ -243,6 +256,18 @@ templ gamePage() {
 			<div class="col-lg-6">
 				@gameSection("States", "Earned with its date, locked with progress toward the goal, secret until it is earned (title, rarity and progress stay hidden) and New with the ribbon. A legendary earned one shines in a theme that sets --kit-game-shine (Arcade), unless reduced motion is on.") {
 					@game.AchievementTile(game.Achievement{Title: "Founding member", Description: "Joined in the first month.", Icon: "ti-crown", Rarity: game.RarityLegendary, Earned: true, EarnedAt: time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC), Share: 1.2, New: true})
+				}
+			</div>
+			<div class="col-lg-7" id="quests">
+				@game.Quests(game.QuestsProps{Title: "Quests", Card: true, Hidden: gameQuestHidden(), Now: now}, gameQuests(gameQuestList(now, false)))
+			</div>
+			<div class="col-lg-5">
+				@gameSection("Claim form", "game.Quests: progress, the reward, the time left (deadline) and a state each: open, completed with a claim button, claimed and expired. The claim is a POST form with Hidden for the CSRF field, so it works without JavaScript: the handler redirects and the page shows the reward toast (game.Reward).") {
+					<form method="post" action="/gamification/reset" class="mb-4">
+						<button type="submit" class="btn btn-sm">Reset the demo</button>
+					</form>
+					<p class="text-secondary small">With HTMX: true the form posts with htmx; the response is the changed quest (game.QuestItem) and a toast with game.RewardBody, here with a small level bar.</p>
+					@game.Quests(game.QuestsProps{HTMX: true, Hidden: gameQuestHidden(), Now: now}, gameQuests(gameQuestList(now, true)))
 				}
 			</div>
 			@gameCelebrateSection()

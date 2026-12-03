@@ -1,0 +1,115 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/deadline"
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/progress"
+)
+
+templ claimForm(p QuestsProps, q Quest) {
+	<form method="post" action={ templ.SafeURL(q.Claim.Action) } class="kit-quest-claim" { claimAttrs(p, *q.Claim)... }>
+		if p.Hidden != nil {
+			@p.Hidden
+		}
+		<input type="hidden" name={ q.Claim.name() } value={ q.Claim.Value }/>
+		<button type="submit" class="btn btn-primary">
+			@icon.Icon("ti-gift")
+			{ kit.T(ctx).Game.Claim }
+		</button>
+	</form>
+}
+
+// QuestItem is one quest as a list item: icon, title, reward, progress, the time left or its state, and for
+// a claimable quest the claim form. A handler that answers an htmx claim returns the changed quest with it.
+templ QuestItem(p QuestsProps, q Quest) {
+	@Styles()
+	{{ st := q.state(p) }}
+	<li class={ q.classes(st) }>
+		<span class="kit-quest-icon" aria-hidden="true">
+			@icon.Icon(q.glyph())
+		</span>
+		<div class="kit-quest-body">
+			<div class="kit-quest-head">
+				<span class="kit-quest-title">
+					if q.Href != "" {
+						<a href={ templ.SafeURL(q.Href) }>{ q.Title }</a>
+					} else {
+						{ q.Title }
+					}
+				</span>
+				if q.Reward != "" {
+					<span class="kit-quest-reward">
+						<span class="visually-hidden">{ q.rewardText(ctx) }</span>
+						<span aria-hidden="true">{ q.Reward }</span>
+					</span>
+				}
+			</div>
+			if q.Description != "" {
+				<div class="kit-quest-desc">{ q.Description }</div>
+			}
+			if q.hasProgress(st) {
+				<div class="kit-quest-progress">
+					@progress.Progress(progress.Props{Value: q.pct(), Size: progress.SizeSmall, Color: q.barColor(st), Label: q.Title, ValueText: q.progressText(ctx)})
+					<span class="kit-quest-count">{ q.progressText(ctx) }</span>
+				</div>
+			}
+			<div class="kit-quest-meta">
+				if s := q.status(ctx, st); s != "" {
+					<span class="kit-quest-status">
+						if st == QuestExpired {
+							@icon.Icon("ti-hourglass-off")
+						} else {
+							@icon.Icon("ti-circle-check")
+						}
+						{ s }
+					</span>
+				}
+				if q.timed(st) {
+					@deadline.Deadline(deadline.Props{Due: q.Due, Now: p.now()})
+				}
+			</div>
+		</div>
+		if st == QuestClaimable && q.Claim != nil {
+			@claimForm(p, q)
+		}
+	</li>
+}
+
+templ questList(p QuestsProps, quests []Quest) {
+	<ul class={ questListClasses(p) } aria-label={ kit.T(ctx).Game.Quests }>
+		for _, q := range quests {
+			@QuestItem(p, q)
+		}
+	</ul>
+}
+
+// Quests is a list of quests (challenges): progress, reward, the time left and a state each. A claimable
+// quest has a POST form with a button, which works without JavaScript; with HTMX the quest is swapped in
+// place. Hidden carries the CSRF field. A Title adds a heading with the counts; Card puts it in a card.
+templ Quests(p QuestsProps, quests []Quest) {
+	@Styles()
+	if p.Card {
+		<div class="card" { p.Attributes... }>
+			if p.Title != "" {
+				<div class="card-header">
+					<h3 class="card-title">{ p.Title }</h3>
+					<div class="card-options kit-quest-summary">{ p.count(ctx, quests) }</div>
+				</div>
+			}
+			<div class="card-body">
+				@questList(p, quests)
+			</div>
+		</div>
+	} else {
+		<div { p.Attributes... }>
+			if p.Title != "" {
+				<div class="d-flex align-items-baseline justify-content-between mb-3">
+					<h3 class="m-0">{ p.Title }</h3>
+					<span class="kit-quest-summary">{ p.count(ctx, quests) }</span>
+				</div>
+			}
+			@questList(p, quests)
+		</div>
+	}
+}

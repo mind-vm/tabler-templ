@@ -1,0 +1,42 @@
+package game
+
+import (
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/toast"
+)
+
+// RewardBody is the content of a reward toast: the icon, "+50 XP" that floats up, the reason and an
+// optional level bar. Use it with htmx.ToastWith(toast.Props{}, game.RewardBody(p)) in the answer to a
+// claim; Reward is the same in a toast for a page.
+templ RewardBody(p RewardProps) {
+	@Styles()
+	<div class="kit-reward-body">
+		<span class="kit-reward-icon" aria-hidden="true">
+			@icon.Icon(p.glyph())
+		</span>
+		<div class="kit-reward-text">
+			if p.Amount != 0 {
+				<div class="kit-reward-amount">
+					<span class="visually-hidden">{ p.read(ctx) }</span>
+					<span aria-hidden="true">{ p.amount(ctx) }</span>
+				</div>
+			}
+			if p.Text != "" {
+				<div class="kit-reward-reason">{ p.Text }</div>
+			}
+		</div>
+	</div>
+	if p.Level != nil {
+		<div class="kit-reward-level">
+			@Level(p.smallLevel())
+		</div>
+	}
+}
+
+// Reward is a toast with a reward: "+50 XP". It announces politely (role="status") and is built on package
+// toast, so Tabler's script shows and hides it. Without JavaScript set Show (and no Autohide).
+templ Reward(p RewardProps) {
+	@toast.Toast(toast.Props{ID: p.ID, Title: p.title(ctx), Show: p.Show, Autohide: p.Autohide, Class: "kit-reward"}) {
+		@RewardBody(p)
+	}
+}

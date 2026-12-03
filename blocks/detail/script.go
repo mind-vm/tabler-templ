@@ -8,6 +8,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -50,14 +51,18 @@ func (c ScriptConfig) withDefaults(ctx context.Context) map[string]string {
 // Script renders the dialogs' script with its configuration; put it after Tabler's script. It exposes
 // window.kitDialog.open(element) (opens the dialog an element is in) and
 // window.kitDialog.matchForm(forms, values, kind).
+//
+// The listeners on document are added once per page; the dialogs are set up when the page is ready and in
+// content swapped in later by htmx, each once (data-kit-ready), and a State in swapped content
+// (StateScript, a JSON element) reopens its dialog. Script may be rendered again in swapped content.
 func Script(c ScriptConfig) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		cfg, err := json.Marshal(c.withDefaults(ctx)) // escapes <, > and &: cannot end the script
 		if err != nil {
 			return err
 		}
-		_, err = io.WriteString(w, csp.Open(ctx, "script")+"(function(cfg){"+script+"})("+string(cfg)+");</script>")
-		return err
+		return templ.Join(plugin.Once("detail", "var cfg = "+string(cfg)+";\n"+docScript),
+			plugin.Start("detail", "function () { var cfg = "+string(cfg)+";\n"+setupScript+"}")).Render(ctx, w)
 	})
 }
 
@@ -92,11 +97,28 @@ const css = `.kit-section{container-type:inline-size}
 @media (max-width:575.98px){.kit-dialog-hint{flex-basis:100%;margin-bottom:.25rem!important}}
 form.kit-dialog-invalid{outline:2px solid rgba(var(--tblr-danger-rgb),.25);outline-offset:-2px;border-radius:var(--tblr-border-radius)}`
 
-// script is the body of function(cfg){…}. Tabler's script opens and closes the modals: window.tabler since
-// Tabler 1.x, window.bootstrap with Bootstrap's own script.
-const script = `"use strict";var bs=window.tabler&&window.tabler.Modal?window.tabler:window.bootstrap;
+// docScript is what sits on document and window, once per page (after "var cfg = …;"). Tabler's script
+// opens and closes the modals: window.tabler since Tabler 1.x, window.bootstrap with Bootstrap's own script.
+const docScript = `function bs(){return window.tabler&&window.tabler.Modal?window.tabler:window.bootstrap}
+function open(el){var d=el&&el.closest?el.closest(".modal"):null;var b=bs();if(!d||!b)return false;b.Modal.getOrCreateInstance(d).show();return true}
+function matchForm(forms,values,kind){var cands=Array.from(forms).filter(function(f){return!kind||f.getAttribute(cfg.formAttribute)===kind});var one=function(v){return Array.isArray(v)?v[0]:v};
+for(var i=0;i<cands.length;i++){var f=cands[i];var keys=Array.from(f.querySelectorAll("input[type=hidden], input[readonly]")).filter(function(e){return e.name&&e.name.charAt(0)!=="_"});
+if(keys.length&&keys.every(function(e){return values[e.name]!==undefined&&String(one(values[e.name]))===e.value}))return f}return cands[0]||null}
+window.kitDialog={open:open,matchForm:matchForm,bs:bs};
+document.addEventListener("click",function(e){var b=e.target.closest?e.target.closest("["+cfg.valuesAttribute+"][data-bs-target],["+cfg.actionAttribute+"][data-bs-target]"):null;if(!b)return;var d=document.querySelector(b.getAttribute("data-bs-target"));var f=d&&d.querySelector("form");if(!f)return;
+var vals={};try{vals=JSON.parse(b.getAttribute(cfg.valuesAttribute)||"{}")||{}}catch(_){return}var err=d.querySelector(".kit-dialog-error");if(err)err.remove();
+Object.keys(vals).forEach(function(n){var fld=f.elements.namedItem(n);if(fld&&fld.tagName)fld.value=vals[n]===null||vals[n]===undefined?"":String(vals[n])});var act=b.getAttribute(cfg.actionAttribute);if(act&&/^\/(?![\/\\])/.test(act))f.setAttribute("action",act)},true);
+function norm(v){return String(v||"").trim().replace(/\s+/g," ").toLowerCase()}
+function typed(){document.querySelectorAll("input[data-kit-typed]").forEach(function(i){var f=i.form;if(!f)return;var ok=norm(i.value)===norm(i.getAttribute("data-kit-typed"));
+Array.from(f.elements).forEach(function(b){if(b.type==="submit"&&(b.tagName==="BUTTON"||b.tagName==="INPUT"))b.disabled=!ok})})}
+window.kitDialog.typed=typed;
+document.addEventListener("input",function(e){if(e.target.matches&&e.target.matches("input[data-kit-typed]"))typed()});`
+
+// setupScript is the body of the function Start runs on the page and on each swap (after "var cfg = …;"):
+// it sets up the dialogs it has not set up yet and opens the one a state element names.
+const setupScript = `var K=window.kitDialog;if(!K)return;var bs=K.bs();
 function hidden(f,n,v){if(f.elements.namedItem(n))return;var h=document.createElement("input");h.type="hidden";h.name=n;h.value=v;f.appendChild(h)}
-document.querySelectorAll(".modal[data-kit-dialog]").forEach(function(d){
+document.querySelectorAll(".modal[data-kit-dialog]:not([data-kit-ready])").forEach(function(d){d.setAttribute("data-kit-ready","");
 var forms=d.querySelectorAll("form");
 forms.forEach(function(f){hidden(f,cfg.dialogField,d.id);hidden(f,cfg.returnField,location.pathname+location.search);var k=f.getAttribute(cfg.formAttribute);if(k)hidden(f,cfg.formField,k);
 if(d.classList.contains("kit-dialog-large"))f.addEventListener("submit",function(){try{sessionStorage.setItem("kitDialogOpen",d.id)}catch(_){}})});
@@ -107,20 +129,12 @@ var hint=document.createElement("span");hint.className="kit-dialog-hint";if(d.ha
 var c=document.createElement("button");c.type="button";c.className="btn";c.setAttribute("data-bs-dismiss","modal");c.textContent=cfg.cancel;foot.appendChild(c);
 Array.from(row.children).forEach(function(b){b.setAttribute("form",f.id);b.classList.remove("w-100");foot.appendChild(b)});row.remove();d.querySelector(".modal-content").appendChild(foot)}
 d.addEventListener("shown.bs.modal",function(){if(d.classList.contains("kit-dialog-large"))return;var first=d.querySelector("[data-kit-focus], input:not([type=hidden]):not([disabled]):not([readonly]), select, textarea");if(first&&first.focus)first.focus()})});
-function open(el){var d=el&&el.closest?el.closest(".modal"):null;if(!d||!bs)return false;bs.Modal.getOrCreateInstance(d).show();return true}
-function matchForm(forms,values,kind){var cands=Array.from(forms).filter(function(f){return!kind||f.getAttribute(cfg.formAttribute)===kind});var one=function(v){return Array.isArray(v)?v[0]:v};
-for(var i=0;i<cands.length;i++){var f=cands[i];var keys=Array.from(f.querySelectorAll("input[type=hidden], input[readonly]")).filter(function(e){return e.name&&e.name.charAt(0)!=="_"});
-if(keys.length&&keys.every(function(e){return values[e.name]!==undefined&&String(one(values[e.name]))===e.value}))return f}return cands[0]||null}
-window.kitDialog={open:open,matchForm:matchForm};
-function restore(z){var d=document.getElementById(z.id);if(!d)return;var vals=z.values||{};var f=matchForm(d.querySelectorAll("form"),vals,vals[cfg.formField]?vals[cfg.formField][0]:"");
+function restore(z){var d=document.getElementById(z.id);if(!d)return false;var vals=z.values||{};var f=K.matchForm(d.querySelectorAll("form"),vals,vals[cfg.formField]?vals[cfg.formField][0]:"");
 if(f){Object.keys(vals).forEach(function(n){if(n.charAt(0)==="_")return;var fld=f.elements.namedItem(n);if(!fld)return;var list=vals[n];var els=fld.tagName?[fld]:Array.from(fld);
 els.forEach(function(e,i){if(e.type==="checkbox"||e.type==="radio")e.checked=list.indexOf(e.value)>=0;else if(e.type!=="file"&&e.type!=="password")e.value=(els.length>1?list[i]:list[0])||""})});if(z.error)f.classList.add("kit-dialog-invalid")}
-open(d.firstElementChild||d)}
-var state=window[cfg.stateVar];if(state)restore(state);else{try{var o=sessionStorage.getItem("kitDialogOpen");sessionStorage.removeItem("kitDialogOpen");var od=o&&document.getElementById(o);if(od&&bs)bs.Modal.getOrCreateInstance(od).show()}catch(_){}}
-document.addEventListener("click",function(e){var b=e.target.closest?e.target.closest("["+cfg.valuesAttribute+"][data-bs-target],["+cfg.actionAttribute+"][data-bs-target]"):null;if(!b)return;var d=document.querySelector(b.getAttribute("data-bs-target"));var f=d&&d.querySelector("form");if(!f)return;
-var vals={};try{vals=JSON.parse(b.getAttribute(cfg.valuesAttribute)||"{}")||{}}catch(_){return}var err=d.querySelector(".kit-dialog-error");if(err)err.remove();
-Object.keys(vals).forEach(function(n){var fld=f.elements.namedItem(n);if(fld&&fld.tagName)fld.value=vals[n]===null||vals[n]===undefined?"":String(vals[n])});var act=b.getAttribute(cfg.actionAttribute);if(act&&/^\/(?![\/\\])/.test(act))f.setAttribute("action",act)},true);
-function norm(v){return String(v||"").trim().replace(/\s+/g," ").toLowerCase()}
-function typed(){document.querySelectorAll("input[data-kit-typed]").forEach(function(i){var f=i.form;if(!f)return;var ok=norm(i.value)===norm(i.getAttribute("data-kit-typed"));
-Array.from(f.elements).forEach(function(b){if(b.type==="submit"&&(b.tagName==="BUTTON"||b.tagName==="INPUT"))b.disabled=!ok})})}
-document.addEventListener("input",function(e){if(e.target.matches&&e.target.matches("input[data-kit-typed]"))typed()});typed();`
+return K.open(d.firstElementChild||d)}
+var restored=false;
+document.querySelectorAll("script[type='application/json'][data-kit-dialog-state]:not([data-kit-ready])").forEach(function(s){s.setAttribute("data-kit-ready","");var z;try{z=JSON.parse(s.textContent)}catch(_){return}if(z&&restore(z))restored=true});
+var legacy=window[cfg.stateVar];if(legacy&&!K.legacyDone){K.legacyDone=true;if(restore(legacy))restored=true}
+if(!restored){try{var o=sessionStorage.getItem("kitDialogOpen");sessionStorage.removeItem("kitDialogOpen");var od=o&&document.getElementById(o);if(od&&bs){bs.Modal.getOrCreateInstance(od).show()}}catch(_){}}
+K.typed();`
