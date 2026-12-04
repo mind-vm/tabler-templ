@@ -340,6 +340,15 @@ templ customersPage(r *http.Request, l *listpage.List, rows []Customer) {
 `shell.Page` renders the kit's CSS before `Head`, so the app's theme overrides it, and the sidebar
 script after `Scripts`. Texts come from `kit.Messages` (Search, Reset, "of", Breadcrumbs, Edit, Cancel, Create, NoEntries, SignIn, Username, Password …).
 
+Partial navigation is opt-in: wrap the app's handler with `shell.Boost(h)`. Then `shell.Page` boosts the links and
+forms inside `#kit-page` (`.page`, which always carries that id), answers an htmx request with `HX-Target: kit-page`
+with the title and the region alone (`shell.Partial(r)` tells a handler), and sends `Vary: HX-Request, HX-Target,
+HX-History-Restore-Request` and, for htmx requests answered with 400 or more, `HX-Push-Url: false`. The page needs
+htmx (`htmx.Library`, `htmx.Setup`); without it the links are plain links. The client loads the whole URL when the
+frame around the region differs (`data-kit-frame`: Head, Scripts and `<html>` attributes) or the page sets
+`Props.FullLoad`; `Props.Panel` renders inside the region so a side panel follows the page. An element of the app
+with its own `hx-get` keeps its own target (the shell sets no `hx-target` on the region). Without `Boost` the page is as before.
+
 The detail script is the kit's second script (after the sidebar's). The server and the script exchange
 the dialog's state after a failed save: `detail.StateScript` renders it as data, `<script type="application/json"
 data-kit-dialog-state>{"id": …, "error": …, "values": {field: [values]}}</script>` (not executed, so it needs no nonce
