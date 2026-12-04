@@ -38,9 +38,10 @@ type data struct {
 	Name   string // the app's name, e.g. "My app"
 	Binary string // the directory's name
 	Theme  string // the variable of the theme in package themes, e.g. "Rose"
-	// SelfHost serves Tabler and the rest from the app (cmd/vendor) instead of jsDelivr.
+	// SelfHost serves Tabler and the icons from the app (package static, cmd/static) and ECharts and the
+	// theme fonts too (cmd/vendor) instead of jsDelivr.
 	SelfHost     bool
-	VendorGroups string // the cmd/vendor groups the app needs
+	VendorGroups string // the cmd/vendor groups the app needs beyond Tabler and the icons
 }
 
 func main() {
@@ -50,7 +51,7 @@ func main() {
 	replace := flag.String("replace", "", "use a local copy of tabler-templ (a replace directive), e.g. for developing tabler-templ")
 	noSetup := flag.Bool("no-setup", false, "only write the files; skip go get and templ generate")
 	themeName := flag.String("theme", "tabler", "the app's look, one of tabler-templ's themes: "+themeNames())
-	selfHost := flag.Bool("self-host", false, "serve Tabler, the icons, ECharts and the fonts from the app (embedded) instead of jsDelivr")
+	selfHost := flag.Bool("self-host", false, "serve Tabler, the icons, ECharts and the fonts from the app (embedded, package static) instead of jsDelivr")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: new [flags] <directory>")
 		flag.PrintDefaults()
@@ -75,7 +76,7 @@ func main() {
 	}
 	d.Theme = t.Label
 	d.SelfHost = *selfHost
-	groups := []string{"tabler", "chart"}
+	groups := []string{"chart"}
 	if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
 		groups = append(groups, g)
 	}
@@ -186,7 +187,18 @@ func setup(dir string, d data, version, replace string) error {
 		[]string{"go", "tool", "templ", "generate"},
 	)
 	if d.SelfHost {
-		steps = append(steps, append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...))
+		// static scans the app's Go code for icons, so it runs after templ generate; go list needs the
+		// embedded directory to hold a file by then.
+		if err := os.MkdirAll(filepath.Join(dir, "static"), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "static", ".keep"), nil, 0o644); err != nil {
+			return err
+		}
+		steps = append(steps,
+			[]string{"go", "get", "-tool", module + "/cmd/static"},
+			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes,tabler-vendors"},
+			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...))
 	}
 	steps = append(steps, []string{"go", "mod", "tidy"})
 	for _, s := range steps {
