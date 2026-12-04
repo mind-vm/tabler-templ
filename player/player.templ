@@ -56,7 +56,7 @@ templ Player(p Props) {
 			if p.Options != nil {
 				data-plyr-config={ templ.JSONString(p.Options) }
 			}
-			{ p.Attributes... }
+			{ kit.WithoutID(p.ID, p.Attributes)... }
 		>
 			<source src={ p.Src }/>
 		</video>
@@ -75,7 +75,7 @@ templ Player(p Props) {
 			if p.Options != nil {
 				data-plyr-config={ templ.JSONString(p.Options) }
 			}
-			{ p.Attributes... }
+			{ kit.WithoutID(p.ID, p.Attributes)... }
 		></div>
 	}
 	@Script()

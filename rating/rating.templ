@@ -75,7 +75,7 @@ templ Rating(p Props) {
 		}
 		aria-label={ kit.Or(p.Label, kit.T(ctx).Rating) }
 		data-tabler-rating={ settings(ctx, p) }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	>
 		<option value="">{ kit.Or(p.Placeholder, kit.T(ctx).SelectRating) }</option>
 		for i, l := range ls {

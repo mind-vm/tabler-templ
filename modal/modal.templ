@@ -73,17 +73,20 @@ func Dismiss() templ.Attributes {
 
 templ Modal(p Props) {
 	{{ p.CloseLabel = kit.Or(p.CloseLabel, kit.T(ctx).Close) }}
+	{{ p.ID = kit.ID(p.ID, p.Attributes) }}
 	<div
 		class={ kit.Classes("modal", kit.If(p.Blur, "modal-blur"), kit.If(p.Fade, "fade"), p.Class, kit.If(p.Show, "show")) }
 		id={ p.ID }
 		tabindex="-1"
-		role="dialog"
+		if !kit.Has(p.Attributes, "role") {
+			role="dialog"
+		}
 		aria-modal="true"
 		aria-labelledby={ TitleID(p.ID) }
 		if !p.Show {
 			aria-hidden="true"
 		}
-		{ p.Attributes... }
+		{ kit.Without(p.Attributes, "id")... }
 	>
 		<div class={ dialogClasses(p) }>
 			if p.Form != nil {

@@ -15,7 +15,13 @@ type Props struct {
 templ Spinner(props ...Props) {
 	{{ p := kit.First(props) }}
 	{{ t := kit.If(!p.Grow, "border") + kit.If(p.Grow, "grow") }}
-	<div class={ kit.Classes("spinner-"+t, kit.If(p.Color != "", "text-"+p.Color), kit.If(p.Small, "spinner-"+t+"-sm"), p.Class) } role="status" { p.Attributes... }>
+	<div
+		class={ kit.Classes("spinner-"+t, kit.If(p.Color != "", "text-"+p.Color), kit.If(p.Small, "spinner-"+t+"-sm"), p.Class) }
+		if !kit.Has(p.Attributes, "role") {
+			role="status"
+		}
+		{ p.Attributes... }
+	>
 		if p.Label != "" {
 			<span class="visually-hidden">{ p.Label }</span>
 		}

@@ -50,9 +50,10 @@ type Item struct {
 }
 
 templ Accordion(p Props, items []Item) {
-	<div class={ kit.Classes("accordion", kit.If(p.Style != Default, "accordion-"+string(p.Style)), p.Class) } id={ p.ID } { p.Attributes... }>
+	{{ pid := kit.ID(p.ID, p.Attributes) }}
+	<div class={ kit.Classes("accordion", kit.If(p.Style != Default, "accordion-"+string(p.Style)), p.Class) } id={ pid } { kit.Without(p.Attributes, "id")... }>
 		for _, it := range items {
-			{{ id := p.ID + "-" + it.Key }}
+			{{ id := pid + "-" + it.Key }}
 			<div class={ kit.Classes("accordion-item", it.ItemClass) }>
 				@templ.Raw("<h" + level(p) + ` class="accordion-header">`)
 					<button
@@ -89,7 +90,7 @@ templ Accordion(p Props, items []Item) {
 					id={ id }
 					class={ kit.Classes("accordion-collapse collapse", kit.If(it.Open, "show")) }
 					if !p.Multiple {
-						data-bs-parent={ "#" + p.ID }
+						data-bs-parent={ "#" + pid }
 					}
 					if !p.NoRegion {
 						role="region"

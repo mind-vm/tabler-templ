@@ -67,13 +67,25 @@ func classes(p Props) string {
 
 templ SwitchIcon(p Props) {
 	if p.Action {
-		<button type="button" class={ kit.Classes("btn btn-action", p.Class) } { attrs(ctx, p)... }>
+		<button
+			if !kit.Has(p.Attributes, "type") {
+				type="button"
+			}
+			class={ kit.Classes("btn btn-action", p.Class) }
+			{ attrs(ctx, p)... }
+		>
 			<span class={ classes(p) }>
 				@inner(p)
 			</span>
 		</button>
 	} else {
-		<button type="button" class={ kit.Classes(classes(p), p.Class) } { attrs(ctx, p)... }>
+		<button
+			if !kit.Has(p.Attributes, "type") {
+				type="button"
+			}
+			class={ kit.Classes(classes(p), p.Class) }
+			{ attrs(ctx, p)... }
+		>
 			@inner(p)
 		</button>
 	}

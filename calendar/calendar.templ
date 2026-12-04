@@ -120,7 +120,7 @@ templ Calendar(p Props) {
 			class={ kit.Classes(p.Class) }
 		}
 		data-tabler-calendar={ options(ctx, p) }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	></div>
 	@Script()
 }

@@ -23,7 +23,9 @@ type RangeProps struct {
 // Range is the native range slider (form-range).
 templ Range(p RangeProps) {
 	<input
-		type="range"
+		if !kit.Has(p.Attributes, "type") {
+			type="range"
+		}
 		class={ kit.Classes("form-range", p.Class) }
 		min={ strconv.Itoa(p.Min) }
 		if p.Max == 0 {
@@ -84,10 +86,12 @@ templ NumberInput(p NumberInputProps) {
 
 templ numberField(p NumberInputProps, toggle bool) {
 	<input
-		if p.Number {
-			type="number"
-		} else {
-			type="text"
+		if !kit.Has(p.Attributes, "type") {
+			if p.Number {
+				type="number"
+			} else {
+				type="text"
+			}
 		}
 		class={ kit.Classes("form-control", sized("form-control", p.Size), stateClass(p.State, false, false), p.Class) }
 		if toggle {

@@ -54,7 +54,7 @@ templ SelectItem(p SelectItemProps) {
 			class="form-selectgroup-input"
 			checked?={ p.Checked }
 			disabled?={ p.Disabled }
-			{ p.Attributes... }
+			{ kit.Without(p.Attributes, "type")... }
 		/>
 		if p.Box && p.Title != "" {
 			<span class="form-selectgroup-label d-flex align-items-center p-3">
@@ -106,7 +106,7 @@ type ImageCheckProps struct {
 // ImageCheck is a picture that can be checked like a checkbox or radio.
 templ ImageCheck(p ImageCheckProps) {
 	<label class={ kit.Classes("form-imagecheck", p.Class) }>
-		<input name={ p.Name } type={ choiceInput(p.Radio) } value={ p.Value } class="form-imagecheck-input" checked?={ p.Checked } { p.Attributes... }/>
+		<input name={ p.Name } type={ choiceInput(p.Radio) } value={ p.Value } class="form-imagecheck-input" checked?={ p.Checked } { kit.Without(p.Attributes, "type")... }/>
 		<span class="form-imagecheck-figure">
 			if p.Src != "" {
 				<img src={ p.Src } alt={ p.Alt } class="form-imagecheck-image"/>
@@ -147,7 +147,7 @@ templ ColorCheck(p ColorCheckProps) {
 				aria-label={ p.Label }
 			}
 			checked?={ p.Checked }
-			{ p.Attributes... }
+			{ kit.Without(p.Attributes, "type")... }
 		/>
 		<span
 			class={ kit.Classes("form-colorinput-color", kit.If(p.Color != "", "bg-"+p.Color), kit.If(p.Round, "rounded-circle")) }

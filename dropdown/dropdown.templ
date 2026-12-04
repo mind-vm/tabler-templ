@@ -176,7 +176,7 @@ templ Check(p CheckProps) {
 				value={ p.Value }
 			}
 			checked?={ p.Checked }
-			{ p.Attributes... }
+			{ kit.Without(p.Attributes, "type")... }
 		/>
 		{ p.Label }
 	</label>

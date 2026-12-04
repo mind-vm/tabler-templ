@@ -24,7 +24,9 @@ templ Signal(p Props) {
 	<span
 		class={ kit.Classes("signal", kit.If(p.Color != "", "signal-"+p.Color), p.Class) }
 		if p.Label != "" {
-			role="img"
+			if !kit.Has(p.Attributes, "role") {
+				role="img"
+			}
 			aria-label={ p.Label }
 		} else {
 			aria-hidden="true"

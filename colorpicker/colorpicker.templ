@@ -57,9 +57,7 @@ templ Input(p Props) {
 			type="text"
 		}
 		class={ kit.Classes("form-control d-block", p.Class) }
-		if !kit.Has(p.Attributes, "id") {
-			id={ p.ID }
-		}
+		id={ kit.ID(p.ID, p.Attributes) }
 		if p.Name != "" {
 			name={ p.Name }
 		}
@@ -68,7 +66,7 @@ templ Input(p Props) {
 		}
 		aria-label={ kit.Or(p.Label, kit.T(ctx).ColorValue) }
 		data-tabler-colorpicker={ settings(p) }
-		{ p.Attributes... }
+		{ kit.Without(p.Attributes, "id")... }
 	/>
 	@Script()
 }
