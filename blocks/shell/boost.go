@@ -14,7 +14,7 @@ import (
 
 // RegionID is the id of the region partial navigation swaps: the shell's .page element (sidebar, header,
 // page header and content). It is also the HX-Target of a navigation request.
-const RegionID = "kit-page"
+const RegionID = htmx.RegionTarget
 
 type ctxKey int
 

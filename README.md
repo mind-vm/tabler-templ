@@ -349,6 +349,15 @@ frame around the region differs (`data-kit-frame`: Head, Scripts and `<html>` at
 `Props.FullLoad`; `Props.Panel` renders inside the region so a side panel follows the page. An element of the app
 with its own `hx-get` keeps its own target (the shell sets no `hx-target` on the region). Without `Boost` the page is as before.
 
+A page swap also tidies up and announces itself: open Tabler modals, tooltips, popovers and offcanvas of the old page are
+disposed (no backdrop, no `modal-open` left behind) and the shared htmx dialog closes; after the swap the page scrolls to
+the top or to the URL's `#anchor`, `#kit-content` takes the focus (unless the page reopened a dialog, e.g. after a 422), and
+a visually hidden live region (`#kit-announcer`, text `Messages.PageLoaded`: "Page loaded: …" / "Seite geladen: …")
+announces the new title; a thin bar at the top (`#kit-page.kit-navigating`, static under `prefers-reduced-motion`) shows
+while the request runs. A boosted GET answered with 4xx/5xx loads the URL as a whole page, so the app's error page shows
+with its real status; a boosted POST with 422 is swapped like a page and not pushed; any other error on a POST stays the
+error toast. `htmx.Redirect` answers a shell navigation (`HX-Target: kit-page`) with a plain 303 instead of `HX-Redirect`.
+
 The detail script is the kit's second script (after the sidebar's). The server and the script exchange
 the dialog's state after a failed save: `detail.StateScript` renders it as data, `<script type="application/json"
 data-kit-dialog-state>{"id": …, "error": …, "values": {field: [values]}}</script>` (not executed, so it needs no nonce

@@ -145,6 +145,9 @@ templ document(p Props) {
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 			<title>{ title(p) }</title>
 			@Styles()
+			if boosted(ctx) {
+				@boostStyles
+			}
 			if p.Head != nil {
 				@p.Head
 			}
@@ -161,6 +164,7 @@ templ document(p Props) {
 				@sidebar.Script()
 			}
 			if boosted(ctx) {
+				<div id={ AnnouncerID } class="kit-announcer" role="status" aria-live="polite" aria-atomic="true" data-text={ kit.T(ctx).PageLoaded }></div>
 				@boostScript()
 			}
 		</body>

@@ -23,6 +23,9 @@ const (
 	DialogContentID = "htmx-dialog-content"
 )
 
+// RegionTarget is the HX-Target of the shell's partial navigation (blocks/shell, shell.RegionID).
+const RegionTarget = "kit-page"
+
 // EventCloseDialog is the event CloseDialog triggers; Setup's script closes the dialog on it.
 const EventCloseDialog = "kit:close-dialog"
 
@@ -292,7 +295,8 @@ func LocalPath(s string) bool {
 }
 
 // Redirect sends the browser to a local path: with HX-Redirect to htmx (a full page load), with 303 See
-// Other otherwise (Post/Redirect/Get). A url that is not a LocalPath is refused with 500 and logged, so a
+// Other otherwise (Post/Redirect/Get). A request of the shell's partial navigation (shell.Boost, HX-Target
+// RegionTarget) gets the 303 as well: the browser follows it and the page is swapped in as a partial. A url that is not a LocalPath is refused with 500 and logged, so a
 // value taken from the request cannot send the user to another site; use RedirectExternal for those.
 func Redirect(w http.ResponseWriter, r *http.Request, url string) {
 	if !LocalPath(url) {
@@ -306,7 +310,8 @@ func Redirect(w http.ResponseWriter, r *http.Request, url string) {
 // RedirectExternal is Redirect without the check, for URLs the app chose itself.
 func RedirectExternal(w http.ResponseWriter, r *http.Request, url string) {
 	Vary(w)
-	if IsHTMX(r) {
+	// A partial navigation follows a local 303 itself; an external URL (cross-origin XHR) needs HX-Redirect.
+	if IsHTMX(r) && !(r.Header.Get("HX-Target") == RegionTarget && LocalPath(url)) {
 		w.Header().Set("HX-Redirect", url)
 		w.WriteHeader(http.StatusNoContent)
 		return
