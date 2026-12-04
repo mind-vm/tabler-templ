@@ -55,7 +55,13 @@ templ Legend(p Props) {
 				}
 			</a>
 		case p.Button:
-			<button class={ classes(p) } type="button" { p.Attributes... }>
+			<button
+				class={ classes(p) }
+				if !kit.Has(p.Attributes, "type") {
+					type="button"
+				}
+				{ p.Attributes... }
+			>
 				@inner(p) {
 					{ children... }
 				}

@@ -39,10 +39,14 @@ type AddonButtonProps struct {
 // AddonButton is an icon button in an Addon, e.g. "Clear search", with its Label as a tooltip.
 templ AddonButton(p AddonButtonProps) {
 	<button
-		type="button"
+		if !kit.Has(p.Attributes, "type") {
+			type="button"
+		}
 		class={ kit.Classes("link-secondary", p.Class, "border-0 bg-transparent p-0") }
 		if p.Label != "" {
-			title={ p.Label }
+			if !kit.Has(p.Attributes, "title") {
+				title={ p.Label }
+			}
 			aria-label={ p.Label }
 			data-bs-toggle="tooltip"
 		}
