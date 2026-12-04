@@ -1,5 +1,56 @@
 # Changelog
 
+## v0.31.0
+
+Partial navigation in `blocks/shell` as an opt-in, and the fixes and additions that came back from a first app built on
+the kit: passed attributes win in every component, a kit.css that no longer freezes early, attributes and field
+errors on the auth cards, dialog parts and an SSE extension for htmx.
+
+- **Changed behaviour, passed attributes (#165, #174):** an attribute you pass wins over a default in every component
+  (123 cases, guarded by a sweep test), so no element renders one attribute twice. A passed `id` now loses to
+  `Props.ID`; a passed `role` replaces the default role; a passed `type` replaces the fixed default of `form.Range`,
+  `form.NumberInput`, `datepicker.Input`, `clipboard.Button` and `switchicon`, but the `Radio` prop wins over a passed
+  `type` in `form.SelectItem`, `ImageCheck`, `ColorCheck`, `form.Check`, `dropdown.Check` and `button.Check`. Output
+  without a conflicting attribute is unchanged. New helpers: `kit.Has`, `kit.Default`, `kit.ID`, `kit.Without`,
+  `kit.WithoutID` (#170, #176).
+- **Changed behaviour, `static`:** kit.css is built on first need instead of on the first `Dir`, `Version` or `URL`, so a
+  `Dir` in an early `init()` no longer freezes it before other packages registered their CSS (a sheet registered
+  afterwards logs one warning). Its address is now `/static/v<bundle>/kit/kit.css?v=<hash>`, and `Version()` covers
+  the other bundle files only (#166, #171).
+- **Changed behaviour, `htmx`:** `htmx.Redirect` and `RedirectExternal` answer a navigation (`HX-Target: kit-page`) to a
+  local URL with a plain 303 instead of `HX-Redirect`; other requests are unchanged (#179).
+- **Changed behaviour, partial navigation:** after a theme change the next boosted navigation is one full load, then
+  partial again (the theme is part of the head). Without `shell.Boost` the shell page only gains `id="kit-page"` on
+  `.page` (#177, #180).
+- **`blocks/shell`, partial navigation (opt-in, #145 parts 4-7):**
+  - every kit script survives a swap: `plugin.Once` for what binds to `document` or `window`, `plugin.Start` for
+    elements; the Advanced table's settings are a JSON block (#164);
+  - `shell.Boost` middleware, `shell.Partial(r)`, `Props.Panel` (the side panel inside the region) and
+    `Props.FullLoad`; a navigation swaps `#kit-page` and answers title and region only, with `Vary`, and a changed
+    head, scripts, theme or language loads the whole page (#177);
+  - dialogs, tooltips and popovers are closed before a swap, then scroll, focus on `#kit-content`, an announcement in
+    `#kit-announcer` (`kit.Messages.PageLoaded`, "Page loaded: %s" / "Seite geladen: %s") and a progress bar via the
+    style hook `kit-navigating`; a 4xx/5xx on a boosted GET loads the page as a whole, a 422 swaps like a page;
+    `htmx.RegionTarget` (#179);
+  - the reference app has a switch for it (sidebar foot, `?navigation=teil|ganz`), a browser test and a README
+    section "Partial navigation (opt-in)" (#180).
+- **`blocks`, feedback from a starter app:** `auth.SignInCard`, `SignInForm`, `SignUpCard`, `ForgotPasswordCard`,
+  `LockCard`, `VerifyCard` and `FormCard` take `Class`, `Attributes` and `FormAttributes`; the cards with fields also
+  take `Errors` and `Values` (`SignUpCard` now shows field errors); `layout.Page{BodyAttributes}`;
+  `listpage.Config.Attributes` (htmx attributes such as `hx-ext` or `hx-trigger` on the list card) (#167, #172).
+- **`htmx`:** `DialogHeader`, `DialogBody`, `DialogFooter` and `DialogClose` for the fragment in Setup's dialog;
+  `htmx.ErrorLog(w, r, err, logger, rules...)` (`Error` uses `slog.Default()`); `htmx.SSE()`, `SSEURL()` and
+  `SSEVersion` for the SSE extension (2.2.4) and the vendor group `htmx-sse` (`go run ./cmd/vendor htmx htmx-sse`);
+  the crud example uses the dialog parts (#168, #173).
+- **Docs and `cmd/new`:** README "Lists from a database" (sqlc with an allow-list, `OrderSQL`, pages past the end,
+  live reload with SSE) and `(*List).SortValue()`; `cmd/new -self-host` now uses `static.New` and `go tool static`,
+  `cmd/vendor` only for ECharts and theme fonts (#169, #175).
+- **Fixes:** the rowedit delete in `lifecycle.mjs` no longer times out (a stale test, not a kit bug) (#178); the demo
+  answers `/favicon.ico` and the reference's head has a favicon, so a full browser logs no console error (#179, #180).
+
+No API breaks: the new fields, functions and packages are additions. The behaviour changes above are the only things
+an app may notice.
+
 ## v0.30.0
 
 Gamification blocks for community and learning apps, tabler-templ UIs inside AI clients as MCP Apps, and the first
