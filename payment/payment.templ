@@ -38,7 +38,9 @@ templ Payment(code string, props ...Props) {
 	<span
 		class={ kit.Classes("payment", kit.If(p.Size != SizeDefault, "payment-"+string(p.Size)), "payment-provider-"+code+kit.If(p.Dark, "-dark"), p.Class) }
 		if p.Label != "" {
-			role="img"
+			if !kit.Has(p.Attributes, "role") {
+				role="img"
+			}
 			aria-label={ p.Label }
 		}
 		{ p.Attributes... }

@@ -54,3 +54,46 @@ func TestNewApp(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
+
+// TestCreateSelfHost checks that -self-host serves Tabler with package static (go tool static), not with
+// cmd/vendor and a plain file server, and that the other mode does not mention static.
+func TestCreateSelfHost(t *testing.T) {
+	read := func(d data, f string) string {
+		dir := filepath.Join(t.TempDir(), "app")
+		if err := create(dir, d); err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasSuffix(f, ".go") {
+			if _, err := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, f), nil, 0); err != nil {
+				t.Error(err)
+			}
+		}
+		b, err := os.ReadFile(filepath.Join(dir, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	d := data{Module: "example.com/app", Name: "App", Binary: "app", Theme: "Rose", VendorGroups: "chart"}
+	plain := read(d, "main.go")
+	if strings.Contains(plain, "static.New") || strings.Contains(plain, "embed") {
+		t.Error("main.go without -self-host mentions static or embed")
+	}
+	if !strings.Contains(read(d, "views/layout.templ"), "assets.Head(") {
+		t.Error("views/layout.templ without -self-host does not use assets.Head")
+	}
+	d.SelfHost = true
+	main := read(d, "main.go")
+	for _, want := range []string{"static.New(", "files.Dir(\"npm/\")", "views.Files = files", "go:embed all:static", "go tool static"} {
+		if !strings.Contains(main, want) {
+			t.Errorf("main.go with -self-host lacks %q", want)
+		}
+	}
+	if strings.Contains(main, "FileServerFS") || strings.Contains(main, `cdn.Base = "/static/npm/"`) {
+		t.Error("main.go with -self-host still uses cmd/vendor's layout and a plain file server")
+	}
+	layout := read(d, "views/layout.templ")
+	if !strings.Contains(layout, "static.Head(Files") || strings.Contains(layout, "assets.Head(") {
+		t.Error("views/layout.templ with -self-host does not use static.Head")
+	}
+}

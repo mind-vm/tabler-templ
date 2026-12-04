@@ -113,7 +113,7 @@ templ Select(p Props) {
 		disabled?={ p.Disabled }
 		required?={ p.Required }
 		data-tabler-select={ settings(p) }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	>
 		for _, g := range p.Groups {
 			<optgroup label={ g.Label }>

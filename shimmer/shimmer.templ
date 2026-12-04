@@ -25,7 +25,9 @@ templ Shimmer(props ...Props) {
 		<div
 			class={ kit.Classes("text-shimmer", p.Class) }
 			if p.Live {
-				role="status"
+				if !kit.Has(p.Attributes, "role") {
+					role="status"
+				}
 				aria-live="polite"
 			}
 			{ p.Attributes... }
@@ -38,7 +40,9 @@ templ Shimmer(props ...Props) {
 		<span
 			class={ kit.Classes("text-shimmer", p.Class) }
 			if p.Live {
-				role="status"
+				if !kit.Has(p.Attributes, "role") {
+					role="status"
+				}
 				aria-live="polite"
 			}
 			{ p.Attributes... }

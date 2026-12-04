@@ -71,7 +71,7 @@ func Segmented(p SegmentedProps) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if p.Name == "" {
+			if p.Name == "" && !kit.Has(p.Attributes, "role") {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " role=\"tablist\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

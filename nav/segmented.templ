@@ -21,7 +21,7 @@ type SegmentedProps struct {
 templ Segmented(p SegmentedProps) {
 	<nav
 		class={ kit.Classes("nav nav-segmented", kit.If(p.Vertical, "nav-segmented-vertical"), kit.If(p.Size != SizeDefault, "nav-"+string(p.Size)), kit.If(p.Block, "w-100"), p.Class) }
-		if p.Name == "" {
+		if p.Name == "" && !kit.Has(p.Attributes, "role") {
 			role="tablist"
 			if p.Vertical {
 				aria-orientation="vertical"

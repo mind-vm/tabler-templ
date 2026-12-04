@@ -419,7 +419,7 @@ templ checkInput(p CheckProps, class string) {
 		}
 		checked?={ p.Checked }
 		disabled?={ p.Disabled }
-		{ controlAttrs(p.ID, p.Name, "", p.Attributes)... }
+		{ controlAttrs(p.ID, p.Name, "", kit.Without(p.Attributes, "type"))... }
 	/>
 }
 

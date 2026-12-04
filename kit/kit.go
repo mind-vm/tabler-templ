@@ -69,3 +69,44 @@ func First[P any](props []P) P {
 	}
 	return p
 }
+
+// ID returns the id an element renders: the component's own id when it has one, otherwise the id the caller
+// passed in a. Pair it with Without(a, "id") so only one id attribute is rendered.
+func ID(id string, a templ.Attributes) string {
+	if id != "" {
+		return id
+	}
+	s, _ := a["id"].(string)
+	return s
+}
+
+// Without returns a without the given keys, for components that decide those attributes themselves
+// (a prop wins over the same attribute passed in Attributes). It copies only when it has to.
+func Without(a templ.Attributes, keys ...string) templ.Attributes {
+	found := false
+	for _, k := range keys {
+		if _, ok := a[k]; ok {
+			found = true
+		}
+	}
+	if !found {
+		return a
+	}
+	out := make(templ.Attributes, len(a))
+	for k, v := range a {
+		out[k] = v
+	}
+	for _, k := range keys {
+		delete(out, k)
+	}
+	return out
+}
+
+// WithoutID returns a without "id" when the component renders its own non-empty id (a prop wins over
+// Attributes), for elements that write id only when the prop is set.
+func WithoutID(id string, a templ.Attributes) templ.Attributes {
+	if id == "" {
+		return a
+	}
+	return Without(a, "id")
+}

@@ -19,7 +19,9 @@ templ Social(app string, props ...Props) {
 	<span
 		class={ kit.Classes(p.Class, "social", kit.If(p.Size != "", "social-"+p.Size), kit.If(p.Gray, "social-gray"), "social-app-"+app) }
 		if p.Label != "" {
-			role="img"
+			if !kit.Has(p.Attributes, "role") {
+				role="img"
+			}
 			aria-label={ p.Label }
 		}
 		{ p.Attributes... }

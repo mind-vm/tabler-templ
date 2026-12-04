@@ -64,10 +64,13 @@ func classes(p Props) string {
 
 templ Offcanvas(p Props) {
 	{{ p.CloseLabel = kit.Or(p.CloseLabel, kit.T(ctx).Close) }}
+	{{ p.ID = kit.ID(p.ID, p.Attributes) }}
 	<div
 		class={ classes(p) }
 		tabindex="-1"
-		role="dialog"
+		if !kit.Has(p.Attributes, "role") {
+			role="dialog"
+		}
 		id={ p.ID }
 		if p.Title != "" {
 			aria-labelledby={ TitleID(p.ID) }
@@ -78,7 +81,7 @@ templ Offcanvas(p Props) {
 		if p.NoBackdrop {
 			data-bs-backdrop="false"
 		}
-		{ p.Attributes... }
+		{ kit.Without(p.Attributes, "id")... }
 	>
 		if p.Title != "" || p.Header != nil {
 			<div class="offcanvas-header">

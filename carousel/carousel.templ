@@ -49,7 +49,7 @@ func interval(p Props) string {
 
 templ Carousel(p Props, slides []Slide) {
 	<div
-		id={ p.ID }
+		id={ kit.ID(p.ID, p.Attributes) }
 		class={ kit.Classes("carousel slide", kit.If(p.Fade, "carousel-fade"), p.Class) }
 		data-bs-ride="carousel"
 		if p.Label != "" {
@@ -59,14 +59,14 @@ templ Carousel(p Props, slides []Slide) {
 		if p.Interval != 0 {
 			data-bs-interval={ interval(p) }
 		}
-		{ p.Attributes... }
+		{ kit.Without(p.Attributes, "id")... }
 	>
 		if p.Indicators != NoIndicators {
 			<div class={ kit.Classes("carousel-indicators", kit.If(p.Vertical, "carousel-indicators-vertical"), kit.If(p.Indicators != Lines, "carousel-indicators-"+string(p.Indicators))) }>
 				for i, s := range slides {
 					<button
 						type="button"
-						data-bs-target={ "#" + p.ID }
+						data-bs-target={ "#" + kit.ID(p.ID, p.Attributes) }
 						data-bs-slide-to={ strconv.Itoa(i) }
 						aria-label={ kit.Or(p.SlideLabel, kit.T(ctx).Slide) + " " + strconv.Itoa(i+1) }
 						if i == 0 {
@@ -107,11 +107,11 @@ templ Carousel(p Props, slides []Slide) {
 			}
 		</div>
 		if !p.NoControls {
-			<button class="carousel-control-prev" type="button" data-bs-target={ "#" + p.ID } data-bs-slide="prev">
+			<button class="carousel-control-prev" type="button" data-bs-target={ "#" + kit.ID(p.ID, p.Attributes) } data-bs-slide="prev">
 				<span class="carousel-control-prev-icon" aria-hidden="true"></span>
 				<span class="visually-hidden">{ kit.Or(p.PrevLabel, kit.T(ctx).Previous) }</span>
 			</button>
-			<button class="carousel-control-next" type="button" data-bs-target={ "#" + p.ID } data-bs-slide="next">
+			<button class="carousel-control-next" type="button" data-bs-target={ "#" + kit.ID(p.ID, p.Attributes) } data-bs-slide="next">
 				<span class="carousel-control-next-icon" aria-hidden="true"></span>
 				<span class="visually-hidden">{ kit.Or(p.NextLabel, kit.T(ctx).Next) }</span>
 			</button>

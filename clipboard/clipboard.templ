@@ -76,7 +76,13 @@ func attrs(p Props) templ.Attributes {
 templ Button(p Props) {
 	{{ feedback := kit.Or(p.Feedback, kit.T(ctx).Copied) }}
 	{{ color := kit.If(p.FeedbackColor != "", "text-"+p.FeedbackColor) }}
-	<button type="button" class={ classes(p) } { attrs(p)... }>
+	<button
+		if !kit.Has(p.Attributes, "type") {
+			type="button"
+		}
+		class={ classes(p) }
+		{ attrs(p)... }
+	>
 		if p.Label != "" {
 			<span class="clipboard-label">
 				if p.Icon != "" {
