@@ -1,0 +1,67 @@
+package htmx
+
+import "github.com/mind-vm/tabler-templ/kit"
+
+// The parts of the fragment that is swapped into Setup's dialog (hx-target={ htmx.Target(htmx.DialogContentID) }):
+// a form or a div with DialogHeader, DialogBody and DialogFooter as children, in Tabler's modal markup.
+// Closing is Tabler's own: data-bs-dismiss="modal" on the close and cancel buttons, and the server's
+// CloseDialog option after a successful submit.
+
+type DialogHeaderProps struct {
+	// Title is the dialog's heading.
+	Title string
+	// Class is added to the header (modal-header).
+	Class string
+	// Attributes are set on the header element.
+	Attributes templ.Attributes
+}
+
+// DialogHeader is the dialog's header: the title and a close button labelled kit.T(ctx).Close.
+templ DialogHeader(props DialogHeaderProps) {
+	<div class={ kit.Classes("modal-header", props.Class) } { props.Attributes... }>
+		<h5 class="modal-title">{ props.Title }</h5>
+		@DialogClose()
+	</div>
+}
+
+// DialogClose is the close button (a cross) that closes the dialog; DialogHeader has one already. Use it
+// for a dialog without a header, such as a question with a status bar.
+templ DialogClose() {
+	<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label={ kit.T(ctx).Close }></button>
+}
+
+type DialogBodyProps struct {
+	// Class is added to the body (modal-body).
+	Class string
+	// Attributes are set on the body element.
+	Attributes templ.Attributes
+}
+
+// DialogBody is the dialog's content.
+templ DialogBody(props ...DialogBodyProps) {
+	{{ p := kit.First(props) }}
+	<div class={ kit.Classes("modal-body", p.Class) } { p.Attributes... }>
+		{ children... }
+	</div>
+}
+
+type DialogFooterProps struct {
+	// Cancel renders a button (kit.T(ctx).Cancel) first, on the left, that closes the dialog.
+	Cancel bool
+	// Class is added to the footer (modal-footer).
+	Class string
+	// Attributes are set on the footer element.
+	Attributes templ.Attributes
+}
+
+// DialogFooter holds the dialog's buttons: the children (the app's submit or other buttons) and, with
+// Cancel, a button that closes the dialog.
+templ DialogFooter(props ...DialogFooterProps) {
+	{{ p := kit.First(props) }}
+	<div class={ kit.Classes("modal-footer", p.Class) } { p.Attributes... }>
+		if p.Cancel {
+			<button type="button" class="btn me-auto" data-bs-dismiss="modal">{ kit.T(ctx).Cancel }</button>
+		}
+		{ children... }
+	</div>
+}

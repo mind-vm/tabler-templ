@@ -237,6 +237,14 @@ func Is(target error, code int, message string) Rule { return Rule{target, code,
 // matches; any other error counts as 500, is logged and shown with kit.T(ctx).ErrorGeneric, so details
 // never reach the HTML.
 func Error(w http.ResponseWriter, r *http.Request, err error, rules ...Rule) {
+	ErrorLog(w, r, err, slog.Default(), rules...)
+}
+
+// ErrorLog is Error with the logger for the errors it logs (500s and errors without a message): use the
+// request's own logger (with its request ID) to get one line with context, or nil to log nothing because
+// the caller or a middleware already did. Respond's render errors and Redirect's refusals still go to
+// slog.Default: they are the kit's own failures, and their functions have no place for a logger.
+func ErrorLog(w http.ResponseWriter, r *http.Request, err error, logger *slog.Logger, rules ...Rule) {
 	code, msg := http.StatusInternalServerError, ""
 	var he *HTTPError
 	if errors.As(err, &he) {
@@ -250,7 +258,9 @@ func Error(w http.ResponseWriter, r *http.Request, err error, rules ...Rule) {
 		}
 	}
 	if code >= 500 || msg == "" {
-		slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "status", code, "err", err)
+		if logger != nil {
+			logger.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "status", code, "err", err)
+		}
 		msg = kit.T(r.Context()).ErrorGeneric
 	}
 	Vary(w)
