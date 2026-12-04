@@ -62,7 +62,7 @@ templ Editor(p Props) {
 			class={ p.Class }
 		}
 		data-tabler-wysiwyg={ settings(p) }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	>{ p.Value }</textarea>
 	@Script()
 }

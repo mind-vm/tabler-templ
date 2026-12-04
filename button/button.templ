@@ -180,7 +180,9 @@ templ Group(props ...GroupProps) {
 	{{ p := kit.First(props) }}
 	<div
 		class={ kit.Classes(kit.If(!p.Vertical, "btn-group"), kit.If(p.Vertical, "btn-group-vertical"), kit.If(p.Size != SizeDefault, "btn-group-"+string(p.Size)), p.Class) }
-		role="group"
+		if !kit.Has(p.Attributes, "role") {
+			role="group"
+		}
 		if p.Label != "" {
 			aria-label={ p.Label }
 		}
@@ -223,7 +225,7 @@ templ Check(p CheckProps) {
 		autocomplete="off"
 		checked?={ p.Checked }
 		disabled?={ p.Disabled }
-		{ p.Attributes... }
+		{ kit.Without(p.Attributes, "type")... }
 	/>
 	<label for={ p.ID } class={ kit.Classes("btn", p.Class) }>{ p.Label }</label>
 }

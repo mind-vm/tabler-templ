@@ -62,7 +62,7 @@ func config(p Props) string {
 // Table wraps a table that sorts by its SortButtons; the children are the table. Its rows go in a tbody
 // with class "table-tbody".
 templ Table(p Props) {
-	<div id={ p.ID } class={ kit.Or(p.Class, "table-responsive") } data-tabler-list={ config(p) } { p.Attributes... }>
+	<div id={ kit.ID(p.ID, p.Attributes) } class={ kit.Or(p.Class, "table-responsive") } data-tabler-list={ config(p) } { kit.Without(p.Attributes, "id")... }>
 		{ children... }
 	</div>
 	@Script()

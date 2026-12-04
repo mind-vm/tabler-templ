@@ -59,7 +59,9 @@ templ Icon(name string, props ...Props) {
 			class={ kit.Classes("ti ti-filled icon", p.Class, kit.If(p.Color != "", "text-"+p.Color), kit.If(p.Inline, "icon-inline"), kit.If(p.Size != SizeDefault, "icon-"+string(p.Size))) }
 			data-icon={ strings.TrimSuffix(name, "-filled") }
 			if p.Label != "" {
-				role="img"
+				if !kit.Has(p.Attributes, "role") {
+					role="img"
+				}
 				aria-label={ p.Label }
 			} else {
 				aria-hidden="true"
@@ -67,7 +69,14 @@ templ Icon(name string, props ...Props) {
 			{ p.Attributes... }
 		>{ g }</i>
 	} else if p.Label != "" {
-		<i class={ Classes(name, p) } role="img" aria-label={ p.Label } { p.Attributes... }></i>
+		<i
+			class={ Classes(name, p) }
+			if !kit.Has(p.Attributes, "role") {
+				role="img"
+			}
+			aria-label={ p.Label }
+			{ p.Attributes... }
+		></i>
 	} else {
 		<i class={ Classes(name, p) } aria-hidden="true" { p.Attributes... }></i>
 	}

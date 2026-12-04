@@ -200,25 +200,28 @@ func (p Props) style() string {
 }
 
 func (p Props) attributes() templ.Attributes {
-	if _, ok := p.Attributes["style"]; !ok {
-		return p.Attributes
-	}
-	a := templ.Attributes{}
-	for k, v := range p.Attributes {
-		if k != "style" {
-			a[k] = v
+	return kit.Without(p.Attributes, "style", "id")
+}
+
+// elementID is the id of the chart's element: "chart-<ID>", or the id passed in Attributes when ID is empty.
+func (p Props) elementID() string {
+	if p.ID == "" {
+		if id, ok := p.Attributes["id"].(string); ok && id != "" {
+			return id
 		}
 	}
-	return a
+	return "chart-" + p.ID
 }
 
 // Chart is a chart.
 templ Chart(p Props) {
 	{{ p = p.localized(ctx) }}
 	<div
-		id={ "chart-" + p.ID }
+		id={ p.elementID() }
 		class={ kit.Classes("position-relative", kit.If(p.Size == SizeSmall, "chart-sm"), kit.If(p.Size == SizeLarge, "chart-lg"), p.Class) }
-		role="img"
+		if !kit.Has(p.Attributes, "role") {
+			role="img"
+		}
 		if p.Label != "" {
 			aria-label={ p.Label }
 		}

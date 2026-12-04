@@ -9,12 +9,16 @@ import (
 	"github.com/a-h/templ"
 	"github.com/stretchr/testify/assert"
 
+	"github.com/mind-vm/tabler-templ/accordion"
+	"github.com/mind-vm/tabler-templ/alert"
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/colorpicker"
+	"github.com/mind-vm/tabler-templ/datatable"
 	"github.com/mind-vm/tabler-templ/dropdown"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/inputmask"
 	"github.com/mind-vm/tabler-templ/legend"
+	"github.com/mind-vm/tabler-templ/modal"
 	"github.com/mind-vm/tabler-templ/sidebar"
 )
 
@@ -78,4 +82,66 @@ func TestPassedAttributesWin(t *testing.T) {
 			}
 		})
 	}
+}
+
+// When both Props.ID and Attributes["id"] are set, the prop wins and only one id is rendered; with only
+// the attribute, the component uses it consistently (the accordion derives its child ids from it).
+func TestPropIDWinsOverAttribute(t *testing.T) {
+	ctx := context.Background()
+	both := templ.Attributes{"id": "attr"}
+
+	h := render(t, ctx, accordion.Accordion(accordion.Props{ID: "acc", Attributes: both}, []accordion.Item{{Key: "a", Title: "A"}}))
+	assert.Empty(t, duplicateAttrs(h), h)
+	assert.Contains(t, h, `id="acc"`)
+	assert.Contains(t, h, `id="acc-a"`)
+	assert.NotContains(t, h, `attr`)
+
+	h = render(t, ctx, accordion.Accordion(accordion.Props{Attributes: both}, []accordion.Item{{Key: "a", Title: "A"}}))
+	assert.Empty(t, duplicateAttrs(h), h)
+	assert.Contains(t, h, `id="attr"`)
+	assert.Contains(t, h, `id="attr-a"`)
+	assert.Contains(t, h, `data-bs-parent="#attr"`)
+
+	h = render(t, ctx, modal.Modal(modal.Props{ID: "m", Title: "T", Attributes: both}))
+	assert.Empty(t, duplicateAttrs(h), h)
+	assert.Contains(t, h, `id="m"`)
+	assert.NotContains(t, h, `attr`)
+
+	h = render(t, ctx, modal.Modal(modal.Props{Title: "T", Attributes: both}))
+	assert.Empty(t, duplicateAttrs(h), h)
+	assert.Contains(t, h, `id="attr"`)
+	assert.Contains(t, h, `aria-labelledby="attr-title"`)
+
+	h = render(t, ctx, datatable.Table(datatable.Props{ID: "d", Attributes: both}))
+	assert.Empty(t, duplicateAttrs(h), h)
+	assert.Contains(t, h, `id="d"`)
+	assert.NotContains(t, h, `attr`)
+}
+
+// A Radio prop decides the input type: a passed type is dropped, never rendered twice.
+func TestRadioPropWinsOverType(t *testing.T) {
+	ctx := context.Background()
+	at := templ.Attributes{"type": "text"}
+	for name, c := range map[string]templ.Component{
+		"form.SelectItem": form.SelectItem(form.SelectItemProps{Radio: true, Attributes: at}),
+		"form.ImageCheck": form.ImageCheck(form.ImageCheckProps{Radio: true, Attributes: at}),
+		"form.ColorCheck": form.ColorCheck(form.ColorCheckProps{Radio: true, Attributes: at}),
+		"form.Check":      form.Check(form.CheckProps{Radio: true, Attributes: at}),
+		"dropdown.Check":  dropdown.Check(dropdown.CheckProps{Radio: true, Attributes: at}),
+		"button.Check":    button.Check(button.CheckProps{Radio: true, Attributes: at}),
+	} {
+		h := render(t, ctx, c)
+		assert.Empty(t, duplicateAttrs(h), name+": "+h)
+		assert.Contains(t, h, `type="radio"`, name)
+		assert.NotContains(t, h, `type="text"`, name)
+	}
+}
+
+// A passed role replaces the component's default role.
+func TestPassedRoleWins(t *testing.T) {
+	ctx := context.Background()
+	h := render(t, ctx, alert.Alert(alert.Props{Attributes: templ.Attributes{"role": "status"}}))
+	assert.Contains(t, h, `role="status"`)
+	assert.NotContains(t, h, `role="alert"`)
+	assert.Empty(t, duplicateAttrs(h), h)
 }

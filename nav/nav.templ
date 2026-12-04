@@ -74,7 +74,7 @@ func Classes(p Props) string {
 templ list(p Props) {
 	<ul
 		class={ Classes(p) }
-		if p.Tablist {
+		if p.Tablist && !kit.Has(p.Attributes, "role") {
 			role="tablist"
 		}
 		if p.Label != "" {
@@ -259,12 +259,15 @@ type PaneProps struct {
 }
 
 templ Pane(p PaneProps) {
+	{{ pid := kit.ID(p.ID, p.Attributes) }}
 	<div
 		class={ kit.Classes("tab-pane", kit.If(p.Fade, "fade"), kit.If(p.Active, "active show"), p.Class) }
-		id={ p.ID }
-		role="tabpanel"
-		aria-labelledby={ p.ID + "-tab" }
-		{ p.Attributes... }
+		id={ pid }
+		if !kit.Has(p.Attributes, "role") {
+			role="tabpanel"
+		}
+		aria-labelledby={ pid + "-tab" }
+		{ kit.Without(p.Attributes, "id")... }
 	>
 		{ children... }
 	</div>

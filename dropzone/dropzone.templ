@@ -74,7 +74,7 @@ templ Dropzone(p Props) {
 		autocomplete="off"
 		novalidate
 		data-tabler-dropzone={ options(ctx, p) }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	>
 		<div class="fallback">
 			<label

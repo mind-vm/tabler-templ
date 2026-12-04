@@ -96,7 +96,7 @@ templ Slider(p Props) {
 			id={ p.ID }
 		}
 		data-tabler-range={ p.options() }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	></div>
 	if p.Name != "" {
 		for _, v := range p.values() {
