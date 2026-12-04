@@ -11,8 +11,8 @@ errors on the auth cards, dialog parts and an SSE extension for htmx.
   `Props.ID`; a passed `role` replaces the default role; a passed `type` replaces the fixed default of `form.Range`,
   `form.NumberInput`, `datepicker.Input`, `clipboard.Button` and `switchicon`, but the `Radio` prop wins over a passed
   `type` in `form.SelectItem`, `ImageCheck`, `ColorCheck`, `form.Check`, `dropdown.Check` and `button.Check`. Output
-  without a conflicting attribute is unchanged. New helpers: `kit.Has`, `kit.Default`, `kit.ID`, `kit.Without`,
-  `kit.WithoutID` (#170, #176).
+  without a conflicting attribute is unchanged. New helpers, used with the existing `kit.Default`: `kit.Has`, `kit.ID`,
+  `kit.Without`, `kit.WithoutID` (#170, #176).
 - **Changed behaviour, `static`:** kit.css is built on first need instead of on the first `Dir`, `Version` or `URL`, so a
   `Dir` in an early `init()` no longer freezes it before other packages registered their CSS (a sheet registered
   afterwards logs one warning). Its address is now `/static/v<bundle>/kit/kit.css?v=<hash>`, and `Version()` covers
