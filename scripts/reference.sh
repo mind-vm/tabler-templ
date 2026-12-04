@@ -9,7 +9,11 @@ port=${PORT:-8398}
 go build -o /tmp/tabler-templ-demo-reference ./cmd/demo
 /tmp/tabler-templ-demo-reference -addr "127.0.0.1:$port" &
 pid=$!
-trap 'kill $pid' EXIT
+go build -o /tmp/tabler-templ-shell-testapp ./blocks/shell/testapp
+shellport=${SHELL_PORT:-8399}
+/tmp/tabler-templ-shell-testapp -addr "127.0.0.1:$shellport" &
+shellpid=$!
+trap 'kill $pid $shellpid' EXIT
 until curl -fs "http://127.0.0.1:$port/reference" >/dev/null; do sleep 0.2; done
 cd scripts/screenshots
 [ -d node_modules ] || npm install --no-audit --no-fund
@@ -17,3 +21,5 @@ node reference.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
 node htmx-nav.mjs "http://127.0.0.1:$port"
 node mcpapp-list.mjs "http://127.0.0.1:$port"
 node lifecycle.mjs "http://127.0.0.1:$port"
+until curl -fs "http://127.0.0.1:$shellport/a" >/dev/null; do sleep 0.2; done
+node shell-boost.mjs "http://127.0.0.1:$shellport"

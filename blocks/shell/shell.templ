@@ -83,6 +83,14 @@ type Props struct {
 	// Compact tightens the spacing of cards, tables, forms and the sidebar for pages dense with data
 	// (the body gets "kit-compact"; put that class on any element to compact only its content).
 	Compact bool
+	// Panel is rendered inside the region (#kit-page), after the page, so that with partial navigation (Boost)
+	// what belongs to the current page but sits outside the layout follows it: usually a sidepanel, which is
+	// position:fixed. Its scripts and the like belong in Scripts.
+	Panel templ.Component
+	// FullLoad makes the client load this page as a whole document even when it was asked for as a partial
+	// (data-kit-full-load on the region), for pages whose scripts or head cannot be swapped in, e.g. ones
+	// using WebCrypto. Without Boost it has no effect.
+	FullLoad bool
 }
 
 func title(p Props) string {
@@ -117,6 +125,19 @@ func bodyAttrs(p Props) templ.Attributes {
 
 templ Page(p Props) {
 	{{ p.SidebarID = kit.Or(p.SidebarID, "sidebar") }}
+	if partial(ctx) {
+		<title>{ title(p) }</title>
+		@region(p) {
+			{ children... }
+		}
+	} else {
+		@document(p) {
+			{ children... }
+		}
+	}
+}
+
+templ document(p Props) {
 	<!DOCTYPE html>
 	<html { htmlAttrs(ctx, p)... }>
 		<head>
@@ -128,43 +149,56 @@ templ Page(p Props) {
 				@p.Head
 			}
 		</head>
-		<body { bodyAttrs(p)... }>
+		<body { pageBodyAttrs(ctx, p)... }>
 			<a class="kit-skip-link" href="#kit-content">{ kit.T(ctx).SkipToContent }</a>
-			<div class="page">
-				if p.Sidebar != nil {
-					@p.Sidebar
-				}
-				<div class="page-wrapper">
-					@Header(p)
-					@PageHeader(p)
-					<div class="page-body" id="kit-content" tabindex="-1">
-						<div class="container-xl">
-							if p.Notice != nil {
-								@p.Notice
-							}
-							if f := p.Flash; f != nil {
-								@alert.Alert(alert.Props{Variant: f.Variant, Icon: f.Icon, Dismissible: true}) {
-									{ f.Text }
-									if f.Next != "" && f.NextHref != "" {
-										@alert.Action(f.NextHref) {
-											{ f.Next }
-										}
-									}
-								}
-							}
-							{ children... }
-						</div>
-					</div>
-				</div>
-			</div>
+			@region(p) {
+				{ children... }
+			}
 			if p.Scripts != nil {
 				@p.Scripts
 			}
 			if p.Sidebar != nil {
 				@sidebar.Script()
 			}
+			if boosted(ctx) {
+				@boostScript()
+			}
 		</body>
 	</html>
+}
+
+// region is .page: the part partial navigation swaps.
+templ region(p Props) {
+	<div class="page" { regionAttrs(ctx, p)... }>
+		if p.Sidebar != nil {
+			@p.Sidebar
+		}
+		<div class="page-wrapper">
+			@Header(p)
+			@PageHeader(p)
+			<div class="page-body" id="kit-content" tabindex="-1">
+				<div class="container-xl">
+					if p.Notice != nil {
+						@p.Notice
+					}
+					if f := p.Flash; f != nil {
+						@alert.Alert(alert.Props{Variant: f.Variant, Icon: f.Icon, Dismissible: true}) {
+							{ f.Text }
+							if f.Next != "" && f.NextHref != "" {
+								@alert.Action(f.NextHref) {
+									{ f.Next }
+								}
+							}
+						}
+					}
+					{ children... }
+				</div>
+			</div>
+		</div>
+		if p.Panel != nil {
+			@p.Panel
+		}
+	</div>
 }
 
 // Header is the sticky bar at the top: sidebar buttons and breadcrumbs, or the brand without a sidebar. With
