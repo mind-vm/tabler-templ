@@ -35,7 +35,7 @@ templ Card(l *List) {
 	if l.HTMX {
 		@htmxScripts()
 	}
-	@card.Card(card.Props{ID: l.cardID(), Class: "kit-list", Attributes: l.rootAttrs()}) {
+	@card.Card(card.Props{ID: l.cardID(), Class: l.cardClass(), Attributes: l.rootAttrs()}) {
 		if l.HTMX {
 			<div class="kit-list-progress" aria-hidden="true"></div>
 		}

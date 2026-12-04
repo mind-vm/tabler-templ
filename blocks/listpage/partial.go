@@ -6,6 +6,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/kit"
 )
 
 // Partial reports whether the request is htmx asking for this list alone (Config.HTMX, HX-Request and an
@@ -56,9 +57,26 @@ func (l *List) boost() templ.Attributes {
 // rootAttrs are the card's own attributes: its id, the marker the script looks for and, for Lazy, the
 // request that fills it once the page has loaded.
 func (l *List) rootAttrs() templ.Attributes {
-	if !l.HTMX {
-		return nil
+	a := templ.Attributes{}
+	if l.HTMX {
+		a = l.htmxRootAttrs()
 	}
+	for k, v := range l.Attributes {
+		if k == "class" || (k == "id" && l.cardID() != "") {
+			continue
+		}
+		a[k] = v
+	}
+	return a
+}
+
+// cardClass is the card's class: kit-list and the app's.
+func (l *List) cardClass() string {
+	c, _ := l.Attributes["class"].(string)
+	return kit.Classes("kit-list", c)
+}
+
+func (l *List) htmxRootAttrs() templ.Attributes {
 	a := templ.Attributes{"data-kit-list": true}
 	if l.Lazy {
 		for k, v := range l.swap() {

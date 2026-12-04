@@ -60,6 +60,9 @@ type PageProps struct {
 	// HTMLAttributes go on <html> as well, e.g. a ready-made theme's (themes.Theme.Apply sets them).
 	HTMLAttributes templ.Attributes
 	BodyClass string
+	// BodyAttributes go on <body>, e.g. hx-ext="sse" or hx-headers. They win over BodyClass (a passed
+	// "class" replaces it), so there is never a duplicate attribute.
+	BodyAttributes templ.Attributes
 	// The navigations; either or both.
 	Sidebar templ.Component
 	Navbar  templ.Component
@@ -78,6 +81,14 @@ type PageProps struct {
 	Full bool
 	// ContainerClass is added to the body's container, e.g. "my-auto" to center the content.
 	ContainerClass string
+}
+
+func bodyAttrs(p PageProps) templ.Attributes {
+	a := templ.Attributes{}
+	if p.BodyClass != "" {
+		a["class"] = p.BodyClass
+	}
+	return kit.Attrs(a, p.BodyAttributes)
 }
 
 func htmlAttrs(ctx context.Context, p PageProps) templ.Attributes {
@@ -121,11 +132,7 @@ templ Page(p PageProps) {
 			}
 			@icon.Styles()
 		</head>
-		<body
-			if p.BodyClass != "" {
-				class={ p.BodyClass }
-			}
-		>
+		<body { bodyAttrs(p)... }>
 			<div class="page">
 				if p.Sidebar != nil {
 					@p.Sidebar

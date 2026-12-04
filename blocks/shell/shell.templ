@@ -107,6 +107,14 @@ func htmlAttrs(ctx context.Context, p Props) templ.Attributes {
 	return a
 }
 
+func bodyAttrs(p Props) templ.Attributes {
+	a := templ.Attributes{}
+	if p.Compact {
+		a["class"] = "kit-compact"
+	}
+	return kit.Attrs(a, p.BodyAttributes)
+}
+
 templ Page(p Props) {
 	{{ p.SidebarID = kit.Or(p.SidebarID, "sidebar") }}
 	<!DOCTYPE html>
@@ -120,12 +128,7 @@ templ Page(p Props) {
 				@p.Head
 			}
 		</head>
-		<body
-			if p.Compact {
-				class="kit-compact"
-			}
-			{ p.BodyAttributes... }
-		>
+		<body { bodyAttrs(p)... }>
 			<a class="kit-skip-link" href="#kit-content">{ kit.T(ctx).SkipToContent }</a>
 			<div class="page">
 				if p.Sidebar != nil {
