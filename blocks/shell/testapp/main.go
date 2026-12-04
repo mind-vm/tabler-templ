@@ -14,17 +14,27 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/cdn"
+	"github.com/mind-vm/tabler-templ/examples/reference"
 	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/static"
 )
 
 const nav = `<a id="to-a" href="/a">A</a> <a id="to-b" href="/b">B</a> <a id="to-full" href="/full">Full</a>
-<a id="to-frame" href="/frame">Frame</a> <a id="to-own" href="/own">Own</a> <a id="to-plain" href="/a" hx-boost="false">Plain</a>`
+<a id="to-frame" href="/frame">Frame</a> <a id="to-own" href="/own">Own</a> <a id="to-plain" href="/a" hx-boost="false">Plain</a>
+<a id="to-dialog" href="/dialog">Dialog</a> <a id="to-dlg" href="/dlg">Dlg</a> <a id="to-long" href="/long">Long</a> <a id="to-missing" href="/missing">Missing</a>`
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8399", "listen address")
 	flag.Parse()
+	// Tabler, htmx and the icons come from the kit's embedded bundle (no CDN).
+	files := static.New("/static/", reference.StaticFS())
+	cdn.Base = files.Dir("npm/")
 	mux := http.NewServeMux()
+	mux.Handle("GET /static/", files)
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	page := func(title string, edit func(*shell.Props), body string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			var sb strings.Builder
@@ -32,8 +42,8 @@ func main() {
 				sb.WriteString(`<div><a href="/a?i=` + string(rune('a'+i%26)) + `">entry</a></div>`)
 			}
 			p := shell.Props{Title: title, AppName: "Test", Lang: "en",
-				Head:           htmx.Library(),
-				Scripts:        htmx.Setup(),
+				Head:           templ.Join(static.Head(files), htmx.Library()),
+				Scripts:        templ.Join(static.Scripts(files), htmx.Setup(), detail.Script(detail.ScriptConfig{})),
 				Sidebar:        templ.Raw(`<aside id="sidebar"><div class="kit-sidebar-content" style="height:120px;overflow:auto">` + nav + sb.String() + `</div></aside>`),
 				BodyAttributes: templ.Attributes{"data-page": strings.ToLower(title)},
 			}
@@ -53,11 +63,12 @@ func main() {
 	}, `<p id="body">Page B</p>`))
 	mux.HandleFunc("GET /full", page("Full", func(p *shell.Props) { p.FullLoad = true }, `<p id="body">Full load page</p>`))
 	mux.HandleFunc("GET /frame", page("Frame", func(p *shell.Props) {
-		p.Head = templ.Join(htmx.Library(), templ.Raw(`<meta name="other" content="head">`))
+		p.Head = templ.Join(static.Head(files), htmx.Library(), templ.Raw(`<meta name="other" content="head">`))
 	}, `<p id="body">Other frame</p>`))
 	mux.HandleFunc("GET /own", page("Own", nil, `<div id="own-box"><button id="own" hx-get="/fragment" hx-swap="innerHTML">load</button></div>
 <form id="post" method="post" action="/post"><button id="post-go">post</button></form>
-<form id="bad" method="post" action="/invalid"><button id="bad-go">invalid</button></form>`))
+<form id="bad" method="post" action="/invalid"><button id="bad-go">invalid</button></form>
+<form id="boom" method="post" action="/boom"><input id="note" name="note" value="kept"><button id="boom-go">boom</button></form>`))
 	mux.HandleFunc("GET /fragment", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`<b id="loaded">loaded</b>`)) })
 	// PRG: the POST redirects, htmx follows and pushes the final URL.
 	mux.HandleFunc("POST /post", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/b", http.StatusSeeOther) })
@@ -66,14 +77,45 @@ func main() {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		invalid(w, r)
 	})
-	mux.HandleFunc("GET /missing", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
+	mux.HandleFunc("POST /boom", func(w http.ResponseWriter, r *http.Request) { http.Error(w, "boom", http.StatusInternalServerError) })
+	// The app's error page: a whole shell page with its real status.
+	missing := page("Not found", func(p *shell.Props) { p.Heading = "Not found" }, `<p id="body">Nothing here</p>`)
+	mux.HandleFunc("GET /missing", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		missing(w, r)
+	})
+	// A dialog open on the page, a tooltip, and a link inside the dialog.
+	const modal = `<div class="modal modal-blur fade" id="m1" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><div class="modal-body">
+<a id="modal-link" href="/b">Leave</a></div></div></div></div>`
+	mux.HandleFunc("GET /dialog", page("Dialog", nil, `<button id="open-m1" class="btn" data-bs-toggle="modal" data-bs-target="#m1">open</button>
+<button id="tip" class="btn" data-bs-toggle="tooltip" title="A tip">tip</button>`+modal))
+	// Scroll and anchors.
+	mux.HandleFunc("GET /long", page("Long", nil, `<p id="body">Long</p><a id="to-target" href="/anchor#target">to target</a>`))
+	mux.HandleFunc("GET /anchor", page("Anchor", nil, `<p id="body">Anchor</p><div style="height:2500px"></div><h3 id="target">Target</h3><div style="height:1500px"></div>`))
+	// A dialog with a form: a 422 answers the page again with detail's state, which reopens the dialog.
+	dlgBody := func(msg string) string {
+		s := `<button id="open-dlg" class="btn" data-bs-toggle="modal" data-bs-target="#dlg">open</button>
+<div class="modal modal-blur fade" id="dlg" data-kit-dialog tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content"><form id="dlg-form" method="post" action="/dlg"><div class="modal-body">`
+		if msg != "" {
+			s += `<div id="dlg-error" class="alert alert-danger">` + msg + `</div>`
+		}
+		return s + `<div class="mb-3"><input id="dlg-title" name="title" class="form-control"><button id="dlg-save" class="btn btn-primary">Save</button></div></div></form></div></div></div>`
+	}
+	mux.HandleFunc("GET /dlg", page("Dlg", nil, dlgBody("")))
+	mux.HandleFunc("POST /dlg", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		page("Dlg", func(p *shell.Props) {
+			p.Panel = detail.StateScript(detail.State{ID: "dlg", Error: "Title missing", Values: r.PostForm})
+		}, dlgBody("Title missing"))(w, r)
+	})
 
 	h := shell.Boost(mux)
 	log.Fatal(http.ListenAndServe(*addr, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b := make([]byte, 16)
 		_, _ = rand.Read(b)
 		nonce := base64.RawStdEncoding.EncodeToString(b)
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'nonce-"+nonce+"' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; object-src 'none'; base-uri 'self'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'nonce-"+nonce+"'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'")
 		h.ServeHTTP(w, r.WithContext(templ.WithNonce(r.Context(), nonce)))
 	})))
 }

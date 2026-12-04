@@ -203,6 +203,32 @@ func TestRedirect(t *testing.T) {
 	}
 }
 
+// The shell's partial navigation (HX-Target: kit-page) follows a plain 303; any other htmx request gets
+// HX-Redirect, and so does an external URL (a cross-origin XHR could not follow it).
+func TestRedirectPartialNavigation(t *testing.T) {
+	r := req("POST", true)
+	r.Header.Set("HX-Target", "kit-page")
+	w := httptest.NewRecorder()
+	Redirect(w, r, "/todos")
+	if w.Code != 303 || w.Header().Get("Location") != "/todos" || w.Header().Get("HX-Redirect") != "" {
+		t.Fatalf("navigation redirect %d %v", w.Code, w.Header())
+	}
+	r = req("POST", true)
+	r.Header.Set("HX-Target", "other")
+	w = httptest.NewRecorder()
+	Redirect(w, r, "/todos")
+	if w.Code != 204 || w.Header().Get("HX-Redirect") != "/todos" {
+		t.Fatalf("other target %d %v", w.Code, w.Header())
+	}
+	r = req("POST", true)
+	r.Header.Set("HX-Target", "kit-page")
+	w = httptest.NewRecorder()
+	RedirectExternal(w, r, "https://example.com/x")
+	if w.Code != 204 || w.Header().Get("HX-Redirect") != "https://example.com/x" {
+		t.Fatalf("external %d %v", w.Code, w.Header())
+	}
+}
+
 func TestSetup(t *testing.T) {
 	var b strings.Builder
 	if err := Setup().Render(templ.WithNonce(context.Background(), "n"), &b); err != nil {

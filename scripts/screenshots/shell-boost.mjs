@@ -1,7 +1,9 @@
 // Partial navigation of the shell (shell.Boost) in a browser, on the small test app blocks/shell/testapp with a
 // strict nonce policy: a boosted link swaps only #kit-page and pushes the URL, the body attributes, title and side
 // panel follow, the sidebar keeps its scroll, an app's own hx-get without hx-target still targets itself, a
-// changed frame or data-kit-full-load loads the page whole, a boosted POST with PRG pushes the final URL, and
+// changed frame or data-kit-full-load loads the page whole, a boosted POST with PRG pushes the final URL, an open dialog
+// is cleaned up on navigation (no backdrop, no modal-open), focus goes to #kit-content, the title is announced, anchors
+// are scrolled to, a 404 link loads the error page whole, a 422 in a dialog reopens it, a POST 500 shows the toast, and
 // there is no CSP violation. Usage: node shell-boost.mjs http://localhost:8399
 // scripts/reference.sh starts the test app and runs it.
 import { chromium } from "playwright";
@@ -14,10 +16,12 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
 const violations = [];
 await page.exposeFunction("kitViolation", (d) => violations.push(d));
 await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.kitViolation(`${e.violatedDirective} ${e.sample || e.blockedURI || ""}`.trim())));
-page.on("console", (m) => { if (m.type() === "error" && !/Content Security Policy|status of 422/.test(m.text())) fail(`console: ${m.text()}`); });
+page.on("console", (m) => { if (m.type() === "error" && !/Content Security Policy|status of (404|422|500)|Response Status Error Code 500/.test(m.text())) fail(`console: ${m.text()}`); });
 page.on("pageerror", (e) => fail(`pageerror: ${e.message}`));
 const documents = [];
 const htmxRequests = [];
+const statuses = {};
+page.on("response", (r) => { if (r.request().resourceType() === "document") statuses[new URL(r.url()).pathname] = r.status(); });
 page.on("request", (r) => {
   if (r.resourceType() === "document") documents.push(new URL(r.url()).pathname);
   if (r.headers()["hx-request"]) htmxRequests.push({ path: new URL(r.url()).pathname, target: r.headers()["hx-target"] || "", method: r.method() });
@@ -120,6 +124,113 @@ await page.goForward();
 await settle();
 s = await info();
 is([s.path, s.title, s.body, s.page, s.notes], ["/b", "B · Test", "Page B", "b", "Notes of B"], "Forward");
+
+// 10. Navigation details. A dialog open when the link is followed: no backdrop, no modal-open, no leftover
+// inline style on the body; the focus is on #kit-content and the new title is announced.
+const lock = () => page.evaluate(() => ({
+  backdrops: document.querySelectorAll(".modal-backdrop").length,
+  open: document.body.classList.contains("modal-open"),
+  style: document.body.getAttribute("style") || "",
+  active: document.activeElement?.id || document.activeElement?.tagName,
+  announcer: document.getElementById("kit-announcer")?.textContent,
+  live: document.getElementById("kit-announcer")?.getAttribute("aria-live"),
+  outside: !document.getElementById("kit-page").contains(document.getElementById("kit-announcer")),
+  nav: document.querySelectorAll(".kit-navigating").length,
+  scrollY: Math.round(window.scrollY),
+  hash: location.hash,
+  marker: window.__marker ?? null,
+  path: location.pathname,
+}));
+await page.goto(base + "/dialog");
+await settle();
+await page.evaluate(() => { window.__marker = 10; });
+await page.click("#open-m1");
+await page.waitForSelector("#m1.show");
+s = await lock();
+is([s.backdrops, s.open], [1, true], "dialog open before the navigation");
+await page.click("#modal-link");
+await settle();
+s = await lock();
+is([s.path, s.backdrops, s.open, s.style, s.marker], ["/b", 0, false, "", 10], "dialog open while navigating: cleaned up, partial");
+is([s.active, s.announcer, s.live, s.outside], ["kit-content", "Page loaded: B · Test", "polite", true], "focus on #kit-content, title announced");
+is(await page.evaluate(() => document.querySelectorAll(".modal.show").length), 0, "no modal left open");
+
+// 11. A tooltip shown on the old page is gone with it; the shared dialog is closed.
+await page.goto(base + "/dialog");
+await settle();
+await page.hover("#tip");
+await page.waitForSelector(".tooltip.show");
+await page.evaluate(() => document.getElementById("to-b").click());
+await settle();
+is(await page.evaluate(() => [location.pathname, document.querySelectorAll(".tooltip").length]), ["/b", 0], "tooltip disposed");
+await page.evaluate(() => {
+  document.getElementById("htmx-dialog-content").innerHTML = "<div class='modal-body'>shared</div>";
+  window.tabler.Modal.getOrCreateInstance(document.getElementById("htmx-dialog")).show();
+});
+await page.waitForSelector("#htmx-dialog.show");
+await page.evaluate(() => document.getElementById("to-a").click());
+await settle();
+s = await lock();
+is([s.path, s.backdrops, s.open, s.style, await page.evaluate(() => document.getElementById("htmx-dialog").classList.contains("show"))], ["/a", 0, false, "", false], "shared dialog closed on navigation");
+
+// 12. The URL's anchor is scrolled to, otherwise the page starts at the top.
+await page.click("#to-long");
+await settle();
+await page.evaluate(() => { window.__marker = 10; });
+await page.click("#to-target");
+await settle();
+s = await lock();
+is([s.path, s.hash, s.marker], ["/anchor", "#target", 10], "anchor link: partial, hash kept");
+is(await page.evaluate(() => [window.scrollY > 1000, Math.abs(document.getElementById("target").getBoundingClientRect().top) < 8]), [true, true], "scrolled to the anchor");
+await page.evaluate(() => document.getElementById("to-a").click());
+await settle();
+s = await lock();
+is([s.path, s.scrollY], ["/a", 0], "scrolled to the top");
+
+// 13. The progress bar runs while the request runs, and only then.
+await page.route("**/b", async (route) => { await new Promise((r) => setTimeout(r, 700)); await route.continue(); });
+await page.click("#to-b");
+await page.waitForTimeout(300);
+is(await page.evaluate(() => [document.querySelectorAll("#kit-page.kit-navigating").length, getComputedStyle(document.getElementById("kit-page"), "::before").content]), [1, '""'], "progress bar while loading");
+await settle();
+await page.waitForTimeout(500);
+is((await lock()).nav, 0, "progress bar gone");
+await page.unroute("**/b");
+
+// 14. A boosted GET answered with an error loads the URL as a whole page: the app's error page with its status.
+await page.evaluate(() => { window.__marker = 14; });
+await page.click("#to-missing");
+await page.waitForURL("**/missing");
+await settle();
+is(await page.evaluate(() => [location.pathname, window.__marker ?? null, document.querySelector(".page-title")?.textContent, document.title]), ["/missing", null, "Not found", "Not found · Test"], "404: whole error page");
+is(statuses["/missing"], 404, "the error page's real status");
+is(htmxRequests.filter((r) => r.path === "/missing").map((r) => r.target), ["kit-page"], "after the partial request");
+is(await page.evaluate(() => document.querySelectorAll("#htmx-toasts .toast").length), 0, "no error toast for a navigation");
+
+// 15. A 422 in a dialog: swapped like a page, the dialog open again with its message, the URL unchanged.
+await page.goto(base + "/dlg");
+await settle();
+await page.evaluate(() => { window.__marker = 15; });
+await page.click("#open-dlg");
+await page.waitForSelector("#dlg.show");
+await page.fill("#dlg-title", "typed");
+await page.click("#dlg-save");
+await settle();
+await page.waitForFunction(() => document.getElementById("dlg").contains(document.activeElement), null, { timeout: 3000 }).catch(() => {});
+s = await lock();
+is([s.path, s.marker, s.backdrops, s.open], ["/dlg", 15, 1, true], "422 in a dialog: partial, dialog open, one backdrop");
+is(await page.evaluate(() => [document.querySelector("#dlg.show") !== null, document.getElementById("dlg-error")?.textContent, document.getElementById("dlg-title").value, document.getElementById("dlg").contains(document.activeElement)]), [true, "Title missing", "typed", true], "dialog reopened with message, value and focus inside");
+is(bodies["/dlg"]?.headers["hx-push-url"], "false", "not pushed");
+is(await page.evaluate(() => history.length > 0 && location.pathname), "/dlg", "URL unchanged");
+
+// 16. Another error status on a POST: Setup's toast, what was typed stays, no navigation.
+await page.goto(base + "/own");
+await settle();
+await page.evaluate(() => { window.__marker = 16; });
+await page.fill("#note", "mine");
+await page.click("#boom-go");
+await settle();
+is(await page.evaluate(() => [location.pathname, document.getElementById("note")?.value, window.__marker, document.querySelectorAll("#htmx-toasts .toast").length]), ["/own", "mine", 16, 1], "POST 500: toast, input kept");
 
 if (violations.length) fail(`CSP violations: ${violations.join(" | ")}`);
 await browser.close();

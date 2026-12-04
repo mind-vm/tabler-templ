@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -54,4 +55,13 @@ func TestPluralForm(t *testing.T) {
 	assert.Equal(t, "other", p.Form(PluralMany), "an empty form reads as Other")
 	assert.Equal(t, "other", p.Form(PluralTwo))
 	assert.Equal(t, "other", p.Form(PluralOther))
+}
+
+// The page announcement exists in both languages and takes the title.
+func TestPageLoadedTexts(t *testing.T) {
+	for name, m := range map[string]Messages{"en": English, "de": German} {
+		assert.Contains(t, m.PageLoaded, "%s", name)
+	}
+	assert.Equal(t, "Seite geladen: Kunden", fmt.Sprintf(German.PageLoaded, "Kunden"))
+	assert.Equal(t, "Page loaded: Customers", fmt.Sprintf(English.PageLoaded, "Customers"))
 }
