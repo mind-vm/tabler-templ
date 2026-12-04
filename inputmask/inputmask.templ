@@ -48,8 +48,10 @@ func Attrs(mask string, visible bool) templ.Attributes {
 // Input is a text field with a mask.
 templ Input(p Props) {
 	<input
-		type="text"
-		if p.ID != "" {
+		if !kit.Has(p.Attributes, "type") {
+			type="text"
+		}
+		if p.ID != "" && !kit.Has(p.Attributes, "id") {
 			id={ p.ID }
 		}
 		if p.Name != "" {
