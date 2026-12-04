@@ -121,7 +121,7 @@ templ Button(props ...Props) {
 		</a>
 	} else {
 		<button
-			if p.Type != "" {
+			if p.Type != "" && !kit.Has(p.Attributes, "type") {
 				type={ p.Type }
 			}
 			class={ Classes(p) }
@@ -217,7 +217,9 @@ templ Check(p CheckProps) {
 		if p.Value != "" {
 			value={ p.Value }
 		}
-		id={ p.ID }
+		if !kit.Has(p.Attributes, "id") {
+			id={ p.ID }
+		}
 		autocomplete="off"
 		checked?={ p.Checked }
 		disabled?={ p.Disabled }

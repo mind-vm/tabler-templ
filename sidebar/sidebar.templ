@@ -274,7 +274,7 @@ templ Item(p ItemProps) {
 	<li>
 		<a
 			href={ templ.URL(p.Href) }
-			if p.ID != "" {
+			if p.ID != "" && !kit.Has(p.Attributes, "id") {
 				id={ p.ID }
 			}
 			class={ kit.Classes("kit-sidebar-link", kit.If(p.Active, "active"), p.Class) }
@@ -282,7 +282,7 @@ templ Item(p ItemProps) {
 				aria-current="page"
 			}
 			data-kit-tooltip={ p.Label }
-			if t := tooltip(ctx, p.Label); t != "" {
+			if t := tooltip(ctx, p.Label); t != "" && !kit.Has(p.Attributes, "title") {
 				title={ t }
 			}
 			{ p.Attributes... }

@@ -53,9 +53,13 @@ func settings(p Props) string {
 // Input is a color field.
 templ Input(p Props) {
 	<input
-		type="text"
+		if !kit.Has(p.Attributes, "type") {
+			type="text"
+		}
 		class={ kit.Classes("form-control d-block", p.Class) }
-		id={ p.ID }
+		if !kit.Has(p.Attributes, "id") {
+			id={ p.ID }
+		}
 		if p.Name != "" {
 			name={ p.Name }
 		}

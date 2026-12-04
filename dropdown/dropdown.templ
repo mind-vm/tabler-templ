@@ -53,7 +53,7 @@ templ Toggle(p button.Props) {
 	{{
 		p.Class = kit.Classes("dropdown-toggle", p.Class)
 		p.Attributes = kit.Attrs(ToggleAttributes(), p.Attributes)
-		if p.Href == "" && p.Type == "" {
+		if p.Href == "" && p.Type == "" && !kit.Has(p.Attributes, "type") {
 			p.Type = "button"
 		}
 	}}
@@ -125,7 +125,14 @@ templ Item(props ...ItemProps) {
 			}
 		</a>
 	} else {
-		<button type="button" class={ c } disabled?={ p.Disabled } { p.Attributes... }>
+		<button
+			if !kit.Has(p.Attributes, "type") {
+				type="button"
+			}
+			class={ c }
+			disabled?={ p.Disabled }
+			{ p.Attributes... }
+		>
 			@itemInner(p) {
 				{ children... }
 			}

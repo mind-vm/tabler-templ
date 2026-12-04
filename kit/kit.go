@@ -44,6 +44,12 @@ func Attrs(maps ...templ.Attributes) templ.Attributes {
 	return out
 }
 
+// Has reports whether the caller passed key in a, so a component can skip its own default and the passed value wins.
+func Has(a templ.Attributes, key string) bool {
+	_, ok := a[key]
+	return ok
+}
+
 // Default sets key to value unless the caller already set it, so callers can override every default.
 func Default(a templ.Attributes, key string, value any) templ.Attributes {
 	if a == nil {
