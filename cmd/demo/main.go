@@ -88,6 +88,8 @@ var vendorDir string
 func handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /{$}", templ.Handler(index()))
+	// No icon of its own: answer the browser's request quietly instead of with a 404 in the console.
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	// pages.json lists the rebuilt pages, for the screenshot script.
 	mux.HandleFunc("GET /pages.json", func(w http.ResponseWriter, r *http.Request) {
 		names := slices.Sorted(maps.Keys(pages))

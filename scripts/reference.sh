@@ -1,7 +1,7 @@
 #!/bin/sh
 # Starts the demo server and takes the screenshots of the reference app (examples/reference) at the desktop and on
 # a phone into docs/screenshots/reference/. Fails when a page scrolls sideways (GS-14), logs an error in the browser
-# or loads anything from outside (GS-09).
+# or loads anything from outside (GS-09). navigation.mjs runs the reference with the navigation switch on and off.
 # Needs Go, Node and a Chromium for Playwright (set CHROMIUM=/path/to/chrome to use an installed one).
 set -eu
 cd "$(dirname "$0")/.."
@@ -21,5 +21,6 @@ node reference.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
 node htmx-nav.mjs "http://127.0.0.1:$port"
 node mcpapp-list.mjs "http://127.0.0.1:$port"
 node lifecycle.mjs "http://127.0.0.1:$port"
+node navigation.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
 until curl -fs "http://127.0.0.1:$shellport/a" >/dev/null; do sleep 0.2; done
 node shell-boost.mjs "http://127.0.0.1:$shellport"

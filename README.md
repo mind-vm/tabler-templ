@@ -340,6 +340,8 @@ templ customersPage(r *http.Request, l *listpage.List, rows []Customer) {
 `shell.Page` renders the kit's CSS before `Head`, so the app's theme overrides it, and the sidebar
 script after `Scripts`. Texts come from `kit.Messages` (Search, Reset, "of", Breadcrumbs, Edit, Cancel, Create, NoEntries, SignIn, Username, Password …).
 
+### Partial navigation (opt-in)
+
 Partial navigation is opt-in: wrap the app's handler with `shell.Boost(h)`. Then `shell.Page` boosts the links and
 forms inside `#kit-page` (`.page`, which always carries that id), answers an htmx request with `HX-Target: kit-page`
 with the title and the region alone (`shell.Partial(r)` tells a handler), and sends `Vary: HX-Request, HX-Target,
@@ -357,6 +359,64 @@ announces the new title; a thin bar at the top (`#kit-page.kit-navigating`, stat
 while the request runs. A boosted GET answered with 4xx/5xx loads the URL as a whole page, so the app's error page shows
 with its real status; a boosted POST with 422 is swapped like a page and not pushed; any other error on a POST stays the
 error toast. `htmx.Redirect` answers a shell navigation (`HX-Target: kit-page`) with a plain 303 instead of `HX-Redirect`.
+
+**Switching it on** takes three things, and an app that does none of them behaves as before:
+
+```go
+http.ListenAndServe(addr, shell.Boost(mux)) // 1. one line: the middleware (inside the one that sets the nonce)
+
+templ head() {
+	@static.Head(files)   // 2. htmx in the head of every page (the page's own copy, not only pages with a list) …
+	@htmx.Library()
+}
+
+templ scripts() {
+	@static.Scripts(files)
+	@htmx.Setup()         // … and its client after Tabler's script on every page
+}
+```
+
+and, if the page has a side panel, `Props.Panel: sidepanel.Aside(panel)` instead of rendering the panel in `Scripts`,
+so it is part of the region and follows the page (its `sidepanel.Script()` stays in `Scripts`). `examples/reference`
+shows both ways: its switch „Navigation: ganze Seite / Teilseite“ in the sidebar's foot (or `?navigation=teil` and
+`?navigation=ganz`, kept in a cookie) is off by default and, when on, wraps the app in `shell.Boost`, loads htmx and
+`htmx.Setup` on every page and moves the panel into `Props.Panel`; `scripts/screenshots/navigation.mjs` runs the same
+pages with the switch on and off.
+
+**Rules for an app's own scripts and markup.** Only `#kit-page` is swapped; `<head>`, the scripts after the page and
+`<html>` stay, and the client loads the page whole when they differ.
+
+- A script that binds to elements inside the region (the sidebar, the header, the content) must be set up again after a
+  swap. Write it like the kit's plugins: `plugin`-style, once-per-element setup on page load and after each htmx swap
+  (`htmx.onLoad`, or an `htmx:afterSwap` listener that looks below the swapped root and skips what carries a ready
+  mark), with listeners on `document` or `window` added once per document, and delegated (`document.addEventListener(
+  "change", e => e.target.closest("[data-x]")…)`), so an element the swap replaced still works. A listener bound once
+  to an element of the old page is gone with it. Do not read the state once from the element at load; ask the DOM when
+  the event happens.
+- A script in the swapped content runs only with the nonce the server set for that response (see "Content-Security-Policy");
+  a script in `Head` or after the region does not run again. Put what must run once per document in `Scripts`.
+- An element with its own `hx-get`/`hx-post` sets its own `hx-target` (and `hx-swap`) to its fragment. The region sets
+  none, but an inherited `hx-target` or `hx-boost` on an element above would reach it; `hx-boost="false"` on a link or
+  form opts that one out and loads it whole (downloads, `target=_blank` links, logout through a different frame).
+- A page that cannot be swapped in (its scripts or head differ, it needs a fresh document, e.g. WebCrypto) sets
+  `Props.FullLoad`; the client then loads it whole when it is navigated to.
+- Handlers: `shell.Partial(r)` tells a navigation request (to skip work the partial does not show);
+  `htmx.RegionTarget` (= `shell.RegionID`, "kit-page") is the `HX-Target` of one, for apps that answer by themselves.
+  A redirect in a handler stays `htmx.Redirect`, which sends 303 for a navigation request and `HX-Redirect` otherwise.
+- The theme, language or anything else the head depends on changes the frame: the next navigation loads whole once and
+  the pages after it are partial again (the reference does that after a theme change, which links the new theme's fonts).
+
+**Behaviour change for every app using `htmx.Setup`, with or without `Boost`:** the history cache is off, so Back and
+Forward to a page htmx pushed load that URL as a whole page (one full load, fresh data and nonce); going forward by a link stays partial with `Boost`.
+
+**Texts and style hooks.** The announcement is `kit.Messages.PageLoaded` ("Page loaded: …" / "Seite geladen: …"; override it
+like any message, see "Texts and languages"). The classes `kit-navigating` (on `#kit-page` while a request runs, a bar
+at the top; restyle `#kit-page.kit-navigating::before`) and `kit-announcer` (the visually hidden live region
+`#kit-announcer`) are the hooks.
+
+**CSP.** Nothing changes in the policy: scripts keep running only with the response's nonce (`htmx.Setup` carries the
+response's nonce over to the page's, never htmx's `inlineScriptNonce`), no `'unsafe-eval'`, no inline handlers. The
+browser's own `fetch` and `history` need `connect-src 'self'`.
 
 The detail script is the kit's second script (after the sidebar's). The server and the script exchange
 the dialog's state after a failed save: `detail.StateScript` renders it as data, `<script type="application/json"
