@@ -48,13 +48,39 @@ templ View(p Props) {
 		}
 	>
 		<input type="hidden" name="version" value={ strconv.Itoa(p.Contact.Version) }/>
-		<div class={ templ.KV("modal-header", p.InDialog), templ.KV("card-header", !p.InDialog) }>
-			<h5 class={ templ.KV("modal-title", p.InDialog), templ.KV("card-title", !p.InDialog) }>{ p.title() }</h5>
-			if p.InDialog {
-				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+		if p.InDialog {
+			@htmx.DialogHeader(htmx.DialogHeaderProps{Title: p.title()})
+			@htmx.DialogBody() {
+				@fields(p)
 			}
-		</div>
-		<div class={ templ.KV("modal-body", p.InDialog), templ.KV("card-body", !p.InDialog) }>
+			@htmx.DialogFooter(htmx.DialogFooterProps{Cancel: true}) {
+				@save()
+			}
+		} else {
+			<div class="card-header">
+				<h5 class="card-title">{ p.title() }</h5>
+			</div>
+			<div class="card-body">
+				@fields(p)
+			</div>
+			<div class="card-footer d-flex justify-content-end gap-2">
+				<a href={ templ.SafeURL(p.Cancel) } class="btn">Cancel</a>
+				@save()
+			</div>
+		}
+	</form>
+}
+
+templ save() {
+	<button type="submit" class="btn btn-primary">
+		@icon.Icon("ti-device-floppy")
+		Save
+	</button>
+}
+
+// fields are the form's inputs, the same in the dialog and on the page.
+templ fields(p Props) {
+	<div class="contact-fields">
 			@form.Field(form.FieldProps{Label: "Name", For: "contact-name", Required: true, Error: p.Errors["name"]}) {
 				@form.Input(form.InputProps{ID: "contact-name", Name: "name", Value: p.Contact.Name, Required: true, Invalid: p.Errors["name"] != "",
 					Attributes: templ.Attributes{"autofocus": true, "autocomplete": "off"}})
@@ -86,19 +112,7 @@ templ View(p Props) {
 			@form.Field(form.FieldProps{Label: "Notes", For: "contact-notes", Class: "mb-0"}) {
 				@form.Textarea(form.TextareaProps{ID: "contact-notes", Name: "notes", Rows: 3, Value: p.Contact.Notes})
 			}
-		</div>
-		<div class={ templ.KV("modal-footer", p.InDialog), templ.KV("card-footer d-flex justify-content-end gap-2", !p.InDialog) }>
-			if p.InDialog {
-				<button type="button" class="btn me-auto" data-bs-dismiss="modal">Cancel</button>
-			} else {
-				<a href={ templ.SafeURL(p.Cancel) } class="btn">Cancel</a>
-			}
-			<button type="submit" class="btn btn-primary">
-				@icon.Icon("ti-device-floppy")
-				Save
-			</button>
-		</div>
-	</form>
+	</div>
 }
 
 func statusOptions() []form.Option {

@@ -34,6 +34,7 @@ const (
 
 // Libraries the kit adds itself, not from Tabler's lockfile (the versions tool leaves them alone).
 const (
-	Motion  = "14.6.0" // npm: motion (motion.dev, formerly Framer Motion), its vanilla build
+	HTMXSSE = "2.2.4"  // npm: htmx-ext-sse (its 2.x goes with htmx 2.x)
+	Motion  ="14.6.0" // npm: motion (motion.dev, formerly Framer Motion), its vanilla build
 	ECharts = "6.0.0"  // npm: echarts (Apache-2.0; replaces ApexCharts, whose license is not free above USD 2M revenue)
 )

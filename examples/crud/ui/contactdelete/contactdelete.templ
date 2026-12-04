@@ -4,6 +4,7 @@ import (
 	"github.com/mind-vm/tabler-templ/examples/crud/contacts"
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/kit"
 )
 
 // Question asks before deleting: in the dialog (Tabler's danger modal) or as a card on a page. next is
@@ -23,33 +24,48 @@ templ Question(c contacts.Contact, inDialog bool, next, cancel string) {
 			<input type="hidden" name="next" value={ next }/>
 		}
 		if inDialog {
-			<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			@htmx.DialogClose()
 			<div class="modal-status bg-danger"></div>
+			@htmx.DialogBody(htmx.DialogBodyProps{Class: "text-center py-4"}) {
+				@message(c)
+			}
+			@htmx.DialogFooter() {
+				<div class="w-100">
+					<div class="row">
+						<div class="col">
+							<button type="button" class="btn w-100" data-bs-dismiss="modal">{ kit.T(ctx).Cancel }</button>
+						</div>
+						<div class="col">
+							<button type="submit" class="btn btn-danger w-100">Delete</button>
+						</div>
+					</div>
+				</div>
+			}
 		} else {
 			<div class="card-status-top bg-danger"></div>
-		}
-		<div class={ "text-center py-4", templ.KV("modal-body", inDialog), templ.KV("card-body", !inDialog) }>
-			@icon.Icon("ti-alert-triangle", icon.Props{Class: "mb-2 text-danger icon-lg"})
-			<h3>Delete { c.Name }?</h3>
-			<div class="text-secondary">The contact leaves the list. You can undo it right after.</div>
-		</div>
-		<div class={ templ.KV("modal-footer", inDialog), templ.KV("card-footer", !inDialog) }>
-			<div class="w-100">
-				<div class="row">
-					<div class="col">
-						if inDialog {
-							<button type="button" class="btn w-100" data-bs-dismiss="modal">Cancel</button>
-						} else {
-							<a href={ templ.SafeURL(cancel) } class="btn w-100">Cancel</a>
-						}
-					</div>
-					<div class="col">
-						<button type="submit" class="btn btn-danger w-100">Delete</button>
+			<div class="card-body text-center py-4">
+				@message(c)
+			</div>
+			<div class="card-footer">
+				<div class="w-100">
+					<div class="row">
+						<div class="col">
+							<a href={ templ.SafeURL(cancel) } class="btn w-100">{ kit.T(ctx).Cancel }</a>
+						</div>
+						<div class="col">
+							<button type="submit" class="btn btn-danger w-100">Delete</button>
+						</div>
 					</div>
 				</div>
 			</div>
-		</div>
+		}
 	</form>
+}
+
+templ message(c contacts.Contact) {
+	@icon.Icon("ti-alert-triangle", icon.Props{Class: "mb-2 text-danger icon-lg"})
+	<h3>Delete { c.Name }?</h3>
+	<div class="text-secondary">The contact leaves the list. You can undo it right after.</div>
 }
 
 // Button opens the question in the dialog; next is where to go after deleting ("" stays on the page).

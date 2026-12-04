@@ -8,6 +8,8 @@
 //     for requests without htmx (FullPage); Error and Redirect answer failures and redirects.
 //   - CheckRoutes is the contract test.
 //
+// SSE (after Library) adds htmx's server-sent events extension.
+//
 // Library goes in the head. It turns off htmx's inline indicator styles, which a Content-Security-Policy
 // with nonces would block, and puts the same rules into a <style> with the nonce instead.
 //
@@ -39,6 +41,22 @@ func Library() templ.Component {
 	return templ.Join(templ.Raw(config), indicator, plugin.Script(LibraryURL()))
 }
 
+// SSEVersion is the version of htmx's SSE extension SSE loads (htmx-ext-sse 2.x goes with htmx 2.x).
+const SSEVersion = versions.HTMXSSE
+
+// SSEURL is the SSE extension on cdn.Base.
+func SSEURL() string { return cdn.URL("htmx-ext-sse", SSEVersion, "dist/sse.min.js") }
+
+// SSE loads htmx's SSE extension (server-sent events); put it in the head after Library. An element
+// then opts in with hx-ext="sse":
+//
+//	<div hx-ext="sse" sse-connect="/events" sse-swap="message"> … </div>
+//
+// sse-connect opens the stream, sse-swap swaps the data of the named event into the element. The group
+// "htmx-sse" of cmd/vendor writes the file for a self-hosted cdn.Base.
+func SSE() templ.Component { return plugin.Script(SSEURL()) }
+
 func init() {
 	cdn.Register("htmx", "htmx.org", Version, "dist/htmx.min.js")
+	cdn.Register("htmx-sse", "htmx-ext-sse", SSEVersion, "dist/sse.min.js")
 }

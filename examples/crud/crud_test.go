@@ -32,6 +32,29 @@ func TestContract(t *testing.T) {
 	)
 }
 
+// The dialog's fragments use the kit's dialog parts: header with a close button, body, footer with Cancel.
+func TestDialogFragments(t *testing.T) {
+	mux := http.NewServeMux()
+	Register(mux)
+	for _, c := range []struct {
+		url   string
+		wants []string
+	}{
+		{contactform.New.URL(), []string{`class="modal-header"`, `class="btn-close"`, `aria-label="Close"`, `class="modal-body"`, `class="modal-footer"`, `me-auto" data-bs-dismiss="modal">Cancel`}},
+		{contactdelete.Confirm.URL("1"), []string{`class="btn-close"`, `class="modal-body text-center py-4"`, `class="modal-footer"`, `data-bs-dismiss="modal">Cancel`}},
+	} {
+		r := httptest.NewRequest("GET", c.url, nil)
+		r.Header.Set("HX-Request", "true")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		for _, want := range c.wants {
+			if !strings.Contains(w.Body.String(), want) {
+				t.Errorf("%s lacks %q", c.url, want)
+			}
+		}
+	}
+}
+
 // The list page renders with the table, both count instances and the htmx client.
 func TestHome(t *testing.T) {
 	mux := http.NewServeMux()
