@@ -65,13 +65,13 @@ func TestPassedAttributesWin(t *testing.T) {
 	}{
 		{"dropdown.Item", dropdown.Item(dropdown.ItemProps{Attributes: a("type", "submit")}), []string{`type="submit"`}},
 		{"dropdown.Toggle", dropdown.Toggle(button.Props{Attributes: a("type", "submit", "id", "t1", "title", "T")}), []string{`type="submit"`, `id="t1"`, `title="T"`}},
-		{"button.Button", button.Button(button.Props{ID: "b0", Type: "button", Attributes: a("type", "submit", "id", "b1", "title", "T")}), []string{`type="submit"`, `id="b1"`, `title="T"`}},
-		{"button.Check", button.Check(button.CheckProps{ID: "c0", Attributes: a("id", "c1")}), []string{`id="c1"`}},
+		{"button.Button", button.Button(button.Props{ID: "b0", Type: "button", Attributes: a("type", "submit", "id", "b1", "title", "T")}), []string{`type="submit"`, `id="b0"`, `title="T"`}},
+		{"button.Check", button.Check(button.CheckProps{ID: "c0", Attributes: a("id", "c1")}), []string{`id="c0"`}},
 		{"legend.Legend", legend.Legend(legend.Props{Button: true, Text: "x", Attributes: a("type", "submit")}), []string{`type="submit"`}},
 		{"form.AddonButton", form.AddonButton(form.AddonButtonProps{Label: "L", Attributes: a("type", "submit", "title", "T")}), []string{`type="submit"`, `title="T"`}},
-		{"colorpicker.Input", colorpicker.Input(colorpicker.Props{ID: "p0", Attributes: a("type", "color", "id", "p1")}), []string{`type="color"`, `id="p1"`}},
-		{"inputmask.Input", inputmask.Input(inputmask.Props{ID: "m0", Mask: "00", Attributes: a("type", "tel", "id", "m1")}), []string{`type="tel"`, `id="m1"`}},
-		{"sidebar.Item", sidebar.Item(sidebar.ItemProps{Href: "/", Label: "L", ID: "s0", Attributes: a("id", "s1", "title", "T")}), []string{`id="s1"`, `title="T"`}},
+		{"colorpicker.Input", colorpicker.Input(colorpicker.Props{ID: "p0", Attributes: a("type", "color", "id", "p1")}), []string{`type="color"`, `id="p0"`}},
+		{"inputmask.Input", inputmask.Input(inputmask.Props{ID: "m0", Mask: "00", Attributes: a("type", "tel", "id", "m1")}), []string{`type="tel"`, `id="m0"`}},
+		{"sidebar.Item", sidebar.Item(sidebar.ItemProps{Href: "/", Label: "L", ID: "s0", Attributes: a("id", "s1", "title", "T")}), []string{`id="s0"`, `title="T"`}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

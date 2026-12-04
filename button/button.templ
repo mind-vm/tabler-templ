@@ -94,7 +94,7 @@ func Classes(p Props) string {
 func attrs(p Props) templ.Attributes {
 	a := kit.Attrs(p.Attributes)
 	if p.ID != "" {
-		a = kit.Default(a, "id", p.ID)
+		a["id"] = p.ID
 	}
 	if p.Label != "" {
 		a = kit.Default(a, "aria-label", p.Label)
@@ -219,13 +219,11 @@ templ Check(p CheckProps) {
 		if p.Value != "" {
 			value={ p.Value }
 		}
-		if !kit.Has(p.Attributes, "id") {
-			id={ p.ID }
-		}
+		id={ kit.ID(p.ID, p.Attributes) }
 		autocomplete="off"
 		checked?={ p.Checked }
 		disabled?={ p.Disabled }
-		{ kit.Without(p.Attributes, "type")... }
+		{ kit.Without(p.Attributes, "type", "id")... }
 	/>
-	<label for={ p.ID } class={ kit.Classes("btn", p.Class) }>{ p.Label }</label>
+	<label for={ kit.ID(p.ID, p.Attributes) } class={ kit.Classes("btn", p.Class) }>{ p.Label }</label>
 }

@@ -2,17 +2,26 @@ package tablertempl_test
 
 import (
 	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/a-h/templ"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/mind-vm/tabler-templ/accordion"
 	"github.com/mind-vm/tabler-templ/alert"
 	"github.com/mind-vm/tabler-templ/avatar"
 	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/breadcrumb"
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/calendar"
 	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/carousel"
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/clipboard"
 	"github.com/mind-vm/tabler-templ/colorpicker"
@@ -27,6 +36,7 @@ import (
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/flag"
 	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/hovergallery"
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/iconlist"
@@ -35,6 +45,7 @@ import (
 	"github.com/mind-vm/tabler-templ/lightbox"
 	"github.com/mind-vm/tabler-templ/listgroup"
 	"github.com/mind-vm/tabler-templ/mapview"
+	"github.com/mind-vm/tabler-templ/mark"
 	"github.com/mind-vm/tabler-templ/mention"
 	"github.com/mind-vm/tabler-templ/mockup"
 	"github.com/mind-vm/tabler-templ/modal"
@@ -50,6 +61,7 @@ import (
 	"github.com/mind-vm/tabler-templ/rating"
 	"github.com/mind-vm/tabler-templ/ribbon"
 	"github.com/mind-vm/tabler-templ/selectbox"
+	"github.com/mind-vm/tabler-templ/shape"
 	"github.com/mind-vm/tabler-templ/shimmer"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/signal"
@@ -58,11 +70,13 @@ import (
 	"github.com/mind-vm/tabler-templ/sparkline"
 	"github.com/mind-vm/tabler-templ/spinner"
 	"github.com/mind-vm/tabler-templ/status"
+	"github.com/mind-vm/tabler-templ/steps"
 	"github.com/mind-vm/tabler-templ/switchicon"
 	"github.com/mind-vm/tabler-templ/table"
 	"github.com/mind-vm/tabler-templ/tag"
 	"github.com/mind-vm/tabler-templ/timeline"
 	"github.com/mind-vm/tabler-templ/toast"
+	"github.com/mind-vm/tabler-templ/tracking"
 	"github.com/mind-vm/tabler-templ/upload"
 	"github.com/mind-vm/tabler-templ/vectormap"
 	"github.com/mind-vm/tabler-templ/wysiwyg"
@@ -81,6 +95,32 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		name string
 		make func(a templ.Attributes) templ.Component
 	}{
+		// Components with more than one argument.
+		{"accordion.Accordion", func(a templ.Attributes) templ.Component {
+			return accordion.Accordion(accordion.Props{Attributes: a}, []accordion.Item{{Key: "a", Title: "A"}})
+		}},
+		{"breadcrumb.Breadcrumb", func(a templ.Attributes) templ.Component {
+			return breadcrumb.Breadcrumb(breadcrumb.Props{Attributes: a}, []breadcrumb.Crumb{{}})
+		}},
+		{"carousel.Carousel", func(a templ.Attributes) templ.Component {
+			return carousel.Carousel(carousel.Props{Attributes: a}, []carousel.Slide{{}})
+		}},
+		{"hovergallery.Gallery", func(a templ.Attributes) templ.Component {
+			return hovergallery.Gallery(hovergallery.Props{Attributes: a}, []hovergallery.Image{{}})
+		}},
+		{"mark.Text", func(a templ.Attributes) templ.Component {
+			return mark.Text(mark.Kind("x"), "t", mark.TextProps{Attributes: a})
+		}},
+		{"shape.Shape", func(a templ.Attributes) templ.Component { return shape.Shape("circle", shape.Props{Attributes: a}) }},
+		{"steps.Steps", func(a templ.Attributes) templ.Component {
+			return steps.Steps(steps.Props{Attributes: a}, []steps.Step{{}})
+		}},
+		{"tracking.Tracking", func(a templ.Attributes) templ.Component {
+			return tracking.Tracking(tracking.Props{Attributes: a}, []tracking.Block{{}})
+		}},
+		{"form.Select/option", func(a templ.Attributes) templ.Component {
+			return form.Select(form.SelectProps{Attributes: a, Options: []form.Option{{Value: "v", Label: "L", Attributes: a}}})
+		}},
 		{"icon.Icon", func(a templ.Attributes) templ.Component { return icon.Icon("ti-star", icon.Props{Attributes: a}) }},
 		{"icon.Icon/label", func(a templ.Attributes) templ.Component {
 			return icon.Icon("ti-star", icon.Props{Label: "L", Attributes: a})
@@ -231,4 +271,63 @@ func TestNoDuplicateAttributes(t *testing.T) {
 			assert.Empty(t, duplicateAttrs(h), h)
 		})
 	}
+}
+
+// sweepSkip lists Props types with an Attributes field that the sweep does not render, with the reason.
+var sweepSkip = map[string]string{}
+
+// TestSweepIsComplete fails when a package outside blocks/, cmd/, examples/ and internal/ has a type with an
+// `Attributes templ.Attributes` field that TestNoDuplicateAttributes does not construct, so a new component
+// cannot be forgotten: add a case to the sweep, or an entry with a reason to sweepSkip.
+func TestSweepIsComplete(t *testing.T) {
+	src, err := os.ReadFile("attrs_sweep_test.go")
+	require.NoError(t, err)
+	sweep := string(src)
+	entries, err := os.ReadDir(".")
+	require.NoError(t, err)
+	skip := map[string]bool{"blocks": true, "cmd": true, "examples": true, "internal": true}
+	for _, e := range entries {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") || skip[e.Name()] {
+			continue
+		}
+		fset := token.NewFileSet()
+		pkgs, err := parser.ParseDir(fset, e.Name(), func(fi os.FileInfo) bool { return !strings.HasSuffix(fi.Name(), "_test.go") }, 0)
+		require.NoError(t, err)
+		for pn, pkg := range pkgs {
+			for _, f := range pkg.Files {
+				for _, decl := range f.Decls {
+					gd, ok := decl.(*ast.GenDecl)
+					if !ok {
+						continue
+					}
+					for _, s := range gd.Specs {
+						ts, ok := s.(*ast.TypeSpec)
+						if !ok || !ts.Name.IsExported() {
+							continue
+						}
+						st, ok := ts.Type.(*ast.StructType)
+						if !ok || !hasAttributesField(st) {
+							continue
+						}
+						name := pn + "." + ts.Name.Name
+						if _, skipped := sweepSkip[name]; skipped {
+							continue
+						}
+						assert.Contains(t, sweep, name+"{", "%s has Attributes but is not in TestNoDuplicateAttributes (add a case, or an entry with a reason to sweepSkip)", name)
+					}
+				}
+			}
+		}
+	}
+}
+
+func hasAttributesField(st *ast.StructType) bool {
+	for _, fl := range st.Fields.List {
+		for _, n := range fl.Names {
+			if n.Name == "Attributes" {
+				return true
+			}
+		}
+	}
+	return false
 }

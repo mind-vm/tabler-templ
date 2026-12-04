@@ -51,7 +51,7 @@ templ Input(p Props) {
 		if !kit.Has(p.Attributes, "type") {
 			type="text"
 		}
-		if p.ID != "" && !kit.Has(p.Attributes, "id") {
+		if p.ID != "" {
 			id={ p.ID }
 		}
 		if p.Name != "" {
@@ -72,7 +72,7 @@ templ Input(p Props) {
 		autocomplete="off"
 		disabled?={ p.Disabled }
 		required?={ p.Required }
-		{ p.Attributes... }
+		{ kit.WithoutID(p.ID, p.Attributes)... }
 	/>
 	@Script()
 }
