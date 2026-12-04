@@ -96,6 +96,8 @@ function apply(n){var t=T[n];if(!t)return;Array.from(d.attributes).forEach(funct
 Object.keys(t.attrs).forEach(function(k){d.setAttribute(k,t.attrs[k])});if(t.mode)d.setAttribute("data-bs-theme",t.mode)}
 function fonts(n){(T[n].fonts||[]).forEach(function(u){if(!document.querySelector('link[data-ref-font][href="'+u+'"]')){var l=document.createElement("link");l.rel="stylesheet";l.href=u;l.setAttribute("data-ref-font","");document.head.appendChild(l)}})}
 apply(cur);
-document.addEventListener("DOMContentLoaded",function(){document.querySelectorAll("[data-ref-theme]").forEach(function(s){s.value=cur;
-s.addEventListener("change",function(){if(!T[s.value])return;cur=s.value;fonts(cur);apply(cur);document.cookie=K+"="+cur+"; path=/reference; max-age=31536000; samesite=lax"})})})})();`
+function cookie(k,v){document.cookie=k+"="+v+"; path=/reference; max-age=31536000; samesite=lax"}
+document.addEventListener("change",function(e){var s=e.target;if(!s||!s.closest)return;
+if(s.closest("[data-ref-theme]")&&T[s.value]){cur=s.value;fonts(cur);apply(cur);cookie(K,cur)}
+else if(s.closest("[data-ref-navigation]")){cookie("` + navigationCookie + `",s.value);location.reload()}})})();`
 }

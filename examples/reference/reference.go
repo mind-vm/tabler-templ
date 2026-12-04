@@ -100,8 +100,8 @@ func RegisterWith(outer *http.ServeMux, store *Store) *App {
 	// Every route goes through securityHeaders: a per-request nonce and the Content-Security-Policy.
 	mux := http.NewServeMux()
 	for _, m := range []string{"GET", "POST"} {
-		outer.Handle(m+" "+Home, securityHeaders(mux))
-		outer.Handle(m+" "+Home+"/", securityHeaders(mux))
+		outer.Handle(m+" "+Home, securityHeaders(navigation(mux)))
+		outer.Handle(m+" "+Home+"/", securityHeaders(navigation(mux)))
 	}
 	sub, err := fs.Sub(embedded, "static")
 	if err != nil {
@@ -185,6 +185,42 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// --- partial navigation (opt-in) -----------------------------------------------------------------
+
+// navigationCookie holds the switch in the sidebar's foot: "teil" = partial navigation (shell.Boost), anything
+// else = whole pages, which is what the reference shows by default (decision of #145).
+const (
+	navigationCookie = "reference-navigation"
+	navigationPartly = "teil"
+	navigationWhole  = "ganz"
+)
+
+type boostKey struct{}
+
+func boosted(ctx context.Context) bool { on, _ := ctx.Value(boostKey{}).(bool); return on }
+
+// navigation reads the switch (?navigation=teil|ganz, which it also remembers in a cookie, else the cookie)
+// and, when it is on, wraps the request in shell.Boost.
+func navigation(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mode := ""
+		if c, err := r.Cookie(navigationCookie); err == nil {
+			mode = c.Value
+		}
+		if q := r.URL.Query().Get("navigation"); q == navigationPartly || q == navigationWhole {
+			mode = q
+			http.SetCookie(w, &http.Cookie{Name: navigationCookie, Value: q, Path: Home, MaxAge: 31536000, SameSite: http.SameSiteLaxMode})
+		}
+		if mode != navigationPartly {
+			next.ServeHTTP(w, r)
+			return
+		}
+		shell.Boost(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), boostKey{}, true)))
+		})).ServeHTTP(w, r)
+	})
+}
+
 // --- rendering -----------------------------------------------------------------------------------
 
 // germanContext makes the request's context German: the kit's and the assistant's texts and the number
@@ -198,6 +234,8 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p page,
 	p.readOnly = a.store.ReadOnly()
 	p.demo = a.store.Demo()
 	p.theme = themeOf(w, r)
+	p.boost = boosted(r.Context())
+	p.withHTMX = p.withHTMX || p.boost // partial navigation needs htmx and its client on every page
 	p.session = a.session(w, r)
 	if p.Flash == nil {
 		p.Flash = takeFlash(w, r)

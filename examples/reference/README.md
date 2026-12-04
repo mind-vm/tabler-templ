@@ -68,6 +68,17 @@ The picker at the foot of the sidebar switches the whole reference between every
 is the default, as in the products. The browser remembers the choice, and `?theme=midnight` sets it too. The fonts of
 all themes are in the bundle.
 
+## Navigation: ganze Seite / Teilseite
+
+Under the theme picker, the foot of the sidebar has a second picker: „Navigation: ganze Seite“ (default) or „Navigation:
+Teilseite“. `?navigation=teil` and `?navigation=ganz` set it too, and the browser remembers it in a cookie. The reference
+shows whole pages by default, as the concept GS-09 and the products do; with „Teilseite“ the same pages run behind
+`shell.Boost` (partial navigation, [README of the module](../../README.md#partial-navigation-opt-in)): a link or a form
+inside the page swaps only `#kit-page` and pushes the URL, htmx and `htmx.Setup` are on every page, and the side panel is
+`Props.Panel`, so it stays open across pages. Back and Forward load the page whole. Use it to try the behaviour on every
+pattern, or to see what an app's own scripts have to do (the theme picker is bound once on `document`, not to its
+element). `scripts/screenshots/navigation.mjs` runs both modes in a browser (`scripts/reference.sh`).
+
 ## Pages and rules
 
 | Page | Path | Shows | Rules | Blocks |
@@ -100,6 +111,9 @@ products do not edit in the page or in a row (GS-45); the pages B-04 and B-05 sa
 name (GSO-05), e.g. `TestGS41_IslandHasAtMostOneAction`, `TestGS45_NoDrawersNoFieldsInIslands`,
 `TestGS71_NoRuleNumbersOutsideTheExplanation`, `TestGS09_NothingFromOutside`. The blocks have their own tests
 (`blocks/rowedit`, `blocks/sidepanel`).
+
+`navigation_test.go` checks that every route answers a navigation request with the title and the region alone when the
+switch is on, and with the whole page when it is off.
 
 GS-14 (no page scrolls sideways) needs a browser: `scripts/reference.sh` starts the demo and runs
 `scripts/screenshots/reference.mjs`, which takes every page with its dialogs and the panel at the desktop (1400 × 950)

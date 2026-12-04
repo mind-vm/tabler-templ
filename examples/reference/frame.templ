@@ -35,6 +35,7 @@ type page struct {
 	// set by render
 	readOnly bool
 	demo     bool
+	boost    bool // partial navigation is on (shell.Boost): htmx and its client on every page, the side panel in the region
 	withHTMX bool // the page has a list with Config.HTMX: load htmx from the bundle
 	theme    string
 	session  *session
@@ -90,6 +91,7 @@ templ (a *App) head(p page) {
 		@templ.Raw(`<meta name="htmx-config" content='{"includeIndicatorStyles":false}'/>`)
 		@plugin.Script(a.files.URL("npm/htmx.org@" + htmx.Version + "/dist/htmx.min.js"))
 	}
+	<link rel="icon" href="data:,"/>
 	@themes.Styles()
 	@themes.SignalStyles()
 	@inlineScript(themeScript(p.theme, a.fontURLs()))
@@ -97,7 +99,7 @@ templ (a *App) head(p page) {
 }
 
 templ (a *App) scripts(p page) {
-	if !p.External {
+	if !p.External && !p.boost {
 		@sidepanel.Aside(p.panel)
 	}
 	@static.Scripts(a.files)
@@ -110,8 +112,17 @@ templ (a *App) scripts(p page) {
 	}
 }
 
+// regionPanel is the side panel inside the swapped region with partial navigation, so it follows the page; without
+// it the panel sits after the content, in the scripts.
+func (a *App) regionPanel(p page) templ.Component {
+	if p.External || !p.boost {
+		return nil
+	}
+	return sidepanel.Aside(p.panel)
+}
+
 templ (a *App) page(p page) {
-	@shell.Page(shell.Props{Lang: "de", Title: p.Title, AppName: "Musterdienst", Head: a.head(p), Scripts: a.scripts(p),
+	@shell.Page(shell.Props{Lang: "de", Title: p.Title, AppName: "Musterdienst", Head: a.head(p), Scripts: a.scripts(p), Panel: a.regionPanel(p),
 		BodyAttributes: sidepanel.BodyAttributes(p.panel, templ.Attributes{"data-page": p.Key}),
 		Sidebar: a.sidebarFor(p), Brand: brand(), Breadcrumbs: p.Crumbs, HeaderActions: headerActions(p),
 		Heading: p.Heading, HeadingExtra: p.HeadingExtra, Actions: p.Actions, Flash: p.Flash, Notice: notices(p)}) {
@@ -240,20 +251,34 @@ templ (a *App) sidebar(p page) {
 			}
 		}
 		@sidebar.Footer() {
-			@themeSwitcher()
+			@themeSwitcher(p.theme)
+			@navigationSwitcher(p.boost)
 		}
 	}
 }
 
 // themeSwitcher picks the theme of the whole reference, in one place (GS-15); the browser remembers it.
-templ themeSwitcher() {
+templ themeSwitcher(current string) {
 	<label class="ref-theme kit-sidebar-hide-collapsed">
 		@icon.Icon("ti-palette")
 		<span class="visually-hidden">Theme</span>
 		<select class="form-select form-select-sm" data-ref-theme aria-label="Theme der Referenz">
 			for _, t := range themes.All {
-				<option value={ themeName(t) } selected?={ themeName(t) == defaultTheme }>{ t.Label }</option>
+				<option value={ themeName(t) } selected?={ themeName(t) == current }>{ t.Label }</option>
 			}
+		</select>
+	</label>
+}
+
+// navigationSwitcher turns partial navigation (shell.Boost) on or off for the whole reference; it is off by
+// default and the browser remembers the choice.
+templ navigationSwitcher(partly bool) {
+	<label class="ref-theme kit-sidebar-hide-collapsed">
+		@icon.Icon("ti-arrows-exchange")
+		<span class="visually-hidden">Navigation</span>
+		<select class="form-select form-select-sm" data-ref-navigation aria-label="Navigation: ganze Seite oder Teilseite">
+			<option value={ navigationWhole } selected?={ !partly }>Navigation: ganze Seite</option>
+			<option value={ navigationPartly } selected?={ partly }>Navigation: Teilseite</option>
 		</select>
 	</label>
 }
