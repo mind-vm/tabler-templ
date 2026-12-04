@@ -12,6 +12,9 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
+[[- if .SelfHost]]
+	"github.com/mind-vm/tabler-templ/static"
+[[- end]]
 	"github.com/mind-vm/tabler-templ/theme"
 	"github.com/mind-vm/tabler-templ/themes"
 )
@@ -27,6 +30,12 @@ var (
 	Appearance = theme.Settings{}
 )
 
+[[- if .SelfHost]]
+
+// Files serves Tabler, its icons and the app's own files; main sets it (the embedded static/, see main.go).
+var Files *static.Files
+[[- end]]
+
 // Page is what every page in the frame gets from its handler.
 type Page struct {
 	Title  string
@@ -37,8 +46,13 @@ type Page struct {
 
 // head loads Tabler (with ECharts for the dashboard) and the CSS of the app blocks in use.
 templ head() {
+[[- if .SelfHost]]
+	@static.Head(Files, assets.Props{Charts: true, Themes: true})
+	@static.Theme(Files)
+[[- else]]
 	@assets.Head(assets.Props{Charts: true, Themes: true})
 	@assets.Theme()
+[[- end]]
 	@listpage.Styles()
 	@create.Styles()
 	@detail.Styles()
@@ -48,7 +62,11 @@ templ scripts() {
 	@layout.ThemeSettings(layout.ThemeSettingsProps{NoButton: true, Title: "Appearance",
 		Text: "Pick colors, font and corners. Your choice is saved in this browser.",
 		Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}})
+[[- if .SelfHost]]
+	@static.Scripts(Files)
+[[- else]]
 	@assets.Scripts()
+[[- end]]
 	@detail.Script(detail.ScriptConfig{})
 }
 
@@ -143,14 +161,27 @@ templ SignIn(f SignInForm) {
 }
 
 func signInProps() auth.PageProps {
-	p := auth.PageProps{Title: "Sign in · " + AppName, Head: signInHead(), Scripts: assets.Scripts(), Appearance: Appearance, Brand: signInLogo()}
+	p := auth.PageProps{Title: "Sign in · " + AppName, Head: signInHead(), Scripts: signInScripts(), Appearance: Appearance, Brand: signInLogo()}
 	Theme.ApplyAuth(&p)
 	return p
 }
 
+templ signInScripts() {
+[[- if .SelfHost]]
+	@static.Scripts(Files)
+[[- else]]
+	@assets.Scripts()
+[[- end]]
+}
+
 templ signInHead() {
+[[- if .SelfHost]]
+	@static.Head(Files, assets.Props{Themes: true})
+	@static.Theme(Files)
+[[- else]]
 	@assets.Head(assets.Props{Themes: true})
 	@assets.Theme()
+[[- end]]
 }
 
 func hidden(name, value string) []auth.Hidden {

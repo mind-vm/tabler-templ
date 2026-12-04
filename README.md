@@ -128,7 +128,7 @@ and a detail page whose edit dialog reopens with the errors after a failed save.
 besides tabler-templ and templ; the account comes from the environment and the data lives in memory, both
 marked as the places to replace. It runs `go get`, `go tool templ generate` and `go mod tidy` for you
 (`-no-setup` skips that; `-replace <dir>` uses a local tabler-templ checkout). `-theme rose` picks one of the
-ready-made themes; `-self-host` serves Tabler and the fonts from the app instead of jsDelivr.
+ready-made themes; `-self-host` serves Tabler, its icons, ECharts and the fonts from the app (package `static`, `go tool static`) instead of jsDelivr.
 
 ![The dashboard of a new app](docs/screenshots/new-app.png)
 
@@ -273,7 +273,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 | Package | Block |
 |---|---|
 | `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content; `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
-| `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers). Sorting: `Config.Columns`/`DefaultSort` give `?sort=name` or `?sort=-name`; `SortLink`, `SizeLink`, `ResetLink` and `Link` keep the sort and every other query parameter; `OrderSQL` (only from your own allow-list map) and `SortRows` apply it. `Table(l, TableProps{Rows: Rows(items, f)})` renders the header from `Config.Columns` (sortable headers are links with `aria-sort`, `Num` right-aligned with tabular digits, `Hide` per breakpoint), `data-label` on every cell for `Mobile` cards, a caption, an empty row with Reset,, a "Sort by" select for phones, and (with `Config.PageSizes`) a "Rows per page" select that works as a GET form and submits on change; `TableProps{Sticky: true}` (opt-in) scrolls the table in a box of its own with the header kept at its top, from the `Mobile` breakpoint up, `StickyHeight` "sm" or "lg" sizes the box. Selection: `TableProps.BulkForm` adds a checkbox column (rows need `Row.ID`, `Row.Label`) tied to the `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` form by the `form` attribute, so rows may hold forms of their own; select-all, "2 of 25 selected" and Clear apply to the current page only, a destructive `BulkAction{Confirm}` asks first, and it works without JavaScript; the handler calls `Selected(r)` and `Return(w, r, fallback)` (local paths only). htmx (opt-in): `Config{HTMX: true}` swaps only the card (id `Config.ID`, default `list`) for the list's own sort, page, size and search links and forms, pushes the URL, dims the rows with a progress bar and sets `aria-busy`, and moves focus back to the sorted header, the search field or the table; `l.Partial(r)` tells the handler to answer with the card alone (`htmx.Respond`), and without htmx everything stays plain links and forms. `Live` searches while typing, `Lazy` with `Loading(l, props, n)` fetches the card after the page is shown, and the bulk form posts with htmx. Row links are not boosted. `Config.Attributes` go on the card (e.g. `hx-trigger="sse:notes"`) and win over its htmx attributes, but never over its id (`Config.ID`); `class` is added |
+| `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers). Sorting: `Config.Columns`/`DefaultSort` give `?sort=name` or `?sort=-name`; `SortLink`, `SizeLink`, `ResetLink` and `Link` keep the sort and every other query parameter; `OrderSQL` (only from your own allow-list map), `SortValue` (the `?sort=` value, e.g. for sqlc, see "Lists from a database") and `SortRows` apply it. `Table(l, TableProps{Rows: Rows(items, f)})` renders the header from `Config.Columns` (sortable headers are links with `aria-sort`, `Num` right-aligned with tabular digits, `Hide` per breakpoint), `data-label` on every cell for `Mobile` cards, a caption, an empty row with Reset,, a "Sort by" select for phones, and (with `Config.PageSizes`) a "Rows per page" select that works as a GET form and submits on change; `TableProps{Sticky: true}` (opt-in) scrolls the table in a box of its own with the header kept at its top, from the `Mobile` breakpoint up, `StickyHeight` "sm" or "lg" sizes the box. Selection: `TableProps.BulkForm` adds a checkbox column (rows need `Row.ID`, `Row.Label`) tied to the `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` form by the `form` attribute, so rows may hold forms of their own; select-all, "2 of 25 selected" and Clear apply to the current page only, a destructive `BulkAction{Confirm}` asks first, and it works without JavaScript; the handler calls `Selected(r)` and `Return(w, r, fallback)` (local paths only). htmx (opt-in): `Config{HTMX: true}` swaps only the card (id `Config.ID`, default `list`) for the list's own sort, page, size and search links and forms, pushes the URL, dims the rows with a progress bar and sets `aria-busy`, and moves focus back to the sorted header, the search field or the table; `l.Partial(r)` tells the handler to answer with the card alone (`htmx.Respond`), and without htmx everything stays plain links and forms. `Live` searches while typing, `Lazy` with `Loading(l, props, n)` fetches the card after the page is shown, and the bulk form posts with htmx. Row links are not boosted. `Config.Attributes` go on the card (e.g. `hx-trigger="sse:notes"`) and win over its htmx attributes, but never over its id (`Config.ID`); `class` is added |
 | `blocks/detail` | `Section` (card with title, extra and at most one action), `Actions`, `EditButton`, `Fields`/`Field`; `Dialog` (a section's edit dialog: context line, error, `Section` hint, `Large` for lists) and `Script(ScriptConfig)`: hidden fields in its forms, footer with Cancel, focus, reopening with error and values after a failed save, reopening a large dialog after saving a row, values from the opening button; `window.kitDialog.open/matchForm`. `TypedConfirm` (a typed confirmation before an action that cannot be undone: the dialog's submit buttons stay disabled until the word matches) with `TypedMatches` and `TypedError` for the server |
 | `blocks/create` | `Form` (post form of a create page) and `Footer` (hint, Cancel back to the list, primary Create button): creating is a page of its own, not a dialog |
 | `blocks/history` | `Timeline([]Entry)`: when, who, what and the changed fields, newest first; the app phrases the text |
@@ -421,6 +421,72 @@ templ customersPage(l *listpage.List, rows []Customer) {
 - **Texts.** Everything the list says (Sort by, sorted ascending, Select all rows on this page, "2 of 25 selected",
   Rows per page, Loading …, empty states) comes from `kit.Messages` and the request's locale, so `locale.With(ctx,
   locale.German)` makes the whole list German, plural forms and number formats included.
+
+#### Lists from a database
+
+`l.Window()` gives `OFFSET` and `LIMIT`, `l.Patterns()` the search words as `LIKE` patterns, `l.Value(name)` a
+filter and `l.SetTotal(n)` the count. The sort needs the one decision SQL cannot take from the URL: which column.
+The URL only ever contributes a key, and the key is looked up in a list you wrote.
+
+- **sqlc.** sqlc compiles static SQL and cannot take a dynamic `ORDER BY`, so put the allow-list into the query and
+  pass the sort key as a parameter. `l.SortValue()` is the `?sort=` value, `"name"` or `"-name"` (`""` for none), and
+  it is only ever the key of a column listed in `Config.Columns` with `Sort: true`, so an unknown key from the URL
+  arrives as `''` and matches no `CASE` branch. Add the `id` last so that pages are stable:
+
+  ```sql
+  -- name: ListCustomers :many
+  SELECT c.*, count(*) OVER () AS total FROM customers c
+  WHERE NOT EXISTS (SELECT 1 FROM unnest(@patterns::text[]) AS p WHERE lower(c.name || ' ' || c.city) NOT LIKE p)
+    AND (@status::text = '' OR c.status = @status)
+  ORDER BY
+    CASE WHEN @sort::text = 'name'     THEN c.name    END ASC,
+    CASE WHEN @sort::text = '-name'    THEN c.name    END DESC,
+    CASE WHEN @sort::text = 'revenue'  THEN c.revenue END ASC,
+    CASE WHEN @sort::text = '-revenue' THEN c.revenue END DESC,
+    c.id
+  LIMIT @lim OFFSET @off;
+  ```
+
+  ```go
+  off, lim := l.Window()
+  rows, err := q.ListCustomers(ctx, db.ListCustomersParams{
+  	Patterns: l.Patterns(), Status: l.Value("status"), Sort: l.SortValue(), Lim: int32(lim), Off: int32(off),
+  })
+  ```
+
+  Keep the keys in the query and in `Config.Columns` in step; a column that is in `Columns` but not in the query just
+  sorts nothing. The search expects the column folded like the words (`listpage.FoldSQL("c.name || ' ' || c.city")`
+  gives the expression; sqlc does not call Go, so paste it into the query, or `lower()` as above for plain ASCII). Do not wrap the database handle (a `DBTX`) to rewrite the generated SQL: the query above is the
+  recommended path.
+- **pgx, `database/sql` or any raw SQL.** Build the `ORDER BY` from your own map: `l.OrderSQL(map[string]string{"name":
+  "c.name", "revenue": "c.revenue"}, "c.id")` returns `c.name DESC, c.id`, from the map only (see above). It is
+  a string for you to put in the query text; never one from the request.
+- **A page past the end.** With `count(*) OVER ()` the total is a column of the rows, so a page beyond the last
+  returns no rows and no total: `SetTotal(0)` then shows page 1 of an empty list, and returns false. What the
+  kit does: reports false and shows page 1 of an empty list; it cannot know the last page. What the app does:
+  count in a query of its own (`SELECT count(*) …` with the same `WHERE`) before the page query, so that
+  `SetTotal` clamps the page to the last one, or fetch again with `l.Window()` (now page 1) when `SetTotal`
+  returns false, as in the comment of `Window`. In memory (`Paginate`) a page past the end shows the last page.
+- **Reload a list on a server event, keeping the URL.** Load the SSE extension (`htmx.SSE()` after `htmx.Library()`
+  in the head), connect once for the page (`layout.Page{BodyAttributes: templ.Attributes{"hx-ext": "sse",
+  "sse-connect": "/events"}}`) and let the card ask for itself when the server sends the event `notes`, with its own
+  URL (`l.Link(l.Page)` is the current path with search, filters, sort, size and page, and with the page
+  corrected after `Paginate` or `SetTotal`). The answer is the card (`l.Partial(r)`), swapped in without pushing
+  the address:
+
+  ```go
+  l := listpage.New(r, listpage.Config{ID: "notes", HTMX: true, Columns: columns})
+  rows := listpage.Paginate(l, notes, keep) // or SetTotal: the page must be known before the next line
+  l.Attributes = templ.Attributes{
+  	"hx-trigger": "sse:notes", "hx-get": l.Link(l.Page), "hx-push-url": "false",
+  	"hx-target": "#notes", "hx-select": "#notes", "hx-swap": "outerHTML",
+  }
+  ```
+
+  The server sends `event: notes` with any data on `/events`. The attributes are rendered with the card, so
+  after the list's own htmx navigation (which swaps the card and pushes the address) the next refresh uses the new
+  state. Elements inside the rows that make their own htmx
+  requests inherit `hx-target` and `hx-select` from the card, so give them their own.
 
 ### A section with its own navigation
 
@@ -843,7 +909,7 @@ cdn.Base = files.Dir("npm/") // before serving pages: /static/v<hash>/npm/
 `cmd/vendor` also fetches what the stylesheets refer to (fonts, flags), in the versions the module pins; run it
 again after updating tabler-templ. Without package `static`, any file server works:
 `cmd/vendor -out static/npm tabler chart` fetches Tabler and the full icon font too, and `cdn.Base =
-"/static/npm/"`. `cmd/new -self-host` sets that up. Map tiles (`mapview`) and video embeds (`player`) still
+"/static/npm/"`. `cmd/new -self-host` uses package `static` instead (see above). Map tiles (`mapview`) and video embeds (`player`) still
 come from their providers.
 
 ## Develop

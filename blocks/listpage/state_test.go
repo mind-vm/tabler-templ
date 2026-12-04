@@ -201,6 +201,16 @@ func TestOrderSQLOnlyFromTheAllowList(t *testing.T) {
 	assert.Equal(t, "c.due_at DESC, c.id", l.OrderSQL(allow, "c.id"))
 }
 
+func TestSortValue(t *testing.T) {
+	cols := []listpage.Column{{Key: "name", Sort: true}, {Key: "note"}}
+	assert.Equal(t, "name", newList("/x?sort=name", listpage.Config{Columns: cols}).SortValue())
+	assert.Equal(t, "-name", newList("/x?sort=-name", listpage.Config{Columns: cols}).SortValue())
+	assert.Equal(t, "-name", newList("/x", listpage.Config{Columns: cols, DefaultSort: "-name"}).SortValue())
+	// Not a sortable column: dropped, like for OrderSQL.
+	assert.Equal(t, "", newList("/x?sort=note", listpage.Config{Columns: cols}).SortValue())
+	assert.Equal(t, "", newList("/x?sort=1;drop", listpage.Config{Columns: cols}).SortValue())
+}
+
 type item struct {
 	name string
 	due  int
