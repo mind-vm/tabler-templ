@@ -152,7 +152,11 @@ const swapTwice = async (page, violations, path, every = false) => {
 
   // Nothing is sent: the delete is answered by the test.
   let posts = 0;
-  await page.route("**/loeschen", (route) => { posts++; route.fulfill({ status: 204, body: "" }); });
+  // The submit is stopped in the page after the kit's confirm (capture phase) let it through, so the page stays: a
+  // route answering 204 leaves the browser's navigation pending and Playwright waits for it for ever.
+  await page.route("**/loeschen", (route) => route.abort());
+  await page.exposeFunction("kitPost", () => { posts++; });
+  await page.evaluate(() => document.addEventListener("submit", (e) => { e.preventDefault(); window.kitPost(); }));
   let confirms = 0;
   page.on("dialog", (d) => { confirms++; d.accept(); });
   await page.click('[data-bs-target="#dialog-positionen"]');
@@ -164,6 +168,7 @@ const swapTwice = async (page, violations, path, every = false) => {
     await del.click();
     await page.waitForTimeout(500);
     if (confirms !== 1) fail(`${path}: the confirm was asked ${confirms} times, want 1`);
+    if (posts !== 1) fail(`${path}: the delete was submitted ${posts} times after the confirm, want 1`);
   }
   // Typing marks the row once as changed.
   const row = page.locator("#dialog-positionen form.kit-rowedit-row").first();
