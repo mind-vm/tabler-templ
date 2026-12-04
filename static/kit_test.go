@@ -51,3 +51,31 @@ func TestKitWithoutOption(t *testing.T) {
 		t.Fatalf("Kit without WithKitCSS: %q %v", b.String(), err)
 	}
 }
+
+// TestKitCSSLate: Dir and Version in an early init() must not freeze kit.css (issue #166).
+func TestKitCSSLate(t *testing.T) {
+	t.Cleanup(func() { csp.SetExternal(false); csp.Freeze(false) })
+	csp.Freeze(false)
+	d := New("/x/", fstest.MapFS{"app.css": {Data: []byte(".app{}")}}, WithKitCSS())
+	v, dir := d.Version(), d.Dir("npm/")
+	_ = d.URL("app.css")
+	csp.Sheet("late/sheet", ".late{color:red}") // a package initialised after the first Dir
+	if d.Version() != v || d.Dir("npm/") != dir {
+		t.Fatal("version changed")
+	}
+	kitURL := d.URL(KitCSS)
+	if !strings.Contains(kitURL, "?v=") {
+		t.Errorf("kit.css address lacks its content hash: %s", kitURL)
+	}
+	w := get(t, d, kitURL)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), ".late{color:red}") {
+		t.Fatalf("kit.css lacks the late sheet: %d", w.Code)
+	}
+	if !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+		t.Errorf("kit.css address not immutable: %v", w.Header())
+	}
+	// the same address with another hash is not immutable
+	if w := get(t, d, d.prefix+"v"+v+"/"+KitCSS+"?v=000000000000"); strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+		t.Errorf("stale kit.css hash is immutable: %v", w.Header())
+	}
+}

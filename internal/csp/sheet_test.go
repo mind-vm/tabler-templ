@@ -2,6 +2,7 @@ package csp
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -33,5 +34,18 @@ func TestSheetExternal(t *testing.T) {
 	}
 	if b.Len() != 0 {
 		t.Fatalf("external sheet rendered %q", b.String())
+	}
+}
+
+func TestSheetAfterFreezeWarns(t *testing.T) {
+	var buf strings.Builder
+	old := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	Freeze(true)
+	t.Cleanup(func() { slog.SetDefault(old); Freeze(false) })
+	Sheet("late/one", ".a{}")
+	Sheet("late/two", ".b{}")
+	if got := buf.String(); strings.Count(got, "level=WARN") != 1 || !strings.Contains(got, "late/one") {
+		t.Fatalf("want one warning: %q", got)
 	}
 }

@@ -811,7 +811,10 @@ own. By default each part renders it inline, once per page and only where it is 
 carries about 8.6 KB, 2 KB gzipped). `static.WithKitCSS()` puts all of it into the bundle as one file
 (`kit/kit.css`), which the browser caches like Tabler's CSS, and switches the inline CSS off.
 `static.Head` links the file; a page without `Head` links it with `static.Kit(files)`. The file holds the
-CSS of the packages linked into the program, and only those.
+CSS of the packages linked into the program, and only those. `kit.css` is built when it is first needed
+(its address or the first request), not by `Dir`, `Version` or the URLs of other files, so `cdn.Base =
+files.Dir("npm/")` is safe in an `init()`. `files.URL(static.KitCSS)` in an `init()` is not: CSS registered
+by packages initialised later is then missing (the kit logs a warning once).
 
 ```go
 var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.WithKitCSS())
