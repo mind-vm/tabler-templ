@@ -17,6 +17,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/a-h/templ"
 )
 
 // DefaultPageSize is the number of rows per page when Config.PageSize is 0.
@@ -59,6 +61,12 @@ type Config struct {
 	// tool's result, the card again, replaces the card. HTMX, Live and Lazy are ignored then; the card has
 	// an id (ID, "list" by default) for the swap.
 	MCPTool string
+
+	// Attributes go on the card's outer element, e.g. hx-trigger="sse:notes" for a live list. They win
+	// over the card's own (htmx) attributes, except id: when the card has an id (HTMX, or Config.ID set)
+	// that id is the swap target and a passed "id" is ignored; otherwise a passed "id" is used. A passed
+	// "class" is added to the card's classes.
+	Attributes templ.Attributes
 }
 
 // List is the state of one list page.

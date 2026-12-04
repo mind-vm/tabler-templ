@@ -29,12 +29,42 @@ templ formError(msg string) {
 // method returns the form method, post unless the app sets one.
 func method(m string) string { return kit.Or(m, "post") }
 
+// elementAttrs is the attribute map of a card's outer element: the class and the app's attributes,
+// which win over the defaults (so there is never a duplicate attribute).
+func elementAttrs(base, class string, extra ...templ.Attributes) templ.Attributes {
+	return kit.Attrs(templ.Attributes{"class": kit.Classes(base, class)}, kit.Attrs(extra...))
+}
+
+// formAttrs is the attribute map of a card's <form>: action, method and novalidate by default, then
+// the app's attributes, which win (a passed method or action replaces the field's value).
+func formAttrs(base, class, action, meth string, extra ...templ.Attributes) templ.Attributes {
+	a := templ.Attributes{"method": method(meth), "novalidate": true}
+	if base != "" || class != "" {
+		a["class"] = kit.Classes(base, class)
+	}
+	if action != "" {
+		a["action"] = templ.URL(action)
+	}
+	return kit.Attrs(a, kit.Attrs(extra...))
+}
+
+// value is the shown value of the field name: the field's own prop, else the app's Values entry.
+func value(own string, values map[string]string, name string) string { return kit.Or(own, values[name]) }
+
 type SignInFormProps struct {
 	Action string
 	Method string // default "post"
 	Hidden []Hidden
 	Error  string // shown above the fields; marks them invalid
 	ID     string // prefix of the field ids, default "signin"
+	Class  string // on the <form>
+	// Attributes go on the <form> (e.g. hx-post, hx-target) and win over action, method and novalidate.
+	Attributes templ.Attributes
+	// Errors are field errors keyed by the field's name ("email", "password", or UserName/PasswordName).
+	Errors map[string]string
+	// Values are the entered values keyed by the field's name; UserValue wins for the user name field.
+	// The password is never filled in.
+	Values map[string]string
 	// The user name field: an email address by default.
 	UserName        string // field name, default "email"
 	UserType        string // input type, default "email"; "text" for user names
@@ -58,14 +88,18 @@ type SignInFormProps struct {
 
 func (p SignInFormProps) id(s string) string { return kit.Or(p.ID, "signin") + "-" + s }
 
+func (p SignInFormProps) userName() string { return kit.Or(p.UserName, "email") }
+
+func (p SignInFormProps) passwordName() string { return kit.Or(p.PasswordName, "password") }
+
 // SignInForm is the sign-in form on its own, e.g. for the CoverPage.
 templ SignInForm(p SignInFormProps) {
-	<form action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
+	<form { formAttrs("", p.Class, p.Action, p.Method, p.Attributes)... }>
 		@hiddenFields(p.Hidden)
 		@formError(p.Error)
-		@form.Field(form.FieldProps{Label: kit.Or(p.UserLabel, kit.T(ctx).Auth.Email), For: p.id("email")}) {
-			@form.Input(form.InputProps{ID: p.id("email"), Name: kit.Or(p.UserName, "email"), Type: kit.Or(p.UserType, "email"), Value: p.UserValue,
-				Placeholder: kit.Or(p.UserPlaceholder, kit.T(ctx).Auth.EmailPlaceholder), Autocomplete: kit.Or(p.UserAutofill, "email"), Required: true, Invalid: p.Error != ""})
+		@form.Field(form.FieldProps{Label: kit.Or(p.UserLabel, kit.T(ctx).Auth.Email), For: p.id("email"), Error: p.Errors[p.userName()]}) {
+			@form.Input(form.InputProps{ID: p.id("email"), Name: p.userName(), Type: kit.Or(p.UserType, "email"), Value: value(p.UserValue, p.Values, p.userName()),
+				Placeholder: kit.Or(p.UserPlaceholder, kit.T(ctx).Auth.EmailPlaceholder), Autocomplete: kit.Or(p.UserAutofill, "email"), Required: true, Invalid: p.Error != "" || p.Errors[p.userName()] != ""})
 		}
 		<div class="mb-2">
 			<div class="d-flex">
@@ -74,7 +108,10 @@ templ SignInForm(p SignInFormProps) {
 					<a href={ templ.URL(p.ForgotHref) } class="form-label-description ms-auto">{ kit.Or(p.ForgotText, kit.T(ctx).Auth.Forgot) }</a>
 				}
 			</div>
-			@passwordInput(p.id("password"), kit.Or(p.PasswordName, "password"), kit.Or(p.PasswordPlaceholder, kit.T(ctx).Auth.PasswordPlaceholder), "current-password", p.Error != "", !p.NoPasswordToggle)
+			@passwordInput(p.id("password"), p.passwordName(), kit.Or(p.PasswordPlaceholder, kit.T(ctx).Auth.PasswordPlaceholder), "current-password", p.Error != "" || p.Errors[p.passwordName()] != "", !p.NoPasswordToggle)
+			if p.Errors[p.passwordName()] != "" {
+				<div class="invalid-feedback d-block">{ p.Errors[p.passwordName()] }</div>
+			}
 		</div>
 		if p.RememberName != "" {
 			<div class="mb-2">
@@ -119,14 +156,21 @@ type SignInCardProps struct {
 	Form      SignInFormProps
 	Providers []Provider
 	Or        string // the divider before the providers, default "or"
+	Class     string // on the card
+	// Attributes go on the card's outer element, FormAttributes on its <form> (they win over
+	// Form.Attributes, so the card can set e.g. hx-post without touching the form props).
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
 }
 
 // SignInCard is the sign-in card of the preview: title, form and, optionally, other providers.
 templ SignInCard(p SignInCardProps) {
-	<div class="card card-md">
+	{{ f := p.Form }}
+	{{ f.Attributes = kit.Attrs(f.Attributes, p.FormAttributes) }}
+	<div { elementAttrs("card card-md", p.Class, p.Attributes)... }>
 		<div class="card-body">
 			<h1 class="h2 text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.LoginTitle) }</h1>
-			@SignInForm(p.Form)
+			@SignInForm(f)
 		</div>
 		if len(p.Providers) > 0 {
 			@divider.Text() {
@@ -165,25 +209,36 @@ type SignUpCardProps struct {
 	TermsAgree string // default "Agree the"
 	TermsLink  string // default "terms and policy"
 	Submit     string // default "Create new account"
+	Class      string // on the card (the <form>)
+	// Attributes and FormAttributes both land on the card, which is the <form> itself; FormAttributes
+	// win over Attributes, and both win over action, method, novalidate and class.
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
+	// Errors are field errors keyed by the field's name ("name", "email", "password", "terms"); the field
+	// gets is-invalid and the message below it, as form.Field shows it.
+	Errors map[string]string
+	// Values are the entered values keyed by the field's name ("name", "email"); Name and Email win. The
+	// password is never filled in.
+	Values map[string]string
 }
 
 func (p SignUpCardProps) id(s string) string { return kit.Or(p.ID, "signup") + "-" + s }
 
 // SignUpCard is the registration card: name, email, password with strength meter and the terms.
 templ SignUpCard(p SignUpCardProps) {
-	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
+	<form { formAttrs("card card-md", p.Class, p.Action, p.Method, p.Attributes, p.FormAttributes)... }>
 		<div class="card-body">
 			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.CreateAccount) }</h1>
 			@hiddenFields(p.Hidden)
 			@formError(p.Error)
-			@form.Field(form.FieldProps{Label: kit.Or(p.NameLabel, kit.T(ctx).Auth.Name), For: p.id("name")}) {
-				@form.Input(form.InputProps{ID: p.id("name"), Name: "name", Value: p.Name, Placeholder: kit.Or(p.NamePlaceholder, kit.T(ctx).Auth.NamePlaceholder), Autocomplete: "name", Required: true})
+			@form.Field(form.FieldProps{Label: kit.Or(p.NameLabel, kit.T(ctx).Auth.Name), For: p.id("name"), Error: p.Errors["name"]}) {
+				@form.Input(form.InputProps{ID: p.id("name"), Name: "name", Value: value(p.Name, p.Values, "name"), Placeholder: kit.Or(p.NamePlaceholder, kit.T(ctx).Auth.NamePlaceholder), Autocomplete: "name", Required: true, Invalid: p.Errors["name"] != ""})
 			}
-			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: p.id("email")}) {
-				@form.Input(form.InputProps{ID: p.id("email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail), Autocomplete: "email", Required: true})
+			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: p.id("email"), Error: p.Errors["email"]}) {
+				@form.Input(form.InputProps{ID: p.id("email"), Name: "email", Type: "email", Value: value(p.Email, p.Values, "email"), Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail), Autocomplete: "email", Required: true, Invalid: p.Errors["email"] != ""})
 			}
-			@form.Field(form.FieldProps{Label: kit.Or(p.PasswordLabel, kit.T(ctx).Password), For: p.id("password")}) {
-				@passwordInput(p.id("password"), "password", kit.Or(p.PasswordPlaceholder, kit.T(ctx).Password), "new-password", false, true)
+			@form.Field(form.FieldProps{Label: kit.Or(p.PasswordLabel, kit.T(ctx).Password), For: p.id("password"), Error: p.Errors["password"]}) {
+				@passwordInput(p.id("password"), "password", kit.Or(p.PasswordPlaceholder, kit.T(ctx).Password), "new-password", p.Errors["password"] != "", true)
 				if !p.NoStrength {
 					@form.Strength(form.StrengthProps{Input: "#" + p.id("password")})
 				}
@@ -193,6 +248,9 @@ templ SignUpCard(p SignUpCardProps) {
 					<input type="checkbox" class="form-check-input" id={ p.id("terms") } name="terms" value="1" required/>
 					<label class="form-check-label d-inline" for={ p.id("terms") }>{ kit.Or(p.TermsAgree, kit.T(ctx).Auth.TermsAgree) }</label>
 					<a href={ templ.URL(p.TermsHref) }>{ kit.Or(p.TermsLink, kit.T(ctx).Auth.TermsLink) }</a>.
+					if p.Errors["terms"] != "" {
+						<div class="invalid-feedback d-block">{ p.Errors["terms"] }</div>
+					}
 				</div>
 			}
 			@form.Footer() {
@@ -217,19 +275,27 @@ type ForgotPasswordCardProps struct {
 	Email            string
 	Submit           string // default "Send me new password"
 	ID               string // id of the email field, default "forgot-email"
+	Class            string // on the card (the <form>)
+	// Attributes and FormAttributes both land on the card, which is the <form> itself; FormAttributes
+	// win over Attributes, and both win over action, method, novalidate and class.
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
+	// Errors and Values are keyed by the field's name ("email"); Email wins over Values.
+	Errors map[string]string
+	Values map[string]string
 }
 
 // ForgotPasswordCard asks for the email address to send a reset link to.
 templ ForgotPasswordCard(p ForgotPasswordCardProps) {
-	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
+	<form { formAttrs("card card-md", p.Class, p.Action, p.Method, p.Attributes, p.FormAttributes)... }>
 		<div class="card-body">
 			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.ForgotTitle) }</h1>
 			<p class="text-secondary mb-4">{ kit.Or(p.Intro, kit.T(ctx).Auth.ForgotIntro) }</p>
 			@hiddenFields(p.Hidden)
 			@formError(p.Error)
-			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: kit.Or(p.ID, "forgot-email")}) {
-				@form.Input(form.InputProps{ID: kit.Or(p.ID, "forgot-email"), Name: "email", Type: "email", Value: p.Email, Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail),
-					Autocomplete: "email", Required: true, Invalid: p.Error != ""})
+			@form.Field(form.FieldProps{Label: kit.Or(p.EmailLabel, kit.T(ctx).Auth.Email), For: kit.Or(p.ID, "forgot-email"), Error: p.Errors["email"]}) {
+				@form.Input(form.InputProps{ID: kit.Or(p.ID, "forgot-email"), Name: "email", Type: "email", Value: value(p.Email, p.Values, "email"), Placeholder: kit.Or(p.EmailPlaceholder, kit.T(ctx).Auth.EnterEmail),
+					Autocomplete: "email", Required: true, Invalid: p.Error != "" || p.Errors["email"] != ""})
 			}
 			@form.Footer() {
 				@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary, Block: true, Icon: "ti-mail"}) {
@@ -252,13 +318,18 @@ type LockCardProps struct {
 	PasswordLabel       string // read out only, default "Password"
 	PasswordPlaceholder string // default "Password…"
 	Submit              string // default "Unlock"
+	Class  string // on the card (the <form>)
+	// Attributes and FormAttributes both land on the card, which is the <form> itself; FormAttributes
+	// win over Attributes, and both win over action, method, novalidate and class.
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
 }
 
 // LockCard asks the signed-in user for the password again, e.g. after a time of inactivity.
 templ LockCard(p LockCardProps) {
 	{{ a := p.Avatar }}
 	{{ a.Size, a.Class = avatar.SizeXL, kit.Classes("mb-3", a.Class) }}
-	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
+	<form { formAttrs("card card-md", p.Class, p.Action, p.Method, p.Attributes, p.FormAttributes)... }>
 		<div class="card-body text-center">
 			<div class="mb-4">
 				<h1 class="card-title">{ kit.Or(p.Title, kit.T(ctx).Auth.LockTitle) }</h1>
@@ -298,6 +369,11 @@ type VerifyCardProps struct {
 	CancelHref    string // default "#"
 	Cancel        string // default "Cancel"
 	Submit        string // default "Verify"
+	Class  string // on the card (the <form>)
+	// Attributes and FormAttributes both land on the card, which is the <form> itself; FormAttributes
+	// win over Attributes, and both win over action, method, novalidate and class.
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
 }
 
 // VerifyCard asks for the code of a second factor.
@@ -314,7 +390,7 @@ templ VerifyCard(p VerifyCardProps) {
 		c.AriaLabel = kit.Or(c.AriaLabel, kit.T(ctx).Auth.CodeLabel)
 		c.Invalid = c.Invalid || p.Error != ""
 	}}
-	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } autocomplete="off" novalidate>
+	<form { formAttrs("card card-md", p.Class, p.Action, p.Method, templ.Attributes{"autocomplete": "off"}, p.Attributes, p.FormAttributes)... }>
 		<div class="card-body">
 			<h1 class="card-title text-center mb-4">{ kit.Or(p.Title, kit.T(ctx).Auth.CodeTitle) }</h1>
 			if p.Text != nil {
@@ -359,12 +435,17 @@ type FormCardProps struct {
 	Error  string
 	Title  string
 	Submit string // the submit button's text; empty = no footer
+	Class  string // on the card (the <form>)
+	// Attributes and FormAttributes both land on the card, which is the <form> itself; FormAttributes
+	// win over Attributes, and both win over action, method, novalidate and class.
+	Attributes     templ.Attributes
+	FormAttributes templ.Attributes
 }
 
 // FormCard is a card with a title and a form of the app's own fields (the children), e.g. the
 // preview's 2-step-verification page.
 templ FormCard(p FormCardProps) {
-	<form class="card card-md" action={ templ.URL(p.Action) } method={ method(p.Method) } novalidate>
+	<form { formAttrs("card card-md", p.Class, p.Action, p.Method, p.Attributes, p.FormAttributes)... }>
 		<div class="card-body">
 			<h1 class="card-title text-center mb-4">{ p.Title }</h1>
 			@hiddenFields(p.Hidden)
