@@ -3,6 +3,7 @@ package csp
 import (
 	"context"
 	"io"
+	"log/slog"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -24,7 +25,20 @@ var (
 	mu       sync.Mutex
 	sheets   []*sheet
 	external atomic.Bool
+	frozen   atomic.Bool
+	warnOnce sync.Once
 )
+
+// Freeze records that All was taken for a file (package static builds kit.css): a sheet registered after
+// that is missing from it, which SheetFunc reports once with slog.Warn. Freeze(false) is for tests.
+func Freeze(on bool) {
+	mu.Lock()
+	defer mu.Unlock()
+	frozen.Store(on)
+	if !on {
+		warnOnce = sync.Once{}
+	}
+}
 
 // Sheet registers css under name and returns the component that renders it (inline, once per page).
 func Sheet(name, css string) templ.Component {
@@ -36,6 +50,12 @@ func SheetFunc(name string, css func() string) templ.Component {
 	s := &sheet{name: name, css: css, once: templ.NewOnceHandle()}
 	mu.Lock()
 	sheets = append(sheets, s)
+	if frozen.Load() {
+		warnOnce.Do(func() {
+			slog.Warn("csp: CSS registered after kit.css was built; it is missing from that file. "+
+				"Import the package before the first request for kit.css (its URL or serving)", "sheet", name)
+		})
+	}
 	mu.Unlock()
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if external.Load() {

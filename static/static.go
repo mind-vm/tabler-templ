@@ -15,7 +15,8 @@
 //
 //   - <prefix>v<version>/<name>, from [Files.URL]: the version is a hash over all files of the bundle; when
 //     one changes, all addresses change. Relative references in stylesheets (fonts) stay in the same
-//     version. Sent with [CacheVersioned]: the browser keeps the file for a year without asking again.
+//     version. With [WithKitCSS], kit.css's address adds the hash of its content (?v=), so the bundle's
+//     version can be asked for early; kit.css is built on first need of itself. Sent with [CacheVersioned]: the browser keeps the file for a year without asking again.
 //   - <prefix>v<other>/<name>: another version (an old page after a deploy, the other instance during a
 //     rolling deploy). The current file is sent, but with [CacheOtherVersion], so the browser does not keep
 //     it for a year under the wrong address.
@@ -81,8 +82,14 @@ type Files struct {
 	filled bool // WithFilledIcons: set icon.FilledFontURL once all options are known
 
 	once    sync.Once
-	version string
+	version string // over the files of fsys, without kit.css
 	files   map[string]*file
+
+	// kit.css is built on first need of kit.css itself (loadKit), not by load: Dir, Version and the other
+	// URLs are often asked for in an init(), before the packages initialised later have registered their
+	// CSS (issue #166).
+	kitOnce sync.Once
+	kitFile *file
 }
 
 type file struct {
@@ -183,13 +190,9 @@ func (d *Files) load() {
 		if err != nil {
 			panic("static: " + err.Error())
 		}
-		if d.kit {
-			b := []byte(csp.All())
-			h := sha256.Sum256(b)
-			if d.files[KitCSS] == nil {
-				names = append(names, KitCSS)
-			}
-			d.files[KitCSS] = &file{raw: b, gz: gzipped(b), typ: contentType(KitCSS), etag: hex.EncodeToString(h[:8])}
+		if d.kit { // kit.css is built lazily (loadKit); a file of fsys with its name is replaced there
+			delete(d.files, KitCSS)
+			names = without(names, KitCSS)
 		}
 		sort.Strings(names)
 		h := sha256.New()
@@ -208,6 +211,44 @@ func (d *Files) load() {
 			}
 		}()
 	})
+}
+
+func without(names []string, n string) []string {
+	out := names[:0]
+	for _, x := range names {
+		if x != n {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// loadKit builds kit.css from the CSS registered so far, once. CSS registered later is missing from it,
+// which csp reports once.
+func (d *Files) loadKit() {
+	d.load()
+	d.kitOnce.Do(func() {
+		csp.Freeze(true)
+		b := []byte(csp.All())
+		h := sha256.Sum256(b)
+		f := &file{raw: b, gz: gzipped(b), typ: contentType(KitCSS), etag: hex.EncodeToString(h[:8])}
+		d.kitFile = f
+		go func() {
+			if br := brotlied(f.raw); len(br) < len(f.gz) {
+				f.br.Store(&br)
+			}
+		}()
+	})
+}
+
+// file finds a file of the bundle; kit.css (with WithKitCSS) is built on the first ask for it.
+func (d *Files) file(name string) *file {
+	d.load()
+	if d.kit && name == KitCSS {
+		d.loadKit()
+		return d.kitFile
+	}
+	return d.files[name]
 }
 
 func contentType(p string) string {
@@ -236,7 +277,9 @@ func brotlied(b []byte) []byte {
 	return buf.Bytes()
 }
 
-// Version is the hash over all files of the bundle (12 hex digits).
+// Version is the hash over all files of the bundle (12 hex digits). With WithKitCSS it does not include
+// kit.css, so asking for it (in an init() too) does not fix kit.css; kit.css's address carries the
+// hash of its content (?v=), which changes with the CSS.
 func (d *Files) Version() string {
 	d.load()
 	return d.version
@@ -245,6 +288,12 @@ func (d *Files) Version() string {
 // URL is the versioned address of a file, e.g. URL("app.css") = "/static/v3f…/app.css". A file that is not
 // in the bundle gets its address without version (and a 404 there); check with [Files.Has] in a test.
 func (d *Files) URL(name string) string {
+	if d.kit && name == KitCSS {
+		// kit.css stays in the bundle's version folder (the font relative to it resolves there); the hash
+		// of its content is in the address.
+		d.loadKit()
+		return d.prefix + "v" + d.version + "/" + name + "?v=" + d.kitFile.etag
+	}
 	d.load()
 	if _, ok := d.files[name]; !ok {
 		return d.prefix + name
@@ -267,6 +316,9 @@ func (d *Files) Dir(dir string) string {
 // Has reports whether the bundle has the file.
 func (d *Files) Has(name string) bool {
 	d.load()
+	if d.kit && name == KitCSS {
+		return true
+	}
 	_, ok := d.files[name]
 	return ok
 }
@@ -299,13 +351,20 @@ func (d *Files) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			cache = CacheVersioned
 		}
 	}
-	f := d.files[rest]
+	f := d.file(rest)
 	if f == nil {
 		http.NotFound(w, r)
 		return
 	}
 	if v := r.URL.Query().Get("v"); cache == CacheUnversioned && len(v) >= 12 && strings.HasPrefix(f.etag, v) {
 		cache = CacheVersioned
+	}
+	if d.kit && rest == KitCSS && cache == CacheVersioned {
+		// kit.css can change within one bundle version (CSS registered later), so only its address with the
+		// current content hash is immutable.
+		if v := r.URL.Query().Get("v"); len(v) < 12 || !strings.HasPrefix(f.etag, v) {
+			cache = CacheOtherVersion
+		}
 	}
 	h := w.Header()
 	h.Set("Cache-Control", cache)
