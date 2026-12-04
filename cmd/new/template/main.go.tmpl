@@ -10,6 +10,9 @@ import (
 [[- end]]
 	"errors"
 	"flag"
+[[- if .SelfHost]]
+	"io/fs"
+[[- end]]
 	"log"
 	"net/http"
 	"net/url"
@@ -21,6 +24,9 @@ import (
 	"github.com/mind-vm/tabler-templ/cdn"
 [[- end]]
 	"github.com/mind-vm/tabler-templ/compress"
+[[- if .SelfHost]]
+	"github.com/mind-vm/tabler-templ/static"
+[[- end]]
 
 	"[[.Module]]/internal/projects"
 	"[[.Module]]/views"
@@ -33,21 +39,35 @@ type app struct {
 
 [[- if .SelfHost]]
 
-// static holds Tabler, its icons, ECharts and the theme's fonts (cmd/vendor wrote static/npm), so the
-// app loads nothing from a CDN. After updating tabler-templ, run vendor again:
+// embedded holds Tabler, its icons, ECharts and the theme's fonts, so the app loads nothing from a CDN:
+// `go tool static` wrote static/core and static/icons (the icons your code uses), cmd/vendor static/npm.
+// After updating tabler-templ or using a new icon, run both again:
 //
+//	go tool static -css tabler,tabler-themes,tabler-vendors
 //	go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm [[.VendorGroups]]
 //
-//go:embed static
-var static embed.FS
+//go:embed all:static
+var embedded embed.FS
+
+// files serves them fast: versioned addresses, a year of cache, compressed once (package static).
+var files = static.New("/static/", must(fs.Sub(embedded, "static")))
+
+func init() {
+	views.Files = files
+	cdn.Base = files.Dir("npm/") // ECharts and the theme fonts
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
 [[- end]]
 
 func main() {
 	addr := flag.String("addr", "localhost:8080", "address to listen on")
 	flag.Parse()
-[[- if .SelfHost]]
-	cdn.Base = "/static/npm/"
-[[- end]]
 
 	a := &app{auth: newAuth(), projects: projects.NewStore()}
 	log.Printf("[[.Name]] on http://%s (sign in as %s)", *addr, a.auth.email)
@@ -57,7 +77,7 @@ func main() {
 func (a *app) routes() http.Handler {
 	mux := http.NewServeMux()
 [[- if .SelfHost]]
-	mux.Handle("GET /static/", http.FileServerFS(static))
+	mux.Handle("GET /static/", files)
 [[- end]]
 	mux.HandleFunc("GET /sign-in", a.signInPage)
 	mux.HandleFunc("POST /sign-in", a.signIn)

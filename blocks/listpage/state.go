@@ -179,6 +179,11 @@ func (l *List) hidden() [][2]string {
 // Order is the sort the list shows: the key of a sortable column and the direction, "" for no order.
 func (l *List) Order() (key string, desc bool) { return l.Sort, l.Desc }
 
+// SortValue is the sort as the ?sort= value says it: "name" or "-name", "" for none. It is only ever a
+// sortable column's key (or the DefaultSort's), so it is safe to pass as a query argument that a static
+// query compares with its own list of keys (sqlc: ORDER BY CASE WHEN @sort::text = 'name' THEN name END).
+func (l *List) SortValue() string { return formatSort(l.Sort, l.Desc) }
+
 // OrderSQL is the ORDER BY expression (without the words ORDER BY) for the current sort, e.g.
 // "c.name DESC, c.id". The SQL comes only from allow, the app's own map from sort key to column
 // expression; the URL contributes nothing but a key to look up in it, and a key that is not in the map
