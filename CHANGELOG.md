@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.32.0
+
+Tabler 1.8.1 with its darker colors, and a contract test for the ids and htmx targets of a rendered page.
+
+- **Tabler 1.8.1:** Tabler 1.7.5 → 1.8.1, icons 3.51.0 → 3.55.0, MapLibre 6.18.0, Driver 1.14.0. Tabler's markup
+  for the components here is unchanged; an app that bundles its files (`cmd/static`, `cmd/vendor`) runs them again
+  (#183).
+- **Breaking (look):** Tabler 1.8 darkened azure, pink, red, orange, lime, green, teal and cyan (and with them
+  `success` and `warning`), so light text is readable on them. `colorpicker.Swatches` follows the new values
+  (#183).
+- **Changed behaviour, `themes`:** a theme with `Accent` no longer writes `--tblr-link-color-rgb`; Tabler 1.8
+  neither emits nor reads it. CSS of an app that builds a color from it uses `color-mix()` on `--tblr-link-color`
+  instead (#183).
+- **Catalog and demo:** the 11 new preview pages of Tabler 1.8 (banner, bento grid, cart, code, code block, color
+  contrast, combobox, file icon, input mask, phone input, toggler) and its 7 new components are listed as open;
+  colors, modals and form elements are partial, as Tabler 1.8 added content to them. The demo rebuilds 146 of 158
+  preview pages (#183).
+- **`htmx`:** `htmx.CheckSelectors(t, html)`, a contract test next to `CheckRoutes`: every id unique, every `#id` of
+  `hx-target`, `hx-include`, `hx-indicator`, `hx-disabled-elt` and `hx-swap-oob` present on the page. It runs on
+  every page of the demo, the crud example and the reference (#182).
+- **Fixes:** `sidebar.Group` without `Label` no longer renders `id="kit-sidebar-group-"`, which two such groups
+  shared; the reference's concept page no longer anchors a rule twice (#182).
+
+No API breaks: `CheckSelectors` is an addition. The colors and the dropped link variable are the only things an app
+may notice. Dropzone.js and IMask, which `dropzone` and `inputmask` load, are deprecated in Tabler 1.8 and go away
+in 2.0; they keep working in 1.x.
+
 ## v0.31.0
 
 Partial navigation in `blocks/shell` as an opt-in, and the fixes and additions that came back from a first app built on
