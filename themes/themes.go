@@ -147,11 +147,8 @@ func (t Theme) CSS() string {
 		if dark == "" { // Tabler's own dark link: the primary colour lightened with 40 % white
 			dark = "color-mix(in oklab, var(--tblr-white) 40%, var(--tblr-primary))"
 		}
-		fmt.Fprintf(&b, "%s:not([data-bs-theme-primary]){--tblr-link-color:light-dark(%[2]s,%[3]s);--tblr-link-hover-color:light-dark(%[2]s,%[3]s);--tblr-focus-ring-color:light-dark(%[2]s,%[3]s);", sel, t.Accent, dark)
-		if rgb := rgbOf(t.Accent); rgb != "" {
-			fmt.Fprintf(&b, "--tblr-link-color-rgb:%s;", rgb)
-		}
-		b.WriteString("}")
+		// No --tblr-link-color-rgb: Tabler 1.8 neither emits nor reads it.
+		fmt.Fprintf(&b, "%s:not([data-bs-theme-primary]){--tblr-link-color:light-dark(%[2]s,%[3]s);--tblr-link-hover-color:light-dark(%[2]s,%[3]s);--tblr-focus-ring-color:light-dark(%[2]s,%[3]s)}", sel, t.Accent, dark)
 	}
 	if len(t.Grays) == 11 {
 		fmt.Fprintf(&b, "%s:not([data-bs-theme-base]){", sel)

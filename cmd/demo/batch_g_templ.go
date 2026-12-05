@@ -1409,10 +1409,10 @@ func patternsPage() templ.Component {
 
 type paletteColor struct{ Color, Abbr, Name, Hex string }
 
-var palette = []paletteColor{{"blue", "bl", "Blue", "#066fd1"}, {"azure", "az", "Azure", "#4299e1"}, {"indigo", "id", "Indigo", "#4263eb"},
-	{"purple", "pu", "Purple", "#ae3ec9"}, {"pink", "pk", "Pink", "#d6336c"}, {"red", "rd", "Red", "#d63939"}, {"orange", "or", "Orange", "#f76707"},
-	{"yellow", "yl", "Yellow", "#f59f00"}, {"lime", "lm", "Lime", "#74b816"}, {"green", "gn", "Green", "#2fb344"}, {"teal", "tl", "Teal", "#0ca678"},
-	{"cyan", "cy", "Cyan", "#17a2b8"}}
+var palette = []paletteColor{{"blue", "bl", "Blue", "#066fd1"}, {"azure", "az", "Azure", "#1877bd"}, {"indigo", "id", "Indigo", "#4263eb"},
+	{"purple", "pu", "Purple", "#ae3ec9"}, {"pink", "pk", "Pink", "#d3306a"}, {"red", "rd", "Red", "#d33637"}, {"orange", "or", "Orange", "#c14e00"},
+	{"yellow", "yl", "Yellow", "#f59f00"}, {"lime", "lm", "Lime", "#4d7f00"}, {"green", "gn", "Green", "#008424"}, {"teal", "tl", "Teal", "#00825d"},
+	{"cyan", "cy", "Cyan", "#017d90"}}
 
 var grays = []string{"50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"}
 

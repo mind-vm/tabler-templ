@@ -29,7 +29,7 @@ http.ListenAndServe("localhost:8080", http.NewCrossOriginProtection().Handler(mu
 Saving writes to a store in the process, so messages, errors in dialogs and editing the list really run; „Beispieldaten
 zurücksetzen“ on the overview puts the sample data back. Today is fixed at 15.11.2026, so the pages stay the same.
 
-Nothing loads from a CDN (GS-09): Tabler 1.7.5, a subset of the icon webfont (`cmd/static`), the filled icons' font and
+Nothing loads from a CDN (GS-09): Tabler 1.8.1, a subset of the icon webfont (`cmd/static`), the filled icons' font and
 the Geist fonts (`cmd/vendor theme:graphite`) are embedded under `static/` and served by package `static`. The theme is
 `themes.Graphite`, applied to `:root` as `libs/rahmen` does; `static/reference.css` holds what no theme covers (grey
 ground, signal colours, content width, links, numbers, 16 px fields on phones) — the counterpart of the products'
