@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/internal/catalog"
 )
 
@@ -40,6 +41,17 @@ func TestServe(t *testing.T) {
 		assert.Equal(t, http.StatusOK, w.Code, name)
 	}
 	assert.Equal(t, http.StatusNotFound, get(t, "/no-such-page").Code)
+}
+
+// No page of the demo has a duplicate id or an htmx target that points nowhere.
+func TestSelectors(t *testing.T) {
+	paths := []string{"/", "/crud", "/mcpapp"}
+	for name := range pages {
+		paths = append(paths, "/"+name)
+	}
+	for _, p := range paths {
+		t.Run(p, func(t *testing.T) { htmx.CheckSelectors(t, get(t, p).Body.String()) })
+	}
 }
 
 // ?lang=de shows every page in German and is remembered in a cookie; without either it is English.

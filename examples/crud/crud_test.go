@@ -68,6 +68,7 @@ func TestHome(t *testing.T) {
 			t.Errorf("home lacks %q", want)
 		}
 	}
+	htmx.CheckSelectors(t, body)
 	if strings.Contains(body, "Ada Lovelace") {
 		t.Error("the status filter from the URL is not applied")
 	}
