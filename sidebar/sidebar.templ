@@ -193,13 +193,16 @@ type GroupProps struct {
 	// icons every group shows its items.
 	Collapsible bool
 	Open        bool
-	ID          string // id of the item list, for aria-controls; default derived from Label
+	ID          string // id of the item list, for aria-controls; default derived from Label, none without one
 	Class       string
 	Attributes  templ.Attributes
 }
 
 templ Group(p GroupProps) {
-	{{ id := kit.Or(p.ID, "kit-sidebar-group-"+slug(p.Label)) }}
+	{{ id := p.ID }}
+	if id == "" && p.Label != "" {
+		{{ id = "kit-sidebar-group-" + slug(p.Label) }}
+	}
 	<div
 		class={ kit.Classes("kit-sidebar-group", kit.If(p.End, "kit-sidebar-group-end"), p.Class) }
 		if p.Collapsible && !p.Open {
@@ -215,7 +218,12 @@ templ Group(p GroupProps) {
 		} else if p.Label != "" {
 			<div class="kit-sidebar-label">{ p.Label }</div>
 		}
-		<ul class="kit-sidebar-menu" id={ id }>
+		<ul
+			class="kit-sidebar-menu"
+			if id != "" {
+				id={ id }
+			}
+		>
 			{ children... }
 		</ul>
 	</div>

@@ -26,6 +26,11 @@ func TestSidebarCollapsibleGroup(t *testing.T) {
 	plain := render(t, ctx, mit(sidebar.Group(sidebar.GroupProps{Label: "Work"}), item))
 	assert.Contains(t, plain, `<div class="kit-sidebar-label">Work</div>`)
 	assert.NotContains(t, plain, "data-kit-sidebar-group")
+
+	// A group without a label derives no id: two of them on a page would share it.
+	bare := render(t, ctx, mit(sidebar.Group(sidebar.GroupProps{}), item))
+	assert.Contains(t, bare, `<ul class="kit-sidebar-menu">`)
+	assert.NotContains(t, bare, `id="kit-sidebar-group-"`)
 }
 
 // Issue #117: the count is red by default; CountVariant makes it neutral or the primary colour.

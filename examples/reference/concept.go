@@ -77,7 +77,7 @@ func conceptHTML(c concept) string {
 var (
 	headingRE = regexp.MustCompile(`<h([1-6])>(.*?)</h[1-6]>`)
 	hrefRE    = regexp.MustCompile(`href="([^"]*)"`)
-	ruleRowRE = regexp.MustCompile(`<td>((?:GS|GSO|KA|KAO)-\d+)</td>`)
+	ruleRowRE = regexp.MustCompile(`<tr>\n<td>((?:GS|GSO|KA|KAO)-\d+)</td>`)
 	tableRE   = regexp.MustCompile(`<table>`)
 	tagRE     = regexp.MustCompile(`<[^>]+>`)
 	refRE     = regexp.MustCompile(`\b(?:B-0\d|(?:GS|KA)-\d+)\b`)
@@ -89,8 +89,8 @@ func enrich(h string, c concept) string {
 		p := headingRE.FindStringSubmatch(m)
 		return `<h` + p[1] + ` id="` + slug(html.UnescapeString(tagRE.ReplaceAllString(p[2], ""))) + `">` + p[2] + `</h` + p[1] + `>`
 	})
-	// The row of a rule gets the rule's anchor (#gs-41).
-	h = ruleRowRE.ReplaceAllString(h, `<td id="${1}">${1}</td>`)
+	// The row of a rule gets the rule's anchor (#gs-41): its first cell, not a later one that refers to it.
+	h = ruleRowRE.ReplaceAllString(h, "<tr>\n<td id=\"${1}\">${1}</td>")
 	h = regexp.MustCompile(`<td id="([A-Z]+-\d+)">`).ReplaceAllStringFunc(h, strings.ToLower)
 	h = strings.ReplaceAll(h, `<td id="`, `<td class="ref-rule-cell" id="`)
 	// Relative links: the other concept shown here, everything else on GitHub at the copy's commit.

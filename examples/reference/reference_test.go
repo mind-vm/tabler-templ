@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/themes"
 )
 
@@ -81,6 +82,7 @@ func TestPagesServe(t *testing.T) {
 		got, body := c.get(p)
 		assert.Equal(t, want, got, p)
 		assert.Contains(t, body, `<html lang="de">`, p)
+		t.Run(p, func(t *testing.T) { htmx.CheckSelectors(t, body) })
 	}
 }
 

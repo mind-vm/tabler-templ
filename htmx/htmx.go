@@ -6,7 +6,12 @@
 //   - ID, Target and Vals name a component instance's elements.
 //   - Respond writes a fragment with its headers first (Vary, HX-Trigger, status …), and the whole page
 //     for requests without htmx (FullPage); Error and Redirect answer failures and redirects.
-//   - CheckRoutes is the contract test.
+//   - CheckRoutes and CheckSelectors are the contract tests: every route registered, every id unique and
+//     every #id an hx-target or hx-include names present on the page.
+//
+// A search that requests as you type (hx-trigger="input changed delay:300ms, search") must not sit inside
+// the element its response replaces: the swap would take the focus and the caret from the field. Put the
+// field outside and bring its value in with hx-include.
 //
 // SSE (after Library) adds htmx's server-sent events extension.
 //
