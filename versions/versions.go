@@ -7,12 +7,12 @@
 package versions
 
 const (
-	Tabler = "1.7.5" // npm: @tabler/core
+	Tabler = "1.8.1" // npm: @tabler/core
 	// TablerCommit is the commit of the Tabler release; the demo reads Tabler's images and data at it.
-	TablerCommit = "4257ebcd1cd5494f71b84c485fd15749fc6d5f92"
-	Icons        = "3.51.0" // npm: @tabler/icons
+	TablerCommit = "e3df4e1aaa73a5a6225308802504e10a144fb2d0"
+	Icons        = "3.55.0" // npm: @tabler/icons
 
-	MapLibre        = "6.17.0" // npm: maplibre-gl
+	MapLibre        = "6.18.0" // npm: maplibre-gl
 	VanillaCalendar = "3.4.0"  // npm: vanilla-calendar-pro
 	TomSelect       = "2.7.0"  // npm: tom-select
 	IMask           = "7.6.1"  // npm: imask
@@ -25,7 +25,7 @@ const (
 	FullCalendar    = "6.1.22" // npm: fullcalendar
 	ListJS          = "2.3.1"  // npm: list.js
 	SortableJS      = "1.15.7" // npm: sortablejs
-	Driver          = "1.11.0" // npm: driver.js
+	Driver          = "1.14.0" // npm: driver.js
 	Fslightbox      = "3.8.0"  // npm: fslightbox
 	Plyr            = "3.8.5"  // npm: plyr
 	Typed           = "3.0.0"  // npm: typed.js

@@ -35,7 +35,7 @@ v0.x: the API may still change between minor versions until v1; breaking changes
 [CHANGELOG.md](CHANGELOG.md). Since v0.9.0 the module covers Tabler 1.7:
 - every component of the Tabler docs is a package;
 - the composed parts of the preview are blocks;
-- 143 of 146 preview pages are rebuilt in the demo and checked against the original by screenshot.
+- 146 of 158 preview pages (Tabler 1.8.1) are rebuilt in the demo and checked against the original by screenshot.
 
 [ROADMAP.md](ROADMAP.md) is the checklist with the status of each. The rest of the module:
 - the plugins as packages;
@@ -49,7 +49,7 @@ go get github.com/mind-vm/tabler-templ@latest
 
 ## Demo
 
-`cmd/demo` rebuilds the Tabler preview page by page with this module. Its index lists all 146 preview pages;
+`cmd/demo` rebuilds the Tabler preview page by page with this module. Its index lists all 158 preview pages;
 rebuilt ones are linked, open ones grey.
 
 ```sh
@@ -238,7 +238,7 @@ Everything else in Tabler is listed in [ROADMAP.md](ROADMAP.md).
 
 ### Plugins
 
-Each plugin package loads its library from jsDelivr in the version Tabler 1.7 uses (`Library()`, in the
+Each plugin package loads its library from jsDelivr in the version Tabler 1.8 uses (`Library()`, in the
 head before Tabler's CSS and script) and starts itself with a small script rendered once per page, again
 after htmx swaps.
 

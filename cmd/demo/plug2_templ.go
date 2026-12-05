@@ -1990,11 +1990,11 @@ func confettiPage() templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = confettiButton("Warm", confetti.Props{Colors: []string{"#f76707", "#f59f00", "#d63939", "#d6336c"}}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = confettiButton("Warm", confetti.Props{Colors: []string{"#c14e00", "#f59f00", "#d33637", "#d3306a"}}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = confettiButton("Cool", confetti.Props{Colors: []string{"#066fd1", "#4299e1", "#4263eb", "#17a2b8"}}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = confettiButton("Cool", confetti.Props{Colors: []string{"#066fd1", "#1877bd", "#4263eb", "#017d90"}}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

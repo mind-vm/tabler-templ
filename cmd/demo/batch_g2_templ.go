@@ -2600,8 +2600,8 @@ func socialIconsPage() templ.Component {
 type illustrationColor struct{ Value, Color string }
 
 var illustrationPrimaries = []illustrationColor{{"var(--tblr-color-primary)", "primary"}, {"var(--tblr-bg-surface-inverted)", "inverted"},
-	{"#066fd1", "blue"}, {"#4299e1", "azure"}, {"#4263eb", "indigo"}, {"#ae3ec9", "purple"}, {"#d6336c", "pink"}, {"#d63939", "red"},
-	{"#f76707", "orange"}, {"#f59f00", "yellow"}, {"#74b816", "lime"}, {"#2fb344", "green"}, {"#0ca678", "teal"}, {"#17a2b8", "cyan"}}
+	{"#066fd1", "blue"}, {"#1877bd", "azure"}, {"#4263eb", "indigo"}, {"#ae3ec9", "purple"}, {"#d3306a", "pink"}, {"#d33637", "red"},
+	{"#c14e00", "orange"}, {"#f59f00", "yellow"}, {"#4d7f00", "lime"}, {"#008424", "green"}, {"#00825d", "teal"}, {"#017d90", "cyan"}}
 
 var skinColors = []string{"#FFCB9D", "#F0BA60", "#e2c6a7", "#c7a786", "#a68063", "#926241", "#654c45", "#d5d7dd"}
 

@@ -8,9 +8,9 @@ A ticked box matches the Tabler original; *partial* means usable, with the missi
 
 | | Status |
 |---|---|
-| Components | 67 done, 0 partial, 0 open (of 67) |
+| Components | 67 done, 0 partial, 7 open (of 74) |
 | Blocks | 145 done, 0 partial, 34 open (of 179) |
-| Preview pages | 145 done, 1 partial, 1 open (of 147) |
+| Preview pages | 142 done, 4 partial, 12 open (of 158) |
 
 ## Plan
 
@@ -35,17 +35,20 @@ From the Tabler docs ([components](https://docs.tabler.io/ui/components), [forms
 - [x] [Alert](https://docs.tabler.io/ui/components/alert) (Alert) — `alert`
 - [x] [Avatar](https://docs.tabler.io/ui/components/avatar) (Avatar, AvatarList, AvatarUpload) — `avatar`
 - [x] [Badge](https://docs.tabler.io/ui/components/badge) (Badge, BadgeList) — `badge`
+- [ ] [Banner](https://docs.tabler.io/ui/components/banner) — New in Tabler 1.8.
 - [x] [Breadcrumb](https://docs.tabler.io/ui/components/breadcrumb) (Breadcrumb) — `breadcrumb`
 - [x] [Button](https://docs.tabler.io/ui/components/button) (Button, ButtonGroup, ButtonList) — `button`
 - [x] [Card gradient](https://docs.tabler.io/ui/components/card-gradient) — `card`
 - [x] [Card](https://docs.tabler.io/ui/components/card) (Card, CardHeader, CardTitle, CardSubtitle, CardBody, CardFooter, CardActions, CardDropdown, CardStamp) — `card`
 - [x] [Carousel](https://docs.tabler.io/ui/components/carousel) (Carousel) — `carousel`
 - [x] [Chat](https://docs.tabler.io/ui/components/chat) — `chat`
+- [ ] [Code block](https://docs.tabler.io/ui/components/code-block) — New in Tabler 1.8.
 - [x] [Confetti](https://docs.tabler.io/ui/components/confetti) — `confetti`
 - [x] [Data grid](https://docs.tabler.io/ui/components/datagrid) (Datagrid, DatagridItem) — `datagrid`
 - [x] [Divider](https://docs.tabler.io/ui/components/divider) (HrText) — `divider`
 - [x] [Dropdown](https://docs.tabler.io/ui/components/dropdown) — `dropdown`
 - [x] [Empty state](https://docs.tabler.io/ui/components/empty) (Empty) — `empty`
+- [ ] [File icon](https://docs.tabler.io/ui/components/file-icon) — New in Tabler 1.8.
 - [x] [Hover gallery](https://docs.tabler.io/ui/components/hover-gallery) (HoverGallery) — `hovergallery`
 - [x] [Icon list](https://docs.tabler.io/ui/components/icon-list) (IconList, IconListItem) — `iconlist`
 - [x] [Icon](https://docs.tabler.io/ui/components/icon) (Icon) — `icon`
@@ -80,16 +83,20 @@ From the Tabler docs ([components](https://docs.tabler.io/ui/components), [forms
 - [x] [Text shimmer](https://docs.tabler.io/ui/components/text-shimmer) (TextShimmer) — `shimmer`
 - [x] [Timeline](https://docs.tabler.io/ui/components/timeline) — `timeline`
 - [x] [Toast](https://docs.tabler.io/ui/components/toast) — `toast`
+- [ ] [Toggler](https://docs.tabler.io/ui/components/toggler) — New in Tabler 1.8.
 - [x] [Tooltip](https://docs.tabler.io/ui/components/tooltip) — `tooltip`
 - [x] [Tracking](https://docs.tabler.io/ui/components/tracking) — `tracking`
 - [x] [Trending](https://docs.tabler.io/ui/components/trending) (Trending) — `trending`
 - [x] [Color check](https://docs.tabler.io/ui/forms/color-check) — `form`
+- [ ] [Combobox](https://docs.tabler.io/ui/forms/combobox) — New in Tabler 1.8.
+- [ ] [Dropzone](https://docs.tabler.io/ui/forms/dropzone) — New in Tabler 1.8.
 - [x] [Elements](https://docs.tabler.io/ui/forms/elements) (FormGroup, FormText, FormFooter, Select, InputGroup, Range, form/Check, form/InputIcon, form/InputMask) — `form`
 - [x] [Fieldset](https://docs.tabler.io/ui/forms/fieldset) — `form`
 - [x] [Floating labels](https://docs.tabler.io/ui/forms/floating-labels) — `form`
 - [x] [Image check](https://docs.tabler.io/ui/forms/image-check) — `form`
 - [x] [Number input](https://docs.tabler.io/ui/forms/number-input) (NumberInput) — `form`
 - [x] [OTP input](https://docs.tabler.io/ui/forms/otp-input) (OtpInput) — `form`
+- [ ] [Phone input](https://docs.tabler.io/ui/forms/phone-input) — New in Tabler 1.8.
 - [x] [Select group](https://docs.tabler.io/ui/forms/select-group) — `form`
 - [x] [Password strength](https://docs.tabler.io/ui/forms/strength) (Strength) — `form`
 - [x] [Validation](https://docs.tabler.io/ui/forms/validation) — `form`
@@ -370,6 +377,7 @@ Every page of the [Tabler preview](https://preview.tabler.io/), rebuilt in `cmd/
 
 - [x] [activity](https://preview.tabler.io/activity.html) Activity
 - [x] [billing](https://preview.tabler.io/billing.html) Billing
+- [ ] [cart](https://preview.tabler.io/cart.html) Shopping cart — New in Tabler 1.8.
 - [x] [changelog](https://preview.tabler.io/changelog.html) changelog
 - [x] [chat](https://preview.tabler.io/chat.html) Chat
 - [x] [dashboard-crm](https://preview.tabler.io/dashboard-crm.html) CRM Dashboard
@@ -434,30 +442,38 @@ Every page of the [Tabler preview](https://preview.tabler.io/), rebuilt in `cmd/
 - [ ] [all-elements](https://preview.tabler.io/all-elements.html) All Elements - Kitchen Sink
 - [x] [avatars](https://preview.tabler.io/avatars.html) Avatars
 - [x] [badges](https://preview.tabler.io/badges.html) Badges
+- [ ] [banner](https://preview.tabler.io/banner.html) Banner — New in Tabler 1.8.
 - [x] [buttons](https://preview.tabler.io/buttons.html) Buttons
 - [x] [card-actions](https://preview.tabler.io/card-actions.html) Card actions
 - [x] [card-gradients](https://preview.tabler.io/card-gradients.html) Card Gradients
+- [ ] [cards-bento](https://preview.tabler.io/cards-bento.html) Bento grid — New in Tabler 1.8.
 - [x] [cards-masonry](https://preview.tabler.io/cards-masonry.html) Cards Masonry
 - [x] [cards](https://preview.tabler.io/cards.html) Cards
 - [x] [carousel](https://preview.tabler.io/carousel.html) Carousel
 - [x] [clipboard](https://preview.tabler.io/clipboard.html) Clipboard
-- [x] [colors](https://preview.tabler.io/colors.html) Colors
+- [ ] [code](https://preview.tabler.io/code.html) Inline code — New in Tabler 1.8.
+- [ ] [code-block](https://preview.tabler.io/code-block.html) Code block — New in Tabler 1.8.
+- [ ] [colors](https://preview.tabler.io/colors.html) Colors — partial, Tabler 1.8 rebuilt the preview page (shades, contrast); the demo shows the 1.7 page.
+- [ ] [colors-contrast](https://preview.tabler.io/colors-contrast.html) Color contrast — New in Tabler 1.8.
+- [ ] [combobox](https://preview.tabler.io/combobox.html) Combobox — New in Tabler 1.8.
 - [x] [confetti](https://preview.tabler.io/confetti.html) Confetti
 - [x] [datagrid](https://preview.tabler.io/datagrid.html) Data grid
 - [x] [dropdowns](https://preview.tabler.io/dropdowns.html) Dropdowns
+- [ ] [file-icon](https://preview.tabler.io/file-icon.html) File icon — New in Tabler 1.8.
 - [x] [flags](https://preview.tabler.io/flags.html) Flags
-- [x] [form-elements](https://preview.tabler.io/form-elements.html) Form elements
+- [ ] [form-elements](https://preview.tabler.io/form-elements.html) Form elements — partial, Tabler 1.8's input masks use the native types (date, number, ranges); the demo still has the 1.7 patterns.
 - [x] [form-layout](https://preview.tabler.io/form-layout.html) Form layout
 - [x] [hover-gallery](https://preview.tabler.io/hover-gallery.html) Hover gallery
 - [x] [icon-lists](https://preview.tabler.io/icon-lists.html) Icon lists
 - [x] [icons](https://preview.tabler.io/icons.html) Icons
 - [ ] [illustrations](https://preview.tabler.io/illustrations.html) SVG Illustrations — partial, 139 of 144 illustrations as PNG (the preview inlines SVG)
 - [x] [image-labels](https://preview.tabler.io/image-labels.html) Image labels
+- [ ] [input-mask](https://preview.tabler.io/input-mask.html) Input mask — New in Tabler 1.8.
 - [x] [legend](https://preview.tabler.io/legend.html) Legend
 - [x] [lists](https://preview.tabler.io/lists.html) Lists
 - [x] [markdown](https://preview.tabler.io/markdown.html) markdown
 - [x] [mockup-browser](https://preview.tabler.io/mockup-browser.html) Mockup browser
-- [x] [modals](https://preview.tabler.io/modals.html) Modals
+- [ ] [modals](https://preview.tabler.io/modals.html) Modals — partial, Tabler 1.8 added the delete-repository and stacked modals; not rebuilt yet.
 - [x] [nav-overflow](https://preview.tabler.io/nav-overflow.html) Nav overflow
 - [x] [navigation](https://preview.tabler.io/navigation.html) Navigation
 - [x] [number-input](https://preview.tabler.io/number-input.html) Number input
@@ -465,6 +481,7 @@ Every page of the [Tabler preview](https://preview.tabler.io/), rebuilt in `cmd/
 - [x] [pagination](https://preview.tabler.io/pagination.html) Pagination
 - [x] [password-strength](https://preview.tabler.io/password-strength.html) Password strength
 - [x] [patterns](https://preview.tabler.io/patterns.html) Patterns
+- [ ] [phone-input](https://preview.tabler.io/phone-input.html) Phone input — New in Tabler 1.8.
 - [x] [placeholder](https://preview.tabler.io/placeholder.html) Placeholder
 - [x] [progress](https://preview.tabler.io/progress.html) Progress
 - [x] [prose](https://preview.tabler.io/prose.html) Prose
@@ -485,4 +502,5 @@ Every page of the [Tabler preview](https://preview.tabler.io/), rebuilt in `cmd/
 - [x] [text-features](https://preview.tabler.io/text-features.html) Text features
 - [x] [text-shimmer](https://preview.tabler.io/text-shimmer.html) Text shimmer
 - [x] [toasts](https://preview.tabler.io/toasts.html) Toasts
+- [ ] [toggler](https://preview.tabler.io/toggler.html) Toggler — New in Tabler 1.8.
 - [x] [typography](https://preview.tabler.io/typography.html) Typography
