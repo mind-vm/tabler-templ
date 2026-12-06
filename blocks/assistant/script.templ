@@ -129,7 +129,7 @@ const assistantJS = `function (scope) {
 				var intro = root.querySelector('.assistant-intro');
 				if (intro) intro.remove();
 				turns.append(nodes(f.html));
-				currentTurn().scrollIntoView({ block: 'start', behavior: 'smooth' });
+				turns.dispatchEvent(new CustomEvent('kit:scroll-latest', { bubbles: true, detail: { smooth: true } }));
 				return;
 			}
 			var turn = currentTurn();
@@ -158,10 +158,10 @@ const assistantJS = `function (scope) {
 		// around the conversation opens later.
 		var toEnd = function () {
 			var last = currentTurn();
-			if (last) last.scrollIntoView({ block: 'start' });
+			if (last) turns.dispatchEvent(new CustomEvent('kit:scroll-latest', { bubbles: true }));
 		};
 		if (currentTurn()) {
-			toEnd();
+			setTimeout(toEnd, 0); // the scroll anchor around the turns is set up by then
 			var panel = root.closest('.offcanvas');
 			if (panel) panel.addEventListener('shown.bs.offcanvas', toEnd);
 		}

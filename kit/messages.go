@@ -133,6 +133,7 @@ type Messages struct {
 	RemoveItem     string // tag's remove button, fmt with the tag's text: "Remove %s"
 	Complete       string // progress bar's read-out, fmt with the percentage: "%s Complete"
 	OfTotal        string // progress segment's read-out: "%s of total"
+	ScrollToLatest string // chat.ScrollAnchor's button
 	// Package blocks/assistant: the assistant's own texts, a group of their own for their number.
 	Assistant AssistantTexts
 	// Calendar: the texts of package calendar.
@@ -229,7 +230,8 @@ var (
 		DropzoneHint: "Click or drag files to upload", UploadFile: "Upload file", Progress: "Progress", Sounds: "Sounds",
 		Copied: "Copied", SelectDate: "Select a date", Chart: "Chart", Help: "Help", ClearSignature: "Clear signature",
 		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s", Complete: "%s Complete", OfTotal: "%s of total",
-		Step: "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
+		ScrollToLatest: "Scroll to latest",
+		Step:           "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
 		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish,
 		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, Game: gameEnglish, MCPApp: mcpappEnglish,
 		LearnMore: "Learn more", Permissions: "Permissions", Limitations: "Limitations", Conditions: "Conditions",
@@ -259,7 +261,8 @@ var (
 		DropzoneHint: "Klicken Sie oder ziehen Sie Dateien zum Hochladen hierher", UploadFile: "Datei hochladen", Progress: "Fortschritt", Sounds: "Töne",
 		Copied: "Kopiert", SelectDate: "Datum wählen", Chart: "Diagramm", Help: "Hilfe", ClearSignature: "Unterschrift löschen",
 		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen", Complete: "%s abgeschlossen", OfTotal: "%s vom Ganzen",
-		Step: "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
+		ScrollToLatest: "Zum Neuesten",
+		Step:           "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
 		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman,
 		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, Game: gameGerman, MCPApp: mcpappGerman,
 		LearnMore: "Mehr erfahren", Permissions: "Berechtigungen", Limitations: "Einschränkungen", Conditions: "Bedingungen",

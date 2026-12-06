@@ -14,12 +14,14 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/cdn"
+	kitchat "github.com/mind-vm/tabler-templ/chat"
 	"github.com/mind-vm/tabler-templ/examples/reference"
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/sidebar"
@@ -93,7 +95,47 @@ func main() {
 			p.FullHeight = true
 			p.Collapsed = collapsed
 			p.Sidebar = kitSidebar(collapsed)
-		}, `<div id="history" class="kit-shell-scroll">`+chat.String()+`</div><form id="composer" class="py-2"><input class="form-control" aria-label="Message"></form>`)(w, r)
+		}, `<div id="history" class="kit-shell-scroll">`+chat.String()+`</div><div id="composer" class="py-2"><input class="form-control" aria-label="Message"></div>`)(w, r)
+	})
+	// kitchat.ScrollAnchor (#190): a history in the shell's scroll area ("/chat") or in the window ("/chatwindow"), with
+	// buttons that append a message and grow the last one (a simulated stream) through htmx, like an SSE append would.
+	var sent atomic.Int32
+	msg := func(n int) string {
+		return `<p class="mb-3 msg">Message ` + strconv.Itoa(n) + `<br>second line<br>third line</p>`
+	}
+	chatBody := func(ctx context.Context, window bool) string {
+		var inner strings.Builder
+		inner.WriteString(`<div id="log">`)
+		for i := 0; i < 60; i++ {
+			inner.WriteString(msg(i))
+		}
+		inner.WriteString(`</div><div id="stream" class="mb-3 msg">Streamed:</div>`)
+		props := kitchat.ScrollAnchorProps{Window: window}
+		if window {
+			props.Inset = "#composer"
+		}
+		var sb strings.Builder
+		_ = kitchat.ScrollAnchor(props).Render(templ.WithChildren(ctx, templ.Raw(inner.String())), &sb)
+		controls := `<div id="composer" class="py-2 d-flex gap-2 align-items-center` + map[bool]string{true: ` bg-body position-sticky bottom-0`}[window] + `">
+<button type="button" id="append" class="btn" hx-post="/chat/append" hx-target="#log" hx-swap="beforeend">Append</button>
+<button type="button" id="grow" class="btn" hx-post="/chat/grow" hx-target="#stream" hx-swap="beforeend">Grow</button>
+<input id="field" class="form-control" aria-label="Message"></div>`
+		if window {
+			return sb.String() + controls
+		}
+		return `<div id="history" class="kit-shell-scroll">` + sb.String() + `</div>` + controls
+	}
+	mux.HandleFunc("GET /chat", func(w http.ResponseWriter, r *http.Request) {
+		page("Chat", func(p *shell.Props) { p.NoPageHeader = true; p.FullHeight = true }, chatBody(r.Context(), false))(w, r)
+	})
+	mux.HandleFunc("GET /chatwindow", func(w http.ResponseWriter, r *http.Request) {
+		page("Chat window", func(p *shell.Props) { p.NoPageHeader = true }, chatBody(r.Context(), true))(w, r)
+	})
+	mux.HandleFunc("POST /chat/append", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(msg(int(100 + sent.Add(1)))))
+	})
+	mux.HandleFunc("POST /chat/grow", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(` more text of the stream, long enough to wrap over a line or two in a narrow column. `))
 	})
 	mux.HandleFunc("GET /full", page("Full", func(p *shell.Props) { p.FullLoad = true }, `<p id="body">Full load page</p>`))
 	mux.HandleFunc("GET /frame", page("Frame", func(p *shell.Props) {

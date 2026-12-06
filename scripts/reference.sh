@@ -27,3 +27,4 @@ node navigation.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
 until curl -fs "http://127.0.0.1:$shellport/a" >/dev/null; do sleep 0.2; done
 node shell-boost.mjs "http://127.0.0.1:$shellport"
 node shell-fullheight.mjs "http://127.0.0.1:$shellport"
+node chat-scroll.mjs "http://127.0.0.1:$shellport" ../../docs/screenshots/reference

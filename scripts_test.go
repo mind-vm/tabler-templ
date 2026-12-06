@@ -24,6 +24,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/split"
 	"github.com/mind-vm/tabler-templ/blocks/tables"
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/chat"
 	"github.com/mind-vm/tabler-templ/command"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/lightbox"
@@ -60,6 +61,7 @@ func TestEveryScriptIsGuardedPerPage(t *testing.T) {
 		"mapview":           mapview.Script(),
 		"player":            player.Script(),
 		"chart":             templ.Join(chart.Script(), chart.Script()),
+		"chat/scroll":       templ.Join(chat.ScrollAnchor(chat.ScrollAnchorProps{}), chat.ScrollAnchor(chat.ScrollAnchorProps{Window: true})),
 		"marketing/typed":   marketing.Typed(marketing.TypedProps{ID: "t", Strings: []string{"a"}}),
 		"tables":            templ.Join(tables.AdvancedScript(adv), tables.AdvancedScript(adv)),
 		"assistant/script":  assistant.Script(),
