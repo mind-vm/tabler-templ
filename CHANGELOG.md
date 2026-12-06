@@ -18,6 +18,9 @@
 - **Changed behaviour, `htmx.Setup`:** an element with `hx-confirm` or `hx-prompt` now shows the kit's dialog instead of
   the native one, on every page with `Setup`. The request still waits for the answer; a prompt's answer is still sent
   as `HX-Prompt`. `Setup` also renders one more element (the closed `<dialog>`) and a small stylesheet.
+- **Fix, `chart/svg`:** the value-axis labels of a horizontal bar chart no longer run into each other on a narrow
+  chart (a card on a phone) when they carry a `Unit`: the ticks are thinned so the first and the last stay (the
+  hidden ones carry `chart-svg-alt`, shown from 24rem), and the first label no longer sticks out to the left (#191).
 
 ## v0.32.0
 

@@ -302,6 +302,42 @@ func (p Props) view() view {
 	return p.cartesianView()
 }
 
+// Narrow charts (the plot below 24rem, see CSS) hide the ticks that keepValueTick drops. The model for
+// "narrow": a chart box of 18rem (a card on a 320 px phone), 12 px text with a character about 7 px wide.
+const (
+	narrowBoxCh = 41.0 // 18rem in characters
+	narrowGapCh = 1.5  // the least space between two value labels, in characters
+)
+
+// keepValueTick reports whether tick i of n of a horizontal chart's value axis stays visible on a narrow
+// chart. The labels (width characters each) must not run into each other: every s-th tick stays, counted
+// so that the first and the last do (s divides n-1); when not even two fit, only the last stays (it carries
+// the maximum). catWidth is the category column and dataLabels the room kept right of the plot.
+func keepValueTick(i, n, width, catWidth int, dataLabels bool) bool {
+	if n < 3 {
+		return true
+	}
+	right := max(1, width/2)
+	if dataLabels {
+		right = max(right, width+1)
+	}
+	left := max(catWidth, (width+1)/2)
+	plot := narrowBoxCh - float64(left) - 8.0/7 - float64(right)
+	need := float64(width) + narrowGapCh
+	gaps := n - 1
+	s := 1
+	for plot/float64(gaps)*float64(s) < need && s < gaps {
+		s++
+	}
+	for gaps%s != 0 {
+		s++
+	}
+	if s == gaps && plot < need {
+		return i == n-1
+	}
+	return i%s == 0
+}
+
 // scale is the value axis: lo to hi in steps.
 type scale struct{ lo, hi, step float64 }
 
@@ -513,16 +549,16 @@ func (p Props) cartesianView() view {
 				v.XTicks = append(v.XTicks, t)
 			}
 		}
-		for _, t := range values {
+		for i, t := range values {
 			if p.Horizontal {
-				v.XTicks = append(v.XTicks, tick{Pos: sc.pos(t), Text: f(t)})
+				v.XTicks = append(v.XTicks, tick{Pos: sc.pos(t), Text: f(t), Alt: !keepValueTick(i, len(values), width, min(catWidth, 16), p.DataLabels)})
 			} else {
 				v.YTicks = append(v.YTicks, tick{Pos: 100 - sc.pos(t), Text: f(t)})
 			}
 		}
 		left, right, top := width, max(1, width/2), 0.5
 		if p.Horizontal {
-			left = min(catWidth, 16)
+			left = max(min(catWidth, 16), (width+1)/2) // the first value label sticks out to the left by half its width
 		} else if !anyBar {
 			right = min(max(1, catWidth/2), 6)
 		}
