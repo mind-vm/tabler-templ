@@ -341,6 +341,21 @@ templ customersPage(r *http.Request, l *listpage.List, rows []Customer) {
 `shell.Page` renders the kit's CSS before `Head`, so the app's theme overrides it, and the sidebar
 script after `Scripts`. Texts come from `kit.Messages` (Search, Reset, "of", Breadcrumbs, Edit, Cancel, Create, NoEntries, SignIn, Username, Password …).
 
+The content is `<main id="kit-content" tabindex="-1">` (the target of the skip link and of `shell.Boost`) and the
+page heading is the page's one `<h1 class="page-title">`. An app page without a page header, such as a chat, a mail
+view or an editor, sets `NoPageHeader` and `FullHeight`:
+
+```go
+shell.Props{Title: "Chat", NoPageHeader: true, FullHeight: true,
+	HeaderTitle:   renameTitle(chat), // phrasing content, the shell wraps it in the <h1>
+	HeaderActions: shareButton(chat)}
+```
+
+`NoPageHeader` leaves out `.page-header` (the title goes into the sticky header as `HeaderTitle`, after the
+breadcrumbs; without it the heading stays as a visually hidden `<h1>`), `FullHeight` makes the page `100dvh` high:
+`.page-body` takes the space below the header, so the app can pin a composer to the bottom and scroll a list above
+it (give that list `min-height:0;overflow:auto`).
+
 ### Partial navigation (opt-in)
 
 Partial navigation is opt-in: wrap the app's handler with `shell.Boost(h)`. Then `shell.Page` boosts the links and

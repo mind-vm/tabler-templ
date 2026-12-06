@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **`blocks/shell`, app pages (#185):** `Props.NoPageHeader` leaves out `.page-header`; `Props.HeaderTitle` puts the
+  title into the sticky header (after the breadcrumbs, before `HeaderActions`); `Props.FullHeight` makes the page
+  `100dvh` high, with `.page-body` filling the space below the header.
+- **Changed markup, `blocks/shell`:** the page heading is an `<h1 class="page-title">` (was `<h2>`, same look), and
+  the page header and `.page-body` sit in `<main class="kit-shell-main" id="kit-content" tabindex="-1">` (the id was on
+  `.page-body`). Skip link, `shell.Boost` and focus still target `#kit-content`. Apps that put their own `<h1>` into
+  the content now have two, and CSS written for `.page-wrapper > .page-body` no longer matches.
+
 ## v0.32.0
 
 Tabler 1.8.1 with its darker colors, and a contract test for the ids and htmx targets of a rendered page.

@@ -1,6 +1,8 @@
 // Package shell is the page frame of an app: the HTML document with the sidebar (sidebar package),
 // a sticky header with the sidebar's buttons, breadcrumbs and actions, the page header (title, extra,
-// subtitle, actions), an optional flash message and the content (the children).
+// subtitle, actions), an optional flash message and the content (the children). The page header and the
+// content sit in <main id="kit-content">, and the heading is the page's <h1>. Full-height app pages (a
+// chat, a mail view) set NoPageHeader (title in the sticky header, HeaderTitle) and FullHeight.
 //
 // The app brings Tabler itself: its stylesheets go into Head, its script into Scripts. The shell adds
 // the kit's own CSS before Head (so the app's theme can override it) and the sidebar script after Scripts.
@@ -69,6 +71,21 @@ type Props struct {
 
 	Breadcrumbs   []Crumb
 	HeaderActions templ.Component // right side of the header
+	// HeaderTitle is the page title in the sticky header, after the breadcrumbs and before HeaderActions, for
+	// pages without a page header (NoPageHeader), e.g. an inline-editable chat title. The shell wraps it in
+	// the page's <h1>, so give it phrasing content (text, a link, a button, an input), no heading. It
+	// shrinks and is cut off with an ellipsis, so the header stays one line on a phone.
+	HeaderTitle templ.Component
+	// NoPageHeader leaves out Tabler's .page-header (heading, extra, subtitle, actions, tabs) for full-height
+	// app pages such as a chat, a mail view or an editor. The page still has one <h1>: HeaderTitle, or else
+	// the Heading (Title) as a visually hidden heading in the content. HeadingExtra, Subtitle, Actions and Tabs
+	// are not rendered; put the actions into HeaderActions.
+	NoPageHeader bool
+	// FullHeight makes the page exactly as high as the viewport (100dvh): the header stays at the top and
+	// the content (.page-body) takes the rest and does not grow past it, so the app can pin a footer (a
+	// composer) to the bottom and scroll a list above it. Give the app's own scroll container
+	// "min-height:0;overflow:auto". The page body loses its bottom margin.
+	FullHeight bool
 
 	Heading      string          // page heading, default Title
 	HeadingExtra templ.Component // right after the heading, e.g. a status badge
@@ -177,27 +194,35 @@ templ region(p Props) {
 		if p.Sidebar != nil {
 			@p.Sidebar
 		}
-		<div class="page-wrapper">
+		<div class={ "page-wrapper", templ.KV("kit-shell-full", p.FullHeight) }>
 			@Header(p)
-			@PageHeader(p)
-			<div class="page-body" id="kit-content" tabindex="-1">
-				<div class="container-xl">
-					if p.Notice != nil {
-						@p.Notice
+			<main class="kit-shell-main" id="kit-content" tabindex="-1">
+				if p.NoPageHeader {
+					if p.HeaderTitle == nil {
+						<h1 class="visually-hidden">{ kit.Or(p.Heading, p.Title) }</h1>
 					}
-					if f := p.Flash; f != nil {
-						@alert.Alert(alert.Props{Variant: f.Variant, Icon: f.Icon, Dismissible: true}) {
-							{ f.Text }
-							if f.Next != "" && f.NextHref != "" {
-								@alert.Action(f.NextHref) {
-									{ f.Next }
+				} else {
+					@PageHeader(p)
+				}
+				<div class="page-body">
+					<div class="container-xl">
+						if p.Notice != nil {
+							@p.Notice
+						}
+						if f := p.Flash; f != nil {
+							@alert.Alert(alert.Props{Variant: f.Variant, Icon: f.Icon, Dismissible: true}) {
+								{ f.Text }
+								if f.Next != "" && f.NextHref != "" {
+									@alert.Action(f.NextHref) {
+										{ f.Next }
+									}
 								}
 							}
 						}
-					}
-					{ children... }
+						{ children... }
+					</div>
 				</div>
-			</div>
+			</main>
 		</div>
 		if p.Panel != nil {
 			@p.Panel
@@ -221,6 +246,11 @@ templ Header(p Props) {
 		}
 		if len(p.Breadcrumbs) > 0 {
 			@Breadcrumbs(p.Breadcrumbs)
+		}
+		if p.HeaderTitle != nil {
+			<h1 class="kit-shell-header-title">
+				@p.HeaderTitle
+			</h1>
 		}
 		if p.HeaderActions != nil {
 			<div class="kit-shell-actions">
@@ -265,7 +295,7 @@ templ PageHeader(p Props) {
 			<div class="kit-shell-page-header">
 				<div class="min-w-0">
 					<div class="kit-shell-heading">
-						<h2 class="page-title">{ kit.Or(p.Heading, p.Title) }</h2>
+						<h1 class="page-title">{ kit.Or(p.Heading, p.Title) }</h1>
 						if p.HeadingExtra != nil {
 							@p.HeadingExtra
 						}
@@ -312,7 +342,12 @@ const css = `.kit-skip-link{position:absolute;left:.5rem;top:-3rem;z-index:1100;
 .kit-shell-header .breadcrumb{flex-wrap:nowrap;margin:0}
 .kit-shell-header .breadcrumb-item{white-space:nowrap}
 .kit-shell-header .breadcrumb-item.active{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--tblr-body-color)}
-.kit-shell-actions{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+.kit-shell-actions{display:flex;flex:0 0 auto;align-items:center;gap:.5rem;margin-left:auto}
+.kit-shell-header-title{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.0625rem;font-weight:600;line-height:1.5}
+.kit-shell-full{height:100dvh;display:flex;flex-direction:column}
+.kit-shell-full>.kit-shell-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.kit-shell-full .page-body{flex:1 1 auto;min-height:0;margin-bottom:0;display:flex;flex-direction:column}
+.kit-shell-full .page-body>.container-xl{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .kit-shell-page-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.75rem}
 .kit-shell-heading{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .kit-shell-subtitle{margin-top:.375rem;color:var(--tblr-secondary)}

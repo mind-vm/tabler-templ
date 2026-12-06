@@ -206,7 +206,7 @@ func TestShellPage(t *testing.T) {
 	assert.Contains(t, h, `data-bs-target="#sidebar"`, "sidebar buttons in the header")
 	assert.Contains(t, h, `aria-label="Brotkrumen"`)
 	assert.Contains(t, h, `<li class="breadcrumb-item">Ablauf</li><li class="breadcrumb-item"><a href="/kunden">Kunden</a></li><li class="breadcrumb-item active" aria-current="page">Stadt</li>`)
-	assert.Contains(t, h, `<h2 class="page-title">Kunden</h2>`)
+	assert.Contains(t, h, `<h1 class="page-title">Kunden</h1>`)
 	assert.Contains(t, h, `<div class="kit-shell-subtitle">6 Kunden</div>`)
 	assert.Contains(t, h, `<div class="btn-list"><a class="btn">Neu</a></div>`)
 	assert.Contains(t, h, "alert-success")
