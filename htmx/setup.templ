@@ -19,6 +19,9 @@ type SetupProps struct {
 	ToastPosition toast.Position
 	// DialogSize is a modal size class for the dialog, e.g. "modal-lg"; default the normal width.
 	DialogSize string
+	// ConfirmText is the confirm button of the dialog for hx-confirm and hx-prompt; default
+	// kit.T(ctx).Confirm. data-kit-confirm-label on the element overrides it per request.
+	ConfirmText string
 }
 
 // Setup is the page's htmx client, once per page at the end of <body>, after Tabler's script (a second
@@ -31,6 +34,8 @@ type SetupProps struct {
 //     response (the nonce in the response's own policy header); htmx's inlineScriptNonce is not used;
 //   - toasts for a lost connection and for errors htmx would drop silently; a toast closes once an
 //     action in it (an Undo button with hx-post) succeeded;
+//   - hx-confirm and hx-prompt in a dialog of the kit (#htmx-confirm, a <dialog>, so it also stands above an open
+//     modal) instead of the browser's confirm() and prompt(); see ConfirmID;
 //   - Tabler after swaps: tooltips and popovers in new content start, charts in replaced content are torn
 //     down first.
 templ Setup(props ...SetupProps) {
@@ -41,7 +46,26 @@ templ Setup(props ...SetupProps) {
 			<div class="modal-content" id={ DialogContentID }></div>
 		</div>
 	</div>
-	<script { csp.Nonce(ctx)... } data-allow-eval?={ p.AllowEval } data-offline={ kit.Or(p.Offline, kit.T(ctx).Offline) } data-error={ kit.Or(p.ErrorText, kit.T(ctx).ErrorGeneric) } data-close-event={ EventCloseDialog } data-toasts={ ToastsID } data-dialog={ DialogID } data-dialog-content={ DialogContentID }>
+	@styles
+	<dialog class="kit-confirm" id={ ConfirmID } aria-labelledby={ ConfirmID + "-title" } aria-describedby={ ConfirmID + "-text" }>
+		<form class="modal-content" novalidate>
+			<div class="modal-status bg-primary"></div>
+			<div class="modal-body">
+				<h3 class="modal-title" id={ ConfirmID + "-title" }></h3>
+				<div class="text-secondary" id={ ConfirmID + "-text" }></div>
+				<div class="mt-3" hidden>
+					<label class="form-label" for={ ConfirmID + "-input" }></label>
+					<input type="text" class="form-control" id={ ConfirmID + "-input" } autocomplete="off" spellcheck="false"/>
+					<div class="form-hint" hidden></div>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn me-auto" data-kit-cancel>{ kit.T(ctx).Cancel }</button>
+				<button type="submit" class="btn btn-primary" data-kit-ok>{ kit.Or(p.ConfirmText, kit.T(ctx).Confirm) }</button>
+			</div>
+		</form>
+	</dialog>
+	<script { csp.Nonce(ctx)... } data-allow-eval?={ p.AllowEval } data-confirm={ ConfirmID } data-confirm-title={ kit.T(ctx).ConfirmTitle } data-confirm-ok={ kit.Or(p.ConfirmText, kit.T(ctx).Confirm) } data-type-hint={ kit.T(ctx).TypeToConfirm } data-offline={ kit.Or(p.Offline, kit.T(ctx).Offline) } data-error={ kit.Or(p.ErrorText, kit.T(ctx).ErrorGeneric) } data-close-event={ EventCloseDialog } data-toasts={ ToastsID } data-dialog={ DialogID } data-dialog-content={ DialogContentID }>
 		(function () {
 			'use strict';
 			var me = document.currentScript;
@@ -158,11 +182,102 @@ templ Setup(props ...SetupProps) {
 				var b = bs();
 				if (b && b.Toast) b.Toast.getOrCreateInstance(t).hide(); else t.remove();
 			});
+			// hx-confirm and hx-prompt: the question in the kit's dialog (a <dialog>, so it stands above an open modal
+			// and traps the focus itself; Esc cancels) instead of the browser's confirm() and prompt(). Attributes of
+			// the element or an ancestor, as htmx reads them: data-kit-confirm-variant (a Tabler color for the button
+			// and the bar, default primary), data-kit-confirm-title, data-kit-confirm-label (the button), and
+			// data-kit-confirm-match with hx-prompt (the button stays disabled until that text was typed).
+			var attrOf = function (elt, name) {
+				var n = elt && elt.closest ? elt.closest('[' + name + '],[data-' + name + ']') : null;
+				return n ? (n.getAttribute(name) !== null ? n.getAttribute(name) : n.getAttribute('data-' + name)) : null;
+			};
+			var asking = null;
+			var ask = function (o) {
+				var d = el(me.dataset.confirm);
+				if (asking) asking.finish(null);
+				var form = d.querySelector('form'), bar = d.querySelector('.modal-status'), ok = d.querySelector('[data-kit-ok]'), cancel = d.querySelector('[data-kit-cancel]');
+				var field = d.querySelector('.mt-3'), input = d.querySelector('input'), label = d.querySelector('label'), hint = d.querySelector('.form-hint');
+				var color = /^[a-z][a-z0-9-]*$/.test(o.variant || '') ? o.variant : 'primary';
+				bar.className = 'modal-status bg-' + color;
+				ok.className = 'btn btn-' + color;
+				ok.textContent = o.label || me.dataset.confirmOk;
+				d.querySelector('.modal-title').textContent = o.title || me.dataset.confirmTitle;
+				d.querySelector('.text-secondary').textContent = o.text;
+				field.hidden = !o.prompt;
+				input.value = '';
+				hint.hidden = !o.match;
+				if (o.prompt) {
+					label.textContent = o.prompt;
+					label.classList.toggle('visually-hidden', !o.text || o.text === o.prompt);
+					if (o.match) hint.textContent = me.dataset.typeHint.replace('%s', o.match);
+				}
+				var sync = function () { ok.disabled = !!o.match && input.value.trim() !== o.match; };
+				sync();
+				var opener = document.activeElement;
+				var done = false;
+				var finish = function (v) {
+					if (done) return;
+					done = true; asking = null;
+					cleanup();
+					if (d.open) d.close();
+					if (v !== null) o.go(v);
+					var back = opener && opener.isConnected ? opener : (o.elt && o.elt.isConnected ? o.elt : null);
+					if (back && back.focus) back.focus();
+				};
+				var onSubmit = function (e) { e.preventDefault(); if (!ok.disabled) finish(o.prompt ? input.value : ''); };
+				var onCancel = function () { finish(null); };
+				var onEsc = function (e) { e.preventDefault(); finish(null); };
+				var cleanup = function () {
+					form.removeEventListener('submit', onSubmit);
+					cancel.removeEventListener('click', onCancel);
+					d.removeEventListener('cancel', onEsc);
+					d.removeEventListener('close', onCancel);
+					input.removeEventListener('input', sync);
+				};
+				form.addEventListener('submit', onSubmit);
+				cancel.addEventListener('click', onCancel);
+				d.addEventListener('cancel', onEsc);
+				d.addEventListener('close', onCancel);
+				input.addEventListener('input', sync);
+				asking = { finish: finish };
+				d.showModal();
+				// The focus goes where an answer is typed; a dangerous question starts on Cancel, so Enter does no harm.
+				(o.prompt ? input : (color === 'danger' ? cancel : ok)).focus();
+			};
+			document.addEventListener('htmx:confirm', function (e) {
+				var c = e.detail, elt = c.elt;
+				var q = c.question, pq = attrOf(elt, 'hx-prompt');
+				if (!q && !pq) return;
+				var d = el(me.dataset.confirm);
+				if (!d || !d.showModal) return;
+				e.preventDefault();
+				ask({
+					elt: elt, text: q || pq, prompt: pq || '', match: attrOf(elt, 'data-kit-confirm-match') || '',
+					variant: attrOf(elt, 'data-kit-confirm-variant'), title: attrOf(elt, 'data-kit-confirm-title'), label: attrOf(elt, 'data-kit-confirm-label'),
+					go: function (v) {
+						// htmx asks prompt() itself inside the request; it gets the answer, not a dialog.
+						var native = window.prompt;
+						if (pq) window.prompt = function () { return v; };
+						try { c.issueRequest(true); } finally { window.prompt = native; }
+					}
+				});
+			});
 			document.addEventListener('htmx:sendError', function () { say(offline); });
 			document.addEventListener('htmx:responseError', function () { say(failed); });
 		})();
 	</script>
 }
+
+var styles = csp.Sheet("htmx", css)
+
+const css = `.kit-confirm{width:30rem;max-width:calc(100vw - 1rem);padding:0;border:0;background:transparent;color:var(--tblr-body-color)}
+.kit-confirm::backdrop{background:rgba(24,36,51,.5);backdrop-filter:blur(2px)}
+.kit-confirm .modal-content{position:relative;background:var(--tblr-bg-surface);border:var(--tblr-border-width) solid var(--tblr-border-color);border-radius:var(--tblr-border-radius-lg,var(--tblr-border-radius));box-shadow:var(--tblr-box-shadow-lg,0 1rem 3rem rgba(0,0,0,.2));overflow:hidden}
+.kit-confirm .modal-status{position:absolute;top:0;left:0;right:0;height:.125rem}
+.kit-confirm .modal-body{padding:1.5rem;text-align:center}
+.kit-confirm .modal-title{margin-bottom:.5rem}
+.kit-confirm .modal-footer{display:flex;gap:.5rem;padding:1rem 1.5rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}
+.kit-confirm .form-label,.kit-confirm .form-hint{text-align:left}`
 
 func positionOr(p toast.Position) toast.Position {
 	if p == toast.Static {

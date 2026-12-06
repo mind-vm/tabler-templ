@@ -9,6 +9,15 @@
   the page header and `.page-body` sit in `<main class="kit-shell-main" id="kit-content" tabindex="-1">` (the id was on
   `.page-body`). Skip link, `shell.Boost` and focus still target `#kit-content`. Apps that put their own `<h1>` into
   the content now have two, and CSS written for `.page-wrapper > .page-body` no longer matches.
+- **`htmx.Setup`, `hx-confirm` and `hx-prompt` in the kit dialog (#192):** a `<dialog id="htmx-confirm">` (`htmx.ConfirmID`)
+  asks the question instead of the browser's `confirm()`/`prompt()`, in light and dark. Title, confirm button
+  (`SetupProps.ConfirmText`, `data-kit-confirm-label`), `data-kit-confirm-variant` (button and bar color),
+  `data-kit-confirm-title`, and for `hx-prompt` an input, with `data-kit-confirm-match` the button waits for the typed
+  text. New `kit.Messages` `ConfirmTitle` and `Confirm` (English, German; `Cancel` and `TypeToConfirm` are reused).
+  Esc, Cancel and closing drop the request; focus moves in and back; a question inside an open modal does not close it.
+- **Changed behaviour, `htmx.Setup`:** an element with `hx-confirm` or `hx-prompt` now shows the kit's dialog instead of
+  the native one, on every page with `Setup`. The request still waits for the answer; a prompt's answer is still sent
+  as `HX-Prompt`. `Setup` also renders one more element (the closed `<dialog>`) and a small stylesheet.
 
 ## v0.32.0
 

@@ -86,6 +86,10 @@ type Messages struct {
 	// htmx: the message for a failed request whose details stay on the server, and for a lost connection.
 	ErrorGeneric string
 	Offline      string
+	// htmx: the dialog for hx-confirm and hx-prompt (htmx.Setup): its title and its confirm button; Cancel
+	// is above, TypeToConfirm the hint under the input of data-kit-confirm-match.
+	ConfirmTitle string
+	Confirm      string
 	// Package trending: the hidden read-out before the change ("Increased by 9.5%").
 	TrendUp   string
 	TrendDown string
@@ -214,6 +218,7 @@ var (
 		Required: " (required)",
 		Back:     "Back", ToggleDetails: "Show or hide details", UnsavedChanges: "Unsaved changes",
 		ErrorGeneric: "Something went wrong. Please try again.", Offline: "No connection to the server.",
+		ConfirmTitle: "Please confirm", Confirm: "Confirm",
 		TrendUp: "Increased by", TrendDown: "Decreased by", TrendSame: "No change,",
 		SortBy: "Sort by", SortedAsc: "sorted ascending", SortedDesc: "sorted descending", RowsPerPage: "Rows per page",
 		SelectAllPage: "Select all rows on this page", SelectRow: "Select row", ClearSelection: "Clear selection", Yes: "Yes", Loading: "Loading …",
@@ -243,6 +248,7 @@ var (
 		Required: " (Pflichtfeld)",
 		Back:     "Zurück", ToggleDetails: "Details ein- oder ausblenden", UnsavedChanges: "Ungespeicherte Änderungen",
 		ErrorGeneric: "Etwas ist schiefgegangen. Bitte versuchen Sie es noch einmal.", Offline: "Keine Verbindung zum Server.",
+		ConfirmTitle: "Bitte bestätigen", Confirm: "Bestätigen",
 		TrendUp: "Gestiegen um", TrendDown: "Gesunken um", TrendSame: "Unverändert,",
 		SortBy: "Sortieren nach", SortedAsc: "aufsteigend sortiert", SortedDesc: "absteigend sortiert", RowsPerPage: "Zeilen pro Seite",
 		SelectAllPage: "Alle Zeilen dieser Seite auswählen", SelectRow: "Zeile auswählen", ClearSelection: "Auswahl aufheben", Yes: "Ja", Loading: "Wird geladen …",
