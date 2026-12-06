@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **`blocks/shell`, app pages (#185):** `Props.NoPageHeader` leaves out `.page-header`; `Props.HeaderTitle` puts the
+  title into the sticky header (after the breadcrumbs, before `HeaderActions`); `Props.FullHeight` makes the page
+  `100dvh` high, with `.page-body` filling the space below the header.
+- **Changed markup, `blocks/shell`:** the page heading is an `<h1 class="page-title">` (was `<h2>`, same look), and
+  the page header and `.page-body` sit in `<main class="kit-shell-main" id="kit-content" tabindex="-1">` (the id was on
+  `.page-body`). Skip link, `shell.Boost` and focus still target `#kit-content`. Apps that put their own `<h1>` into
+  the content now have two, and CSS written for `.page-wrapper > .page-body` no longer matches.
 - **`htmx.Setup`, `hx-confirm` and `hx-prompt` in the kit dialog (#192):** a `<dialog id="htmx-confirm">` (`htmx.ConfirmID`)
   asks the question instead of the browser's `confirm()`/`prompt()`, in light and dark. Title, confirm button
   (`SetupProps.ConfirmText`, `data-kit-confirm-label`), `data-kit-confirm-variant` (button and bar color),
