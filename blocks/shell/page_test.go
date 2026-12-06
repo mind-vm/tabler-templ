@@ -158,4 +158,5 @@ func TestFullHeightOnly(t *testing.T) {
 func TestFullHeightCSSKeepsPageInViewport(t *testing.T) {
 	h := render(t, props())
 	assert.Contains(t, h, ".kit-shell-full{flex:1 1 0%;min-height:0;max-height:100dvh;overflow:hidden;", "the page-wrapper must not grow past the viewport (#200)")
+	assert.Contains(t, h, ".kit-shell-scroll{flex:1 1 auto;min-height:0;overflow:auto}")
 }

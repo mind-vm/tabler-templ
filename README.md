@@ -387,7 +387,7 @@ shell.Props{Title: "Chat", NoPageHeader: true, FullHeight: true,
 breadcrumbs; without it the heading stays as a visually hidden `<h1>`), `FullHeight` makes the page `100dvh` high:
 `.page-body` takes the space below the header, so the app can pin a composer to the bottom and scroll a list above
 it. The page stays within the viewport however long the content is, so the app puts the list directly in the
-content (`<div class="flex-fill overflow-auto" style="min-height:0">`) and the composer after it: the list scrolls,
+content (`<div class="kit-shell-scroll">`, which is `flex:1 1 auto;min-height:0;overflow:auto`) and the composer after it: the list scrolls,
 the window does not.
 
 ### Partial navigation (opt-in)

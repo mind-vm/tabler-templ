@@ -5,9 +5,11 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"flag"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -20,6 +22,7 @@ import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/examples/reference"
 	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
 )
 
@@ -67,10 +70,31 @@ func main() {
 	for i := 0; i < 120; i++ {
 		chat.WriteString(`<p class="mb-2">Message ` + strconv.Itoa(i) + `</p>`)
 	}
-	mux.HandleFunc("GET /fullheight", page("Fullheight", func(p *shell.Props) {
-		p.NoPageHeader = true
-		p.FullHeight = true
-	}, `<div id="history" class="flex-fill overflow-auto" style="min-height:0">`+chat.String()+`</div><form id="composer" class="py-2"><input class="form-control" aria-label="Message"></form>`))
+	// The kit's own sidebar, as an app renders it: ?collapsed=1 renders the desktop sidebar as icons.
+	kitSidebar := func(collapsed bool) templ.Component {
+		return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			var items strings.Builder
+			for i := 0; i < 40; i++ {
+				_ = sidebar.Item(sidebar.ItemProps{Href: "/fullheight?i=" + strconv.Itoa(i), Icon: "ti-point", Label: "Entry " + strconv.Itoa(i)}).Render(ctx, &items)
+			}
+			inner := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+				if err := sidebar.Header().Render(templ.WithChildren(ctx, templ.Raw("<span>Test</span>")), w); err != nil {
+					return err
+				}
+				return sidebar.Content().Render(templ.WithChildren(ctx, templ.Raw(items.String())), w)
+			})
+			return sidebar.Sidebar(sidebar.Props{ID: "sidebar", Collapsed: collapsed, Label: "Navigation"}).Render(templ.WithChildren(ctx, inner), w)
+		})
+	}
+	mux.HandleFunc("GET /fullheight", func(w http.ResponseWriter, r *http.Request) {
+		collapsed := r.URL.Query().Get("collapsed") != ""
+		page("Fullheight", func(p *shell.Props) {
+			p.NoPageHeader = true
+			p.FullHeight = true
+			p.Collapsed = collapsed
+			p.Sidebar = kitSidebar(collapsed)
+		}, `<div id="history" class="kit-shell-scroll">`+chat.String()+`</div><form id="composer" class="py-2"><input class="form-control" aria-label="Message"></form>`)(w, r)
+	})
 	mux.HandleFunc("GET /full", page("Full", func(p *shell.Props) { p.FullLoad = true }, `<p id="body">Full load page</p>`))
 	mux.HandleFunc("GET /frame", page("Frame", func(p *shell.Props) {
 		p.Head = templ.Join(static.Head(files), htmx.Library(), templ.Raw(`<meta name="other" content="head">`))
