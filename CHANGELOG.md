@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **`sidebar`, a long list with actions (#186):** `sidebar.Top` (a fixed area under the header for a "New chat"
+  button or a search trigger) and `sidebar.Scroll` (the scrolling `<nav>`, scroll position kept by `shell.Boost`, the
+  current item scrolled into view on load and after a swap); `ItemProps.Actions` and `ActionsLabel` (a `⋯` button with
+  a dropdown per item: own tab stop, shown on hover and focus and always on touch, hidden when collapsed);
+  `GroupProps.Remember`, `Props.Groups`, `sidebar.Groups(r)` and the cookie `kit_sidebar_groups`. The enterprise demo
+  uses all of it. No breaking change: an `Item` without `Actions` renders as before.
+
 ## v0.32.0
 
 Tabler 1.8.1 with its darker colors, and a contract test for the ids and htmx targets of a rendered page.

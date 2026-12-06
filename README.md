@@ -631,6 +631,30 @@ templ Layout(r *http.Request) {
 }
 ```
 
+A long list (the conversations of a chat app) wants the header, a primary button and the footer to stay where they
+are and only the list to scroll: put a `sidebar.Top` (fixed; "New chat", a search trigger) after the `Header` and a
+`sidebar.Scroll` in place of `Content` (the same `<nav>`, so `shell.Boost` keeps its scroll position across swaps, and the
+current item, `aria-current="page"`, is scrolled into view on load and after an htmx swap). `ItemProps.Actions` adds a
+`⋯` button with a dropdown (the entries are `dropdown.Item`s): a tab stop of its own after the link, shown on hover and
+focus and always on touch screens, hidden when collapsed; Esc closes the menu and focus returns to the button
+(`ActionsLabel` names it, default "More actions: <Label>"). `GroupProps.Remember` keeps the state of a `Collapsible`
+group in the cookie `kit_sidebar_groups`: pass `sidebar.Groups(r)` as `Props.Groups`, and the remembered state wins over `Open`.
+
+```go
+@sidebar.Sidebar(sidebar.Props{ID: "sidebar", Collapsed: sidebar.Collapsed(r), Groups: sidebar.Groups(r)}) {
+	@sidebar.Header() { @sidebar.Brand(sidebar.BrandProps{Href: "/", Title: "Chat"}) }
+	@sidebar.Top() {
+		<a class="btn btn-primary w-100" href="/new">@icon.Icon("ti-plus")<span class="kit-sidebar-text">New chat</span></a>
+	}
+	@sidebar.Scroll(sidebar.SectionProps{Attributes: templ.Attributes{"aria-label": "Chats"}}) {
+		@sidebar.Group(sidebar.GroupProps{Label: "Today", Collapsible: true, Open: true, Remember: true}) {
+			@sidebar.Item(sidebar.ItemProps{Href: "/c/1", Label: "Trip plan", Active: true, Actions: chatMenu(1)})
+		}
+	}
+	@sidebar.Footer() { … }
+}
+```
+
 ## Conventions
 
 - Every component takes `Class` (appended) and `Attributes` (spread last; an attribute you pass wins over a
