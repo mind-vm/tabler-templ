@@ -139,6 +139,8 @@ type Messages struct {
 	Calendar CalendarTexts
 	// Command: the texts of package command (the command palette and its shortcut help).
 	Command CommandTexts
+	// Combobox: the texts of form.Combobox.
+	Combobox ComboboxTexts
 	// App blocks: auth, layout, filter (blocks/search) and modals have groups of their own; the rest are single texts.
 	Auth   AuthTexts
 	Layout LayoutTexts
@@ -230,7 +232,7 @@ var (
 		Copied: "Copied", SelectDate: "Select a date", Chart: "Chart", Help: "Help", ClearSignature: "Clear signature",
 		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s", Complete: "%s Complete", OfTotal: "%s of total",
 		Step: "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
-		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish,
+		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish, Combobox: comboboxEnglish,
 		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, Game: gameEnglish, MCPApp: mcpappEnglish,
 		LearnMore: "Learn more", Permissions: "Permissions", Limitations: "Limitations", Conditions: "Conditions",
 		ErrorTitle: "Oops… You just found an error page", TakeMeHome: "Take me home", PageLoader: "Page loader", DealActions: "Deal actions"}
@@ -260,7 +262,7 @@ var (
 		Copied: "Kopiert", SelectDate: "Datum wählen", Chart: "Diagramm", Help: "Hilfe", ClearSignature: "Unterschrift löschen",
 		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen", Complete: "%s abgeschlossen", OfTotal: "%s vom Ganzen",
 		Step: "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
-		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman,
+		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman, Combobox: comboboxGerman,
 		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, Game: gameGerman, MCPApp: mcpappGerman,
 		LearnMore: "Mehr erfahren", Permissions: "Berechtigungen", Limitations: "Einschränkungen", Conditions: "Bedingungen",
 		ErrorTitle: "Ups… Sie haben eine Fehlerseite gefunden", TakeMeHome: "Zur Startseite", PageLoader: "Seite lädt", DealActions: "Deal-Aktionen"}

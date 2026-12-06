@@ -47,6 +47,7 @@ func TestEveryScriptIsGuardedPerPage(t *testing.T) {
 		"modal/dialog":      templ.Join(modal.DialogScript(), modal.DialogScript()),
 		"command":           templ.Join(command.Palette(command.Props{}), command.Trigger(command.TriggerProps{}), command.Shortcuts(command.ShortcutsProps{})),
 		"form/password":     form.PasswordToggleScript(),
+		"form/combobox":     templ.Join(form.Combobox(form.ComboboxProps{Name: "m"}), form.Combobox(form.ComboboxProps{Name: "n"})),
 		"modals/enables":    modals.ConfirmDelete(modals.ConfirmDeleteProps{Check: "Yes"}),
 		"modals/match":      modals.ChangePassword(modals.ChangePasswordProps{}),
 		"actionbar":         actionbar.Bar(actionbar.Props{}),

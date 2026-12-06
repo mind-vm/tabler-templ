@@ -1,0 +1,138 @@
+package main
+
+import (
+	"net/http"
+	"net/url"
+
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/catalog"
+)
+
+// The combobox demo: a model picker with groups, icons, descriptions, badges and a disabled option with its
+// reason, a compact one in a composer toolbar, short lists without search, a form that posts and a form
+// swapped in by htmx.
+
+func comboboxRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /combobox", func(w http.ResponseWriter, r *http.Request) {
+		posted := map[string]string{}
+		for _, k := range []string{"model", "tone", "language"} {
+			if r.URL.Query().Has("posted-" + k) {
+				posted[k] = r.URL.Query().Get("posted-" + k)
+			}
+		}
+		comboboxPage(posted).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /combobox/echo", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		q := url.Values{}
+		for _, k := range []string{"model", "tone", "language"} {
+			if r.PostForm.Has(k) {
+				q.Set("posted-"+k, r.PostForm.Get(k))
+			}
+		}
+		http.Redirect(w, r, "/combobox?"+q.Encode(), http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /combobox/swap", func(w http.ResponseWriter, r *http.Request) {
+		comboboxSwapped().Render(r.Context(), w)
+	})
+}
+
+templ comboboxModelOptions() {
+	@form.ComboboxOption(form.ComboboxOptionProps{Value: "auto", Title: "Auto", Description: "Picks the model that fits the question", Icon: "ti-sparkles"})
+	@form.ComboboxGroup(form.ComboboxGroupProps{Label: "Fast"}) {
+		@form.ComboboxOption(form.ComboboxOptionProps{Value: "haiku", Title: "Quick", Description: "Short answers in a blink", Icon: "ti-bulb", Badges: []string{"Cheap"}})
+		@form.ComboboxOption(form.ComboboxOptionProps{Value: "scout", Title: "Scout", Description: "Reads long documents, answers briefly", Icon: "ti-eye", Badges: []string{"Vision", "200k"}})
+	}
+	@form.ComboboxGroup(form.ComboboxGroupProps{Label: "Thorough"}) {
+		@form.ComboboxOption(form.ComboboxOptionProps{Value: "sonnet", Title: "Balanced", Description: "Good at code and writing", Icon: "ti-code", Badges: []string{"Vision", "Tools"}})
+		@form.ComboboxOption(form.ComboboxOptionProps{Value: "opus", Title: "Deep", Description: "Hard problems, takes its time", Icon: "ti-brain", Badges: []string{"Vision", "Tools"}, Disabled: true, DisabledReason: "Needs the Pro plan"})
+	}
+}
+
+templ comboboxSwapped() {
+	<form method="post" action="/combobox/echo" id="combobox-swapped" class="d-flex gap-2 align-items-end">
+		<div class="flex-fill">
+			<label class="form-label" for="combobox-swapped-tone">Tone</label>
+			@form.Combobox(form.ComboboxProps{ID: "combobox-swapped-tone", Name: "tone", Value: "friendly"}) {
+				@form.ComboboxOption(form.ComboboxOptionProps{Value: "friendly", Title: "Friendly", Description: "Warm and short", Icon: "ti-message"})
+				@form.ComboboxOption(form.ComboboxOptionProps{Value: "formal", Title: "Formal", Description: "Polite and exact", Icon: "ti-book"})
+				@form.ComboboxOption(form.ComboboxOptionProps{Value: "playful", Title: "Playful", Description: "Jokes included", Icon: "ti-heart"})
+			}
+		</div>
+		@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+			Send
+		}
+	</form>
+}
+
+templ comboboxPage(posted map[string]string) {
+	{{ p, _ := catalog.Find("combobox") }}
+	{{ fp := frameProps("combobox", p.Title) }}
+	{{ fp.Head = templ.Join(htmx.Library(), assets()) }}
+	{{ fp.Scripts = templ.Join(scripts(), htmx.Setup()) }}
+	{{ fp.Header = layout.PageHeader(layout.PageHeaderProps{Title: p.Title, Description: p.Description, Actions: originalLink("combobox")}) }}
+	@layout.Page(fp) {
+		<div class="row row-cards">
+			<div class="col-lg-6">
+				@section("Model picker", "Groups, an icon, a second line of text and badges per option. Type to filter, arrow keys to move, Enter to choose, Esc to close. The last option is disabled with its reason.") {
+					<form method="post" action="/combobox/echo" id="combobox-form">
+						<div class="mb-3">
+							<label class="form-label" for="combobox-model">Model</label>
+							@form.Combobox(form.ComboboxProps{ID: "combobox-model", Name: "model", Value: "sonnet"}) {
+								@comboboxModelOptions()
+							}
+						</div>
+						<div class="mb-3">
+							<label class="form-label" for="combobox-language">Language</label>
+							@form.Combobox(form.ComboboxProps{ID: "combobox-language", Name: "language", Placeholder: "Choose a language", Required: true, NoSearch: true}) {
+								@form.ComboboxOption(form.ComboboxOptionProps{Value: "en", Title: "English"})
+								@form.ComboboxOption(form.ComboboxOptionProps{Value: "de", Title: "Deutsch"})
+								@form.ComboboxOption(form.ComboboxOptionProps{Value: "fr", Title: "Français"})
+							}
+						</div>
+						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+							Post the form
+						}
+					</form>
+					if len(posted) > 0 {
+						<div class="alert alert-info mt-3 mb-0" role="status" id="combobox-note">
+							Posted:
+							for _, k := range []string{"model", "tone", "language"} {
+								if v, ok := posted[k]; ok {
+									<code>{ k }={ v }</code>{ " " }
+								}
+							}
+						</div>
+					}
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Compact, in a toolbar", "A trigger without border that fits next to a composer's buttons; the list opens upwards when the toolbar is at the bottom of the screen.") {
+					<div class="d-flex align-items-center gap-2 border rounded p-2" id="combobox-toolbar">
+						<span class="text-secondary px-2 flex-fill text-truncate">Ask anything …</span>
+						@form.Combobox(form.ComboboxProps{Name: "toolbar-model", Value: "auto", Compact: true, Label: "Model"}) {
+							@comboboxModelOptions()
+						}
+						@button.Button(button.Props{Type: "button", Variant: button.VariantPrimary, Icon: "ti-send", IconOnly: true, Label: "Send"})
+					</div>
+				}
+				@section("Disabled", "A disabled combobox keeps its value and posts nothing.") {
+					@form.Combobox(form.ComboboxProps{Name: "locked", Value: "haiku", Disabled: true, Label: "Locked model"}) {
+						@comboboxModelOptions()
+					}
+				}
+				@section("Swapped in by htmx", "The form below is fetched from the server; its combobox works at once, with one listener.") {
+					<button type="button" class="btn mb-3" id="combobox-reload" hx-get="/combobox/swap" hx-target="#combobox-swap" hx-swap="innerHTML">
+						@icon.Icon("ti-refresh")
+						Load the form
+					</button>
+					<div id="combobox-swap"></div>
+				}
+			</div>
+		</div>
+	}
+}

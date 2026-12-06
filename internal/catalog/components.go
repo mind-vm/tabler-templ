@@ -61,7 +61,7 @@ var Components = []Component{
 	{Name: "Tracking", Doc: "ui/components/tracking", Astro: []string{}, Status: Done, Package: "tracking"},
 	{Name: "Trending", Doc: "ui/components/trending", Astro: []string{"Trending"}, Status: Done, Package: "trending"},
 	{Name: "Color check", Doc: "ui/forms/color-check", Astro: []string{}, Status: Done, Package: "form"},
-	{Name: "Combobox", Doc: "ui/forms/combobox", Astro: []string{}, Note: "New in Tabler 1.8."},
+	{Name: "Combobox", Doc: "ui/forms/combobox", Astro: []string{}, Status: Done, Package: "form"},
 	{Name: "Dropzone", Doc: "ui/forms/dropzone", Astro: []string{}, Note: "New in Tabler 1.8."},
 	{Name: "Elements", Doc: "ui/forms/elements", Astro: []string{"FormGroup", "FormText", "FormFooter", "Select", "InputGroup", "Range", "form/Check", "form/InputIcon", "form/InputMask"}, Status: Done, Package: "form"},
 	{Name: "Fieldset", Doc: "ui/forms/fieldset", Astro: []string{}, Status: Done, Package: "form"},
