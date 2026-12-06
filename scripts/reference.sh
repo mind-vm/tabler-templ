@@ -22,6 +22,7 @@ node htmx-nav.mjs "http://127.0.0.1:$port"
 node mcpapp-list.mjs "http://127.0.0.1:$port"
 node lifecycle.mjs "http://127.0.0.1:$port"
 node command.mjs "http://127.0.0.1:$port"
+node sidebar-actions.mjs "http://127.0.0.1:$port"
 node navigation.mjs "http://127.0.0.1:$port" ../../docs/screenshots/reference
 until curl -fs "http://127.0.0.1:$shellport/a" >/dev/null; do sleep 0.2; done
 node shell-boost.mjs "http://127.0.0.1:$shellport"
