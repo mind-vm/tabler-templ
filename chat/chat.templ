@@ -89,7 +89,8 @@ templ Bubble(p MessageProps) {
 //		}
 //	</div>
 //
-// The scroll container is the nearest ancestor that scrolls, or the window with Window. The kit's script
+// The scroll container is the nearest ancestor that scrolls (the window when that one grows with its content,
+// or when there is none, or with Window). The kit's script
 // sets it up once per page and again after htmx swaps; dispatch ScrollLatestEvent on the anchor (or an
 // element in it) to scroll to the end from the app's own script.
 templ ScrollAnchor(p ScrollAnchorProps) {

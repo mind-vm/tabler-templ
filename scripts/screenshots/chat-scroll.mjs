@@ -1,6 +1,6 @@
 // chat.ScrollAnchor (#190): a history follows appended and growing content only while the reader is at its end; scrolled
 // up it stays where it is and shows the labelled "Scroll to latest" button with a dot; Tab reaches the button, Enter
-// scrolls to the end and the history follows again. In a scroll area ("/chat") and in the window ("/chatwindow"), at the
+// scrolls to the end and the history follows again. In a scroll area ("/chat") and in the window ("/chatwindow"), and in a scrollable card body that has no height of its own, where the window scrolls ("/chatcard"), at the
 // desktop and on a phone, without a CSP violation and without a second listener after another htmx settle.
 // Usage: node chat-scroll.mjs http://localhost:8399 [screenshot-dir]
 // scripts/reference.sh starts the test app (blocks/shell/testapp) and runs it.
@@ -46,6 +46,10 @@ const run = async (variant, path, win, name, width, height, reducedMotion) => {
   const click = (id) => page.evaluate((id) => document.getElementById(id).click(), id);
 
   // 1. Starts at the bottom, no button.
+  if (variant === "card") {
+    const c = await page.evaluate(() => { const h = document.getElementById("history"); return { own: h.scrollHeight - h.clientHeight, win: document.scrollingElement.scrollHeight - innerHeight }; });
+    if (c.own > 1 || c.win < 200) fail(`${tag}: the card body is not unconstrained (${JSON.stringify(c)})`);
+  }
   const p0 = await pos();
   if (!(p0.h > p0.client + 200)) fail(`${tag}: the history does not overflow (${JSON.stringify(p0)})`);
   if (p0.dist > 1) fail(`${tag}: does not start at the bottom (${JSON.stringify(p0)})`);
@@ -115,7 +119,7 @@ const run = async (variant, path, win, name, width, height, reducedMotion) => {
   await ctx.close();
 };
 
-for (const [variant, path, win] of [["element", "/chat", false], ["window", "/chatwindow", true]]) {
+for (const [variant, path, win] of [["element", "/chat", false], ["window", "/chatwindow", true], ["card", "/chatcard", true]]) {
   for (const [name, w, h] of [["desktop", 1280, 800], ["phone", 390, 844]]) await run(variant, path, win, name, w, h, false);
   await run(variant, path, win, "desktop", 1280, 800, true);
 }

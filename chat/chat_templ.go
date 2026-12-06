@@ -425,7 +425,8 @@ func Bubble(p MessageProps) templ.Component {
 //		}
 //	</div>
 //
-// The scroll container is the nearest ancestor that scrolls, or the window with Window. The kit's script
+// The scroll container is the nearest ancestor that scrolls (the window when that one grows with its content,
+// or when there is none, or with Window). The kit's script
 // sets it up once per page and again after htmx swaps; dispatch ScrollLatestEvent on the anchor (or an
 // element in it) to scroll to the end from the app's own script.
 func ScrollAnchor(p ScrollAnchorProps) templ.Component {
@@ -492,7 +493,7 @@ func ScrollAnchor(p ScrollAnchorProps) templ.Component {
 				var templ_7745c5c3_Var20 string
 				templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Inset).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chat/chat.templ`, Line: 106, Col: 23}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chat/chat.templ`, Line: 107, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 				if templ_7745c5c3_Err != nil {
@@ -540,7 +541,7 @@ func ScrollAnchor(p ScrollAnchorProps) templ.Component {
 		var templ_7745c5c3_Var21 string
 		templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(kit.T(ctx).ScrollToLatest)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `chat/chat.templ`, Line: 114, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `chat/chat.templ`, Line: 115, Col: 37}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 		if templ_7745c5c3_Err != nil {
