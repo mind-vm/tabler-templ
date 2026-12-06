@@ -11,6 +11,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/split"
 	"github.com/mind-vm/tabler-templ/card"
 	"github.com/mind-vm/tabler-templ/cdn"
+	"github.com/mind-vm/tabler-templ/dropdown"
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -122,7 +123,7 @@ templ entScripts() {
 }
 
 templ entSidebar(r *http.Request, current string) {
-	@sidebar.Sidebar(sidebar.Props{ID: "sidebar", Collapsed: sidebar.Collapsed(r), Label: "Main navigation"}) {
+	@sidebar.Sidebar(sidebar.Props{ID: "sidebar", Collapsed: sidebar.Collapsed(r), Groups: sidebar.Groups(r), Label: "Main navigation"}) {
 		@sidebar.Header() {
 			@sidebar.Switcher(sidebar.SwitcherProps{Initials: "AC", Title: "Acme Support", Subtitle: "Enterprise · 48 seats", Label: "Switch workspace"}) {
 				<h6 class="dropdown-header">Workspaces</h6>
@@ -145,14 +146,22 @@ templ entSidebar(r *http.Request, current string) {
 				</a>
 			}
 		}
-		@sidebar.Content() {
+		// Top stays in place; only the Scroll below it scrolls. The Favorites remember their state in a cookie
+		// and every favorite has a menu of actions (hover, focus; always visible on touch).
+		@sidebar.Top() {
+			<a class="btn btn-primary w-100" href={ templ.URL("/enterprise/tickets" + entQuery(r)) }>
+				@icon.Icon("ti-plus")
+				<span class="kit-sidebar-text">New ticket</span>
+			</a>
+		}
+		@sidebar.Scroll() {
 			@sidebar.Group(sidebar.GroupProps{}) {
 				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets" + entQuery(r), Icon: "ti-inbox", Label: "Inbox", Count: 2, CountTitle: "unread", Active: current == "tickets"})
 				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets" + entQuery(r), Icon: "ti-user-check", Label: "Assigned to me"})
 			}
-			@sidebar.Group(sidebar.GroupProps{Label: "Favorites", Collapsible: true, Open: true}) {
-				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets/1041" + entQuery(r), Icon: "ti-star", Label: "SSO incidents"})
-				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets/1042" + entQuery(r), Icon: "ti-star", Label: "Billing escalations"})
+			@sidebar.Group(sidebar.GroupProps{Label: "Favorites", Collapsible: true, Open: true, Remember: true}) {
+				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets/1041" + entQuery(r), Icon: "ti-star", Label: "SSO incidents", Actions: entFavoriteActions()})
+				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets/1042" + entQuery(r), Icon: "ti-star", Label: "Billing escalations", Actions: entFavoriteActions()})
 			}
 			@sidebar.Group(sidebar.GroupProps{Label: "Customers", Collapsible: true, Open: true}) {
 				@sidebar.Item(sidebar.ItemProps{Href: "/enterprise/tickets" + entQuery(r), Icon: "ti-building", Label: "Organizations"})
@@ -174,6 +183,19 @@ templ entSidebar(r *http.Request, current string) {
 				<a class="dropdown-item" href="/">Sign out</a>
 			}
 		}
+	}
+}
+
+templ entFavoriteActions() {
+	@dropdown.Item(dropdown.ItemProps{Icon: "ti-pencil"}) {
+		Rename
+	}
+	@dropdown.Item(dropdown.ItemProps{Icon: "ti-star-off"}) {
+		Remove from favorites
+	}
+	@dropdown.Divider()
+	@dropdown.Item(dropdown.ItemProps{Icon: "ti-trash", Class: "text-danger"}) {
+		Delete
 	}
 }
 

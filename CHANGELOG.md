@@ -21,6 +21,12 @@
 - **Fix, `chart/svg`:** the value-axis labels of a horizontal bar chart no longer run into each other on a narrow
   chart (a card on a phone) when they carry a `Unit`: the ticks are thinned so the first and the last stay (the
   hidden ones carry `chart-svg-alt`, shown from 24rem), and the first label no longer sticks out to the left (#191).
+- **`sidebar`, a long list with actions (#186):** `sidebar.Top` (a fixed area under the header for a "New chat"
+  button or a search trigger) and `sidebar.Scroll` (the scrolling `<nav>`, scroll position kept by `shell.Boost`, the
+  current item scrolled into view on load and after a swap); `ItemProps.Actions` and `ActionsLabel` (a `⋯` button with
+  a dropdown per item: own tab stop, shown on hover and focus and always on touch, hidden when collapsed);
+  `GroupProps.Remember`, `Props.Groups`, `sidebar.Groups(r)` and the cookie `kit_sidebar_groups`. The enterprise demo
+  uses all of it. No breaking change: an `Item` without `Actions` renders as before.
 
 ## v0.32.0
 

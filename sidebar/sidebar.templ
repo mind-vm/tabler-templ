@@ -16,6 +16,18 @@
 //		<div class="page-wrapper"> <header> @sidebar.Trigger(sidebar.TriggerProps{Target: "sidebar"}) … </header> … </div>
 //	</div>
 //	@sidebar.Script()   // after Tabler's script
+//
+// A sidebar with a long list (the conversations of a chat app) keeps the header, the Top (a "New chat" button, a
+// search trigger) and the footer in place and scrolls only the list; each item may have a menu of actions:
+//
+//	@sidebar.Header() { … }
+//	@sidebar.Top() { <a class="btn btn-primary w-100" href="/new">New chat</a> }
+//	@sidebar.Scroll() {
+//		@sidebar.Group(sidebar.GroupProps{Label: "Today", Collapsible: true, Open: true, Remember: true}) {
+//			@sidebar.Item(sidebar.ItemProps{Href: "/c/1", Label: "Trip plan", Actions: chatMenu(1)})
+//		}
+//	}
+//	@sidebar.Footer() { … }
 package sidebar
 
 import (
@@ -30,13 +42,21 @@ import (
 )
 
 // sidebarState passes Collapsed down to the items, so they render a tooltip only when collapsed.
-type sidebarState struct{ collapsed bool }
+type sidebarState struct {
+	collapsed bool
+	groups    GroupStates
+}
 
 type stateKey struct{}
 
 func collapsed(ctx context.Context) bool {
 	s, _ := ctx.Value(stateKey{}).(sidebarState)
 	return s.collapsed
+}
+
+func groupStates(ctx context.Context) GroupStates {
+	s, _ := ctx.Value(stateKey{}).(sidebarState)
+	return s.groups
 }
 
 var styles = csp.Sheet("sidebar", css)
@@ -48,9 +68,10 @@ templ Styles() {
 }
 
 // Script renders the toggle script; put it at the end of <body>. It carries templ's nonce, if set. Its
-// listeners sit on document and are added once per page, so it may be rendered again in swapped content.
+// listeners sit on document and are added once per page, so it may be rendered again in swapped content. It
+// also scrolls the current item of a scrolling list into view on load and after an htmx swap.
 func Script() templ.Component {
-	return plugin.Once("sidebar", script)
+	return templ.Join(plugin.Once("sidebar", script), plugin.Start("sidebar", activeScript))
 }
 
 type Props struct {
@@ -60,10 +81,12 @@ type Props struct {
 	// Collapsed renders the desktop sidebar as icons (see Collapsed(r) for the user's last choice).
 	Collapsed bool
 	Label     string // aria-label of the navigation, e.g. "Main navigation"
+	// Groups is the state of the groups with Remember (see Groups(r) for the user's last choice).
+	Groups GroupStates
 }
 
 templ Sidebar(p Props) {
-	{{ ctx = context.WithValue(ctx, stateKey{}, sidebarState{collapsed: p.Collapsed}) }}
+	{{ ctx = context.WithValue(ctx, stateKey{}, sidebarState{collapsed: p.Collapsed, groups: p.Groups}) }}
 	@Styles()
 	<aside
 		id={ kit.ID(p.ID, p.Attributes) }
@@ -177,6 +200,27 @@ func tooltip(ctx context.Context, s string) string {
 	return ""
 }
 
+// Top is a fixed area between the Header and the list: a primary button ("New chat"), a search trigger. It
+// does not scroll with the Scroll below it. Text next to an icon takes the class kit-sidebar-text, which is
+// hidden when the sidebar is collapsed to icons.
+templ Top(props ...SectionProps) {
+	{{ p := kit.First(props) }}
+	<div class={ kit.Classes("kit-sidebar-top", p.Class) } { p.Attributes... }>
+		{ children... }
+	</div>
+}
+
+// Scroll is the scrolling middle for a long list: the same as Content, and the part to use when the Header, a Top
+// and the Footer must stay in place. Its scroll position is kept across shell.Boost swaps, and the current
+// item (aria-current="page") is scrolled into view when the page loads. Give it an aria-label in Attributes
+// when the page has another navigation (a Content, a Top with links).
+templ Scroll(props ...SectionProps) {
+	{{ p := kit.First(props) }}
+	<nav class={ kit.Classes("kit-sidebar-content kit-sidebar-scroll", p.Class) } { p.Attributes... }>
+		{ children... }
+	</nav>
+}
+
 // Content is the scrolling middle: groups of items.
 templ Content(props ...SectionProps) {
 	{{ p := kit.First(props) }}
@@ -193,7 +237,11 @@ type GroupProps struct {
 	// icons every group shows its items.
 	Collapsible bool
 	Open        bool
-	ID          string // id of the item list, for aria-controls; default derived from Label, none without one
+	// Remember keeps the state of a Collapsible group in the cookie kit_sidebar_groups, by the group's ID
+	// (given or derived from the Label); the server reads it with Groups(r) and Props.Groups, and the
+	// remembered state wins over Open. Without an ID it does nothing.
+	Remember bool
+	ID       string // id of the item list, for aria-controls; default derived from Label, none without one
 	Class       string
 	Attributes  templ.Attributes
 }
@@ -203,15 +251,24 @@ templ Group(p GroupProps) {
 	if id == "" && p.Label != "" {
 		{{ id = "kit-sidebar-group-" + slug(p.Label) }}
 	}
+	{{ open := p.Open }}
+	if p.Remember && p.Collapsible && id != "" {
+		if o, ok := groupStates(ctx)[id]; ok {
+			{{ open = o }}
+		}
+	}
 	<div
 		class={ kit.Classes("kit-sidebar-group", kit.If(p.End, "kit-sidebar-group-end"), p.Class) }
-		if p.Collapsible && !p.Open {
+		if p.Collapsible && !open {
 			data-closed
+		}
+		if p.Remember && p.Collapsible && id != "" {
+			data-kit-remember={ id }
 		}
 		{ p.Attributes... }
 	>
 		if p.Label != "" && p.Collapsible {
-			<button type="button" class="kit-sidebar-label kit-sidebar-group-toggle" data-kit-sidebar-group aria-expanded={ strconv.FormatBool(p.Open) } aria-controls={ id }>
+			<button type="button" class="kit-sidebar-label kit-sidebar-group-toggle" data-kit-sidebar-group aria-expanded={ strconv.FormatBool(open) } aria-controls={ id }>
 				<span>{ p.Label }</span>
 				@icon.Icon("ti-chevron-down", icon.Props{Class: "kit-sidebar-group-chevron"})
 			</button>
@@ -273,13 +330,22 @@ type ItemProps struct {
 	CountTitle   string
 	CountVariant CountVariant // the badge's colour; default CountDanger (red)
 	Trailing     string       // icon after the label, e.g. "ti-chevron-right"; hidden when collapsed
+	// Actions are the entries of a menu (dropdown items: rename, pin, delete) opened by a "⋯" button at the end
+	// of the item. The button is a tab stop of its own after the link, shown on hover and focus (always on
+	// touch screens) and hidden when the sidebar is collapsed; Esc closes the menu and returns focus to it.
+	Actions      templ.Component
+	ActionsLabel string // aria-label of the button; default "More actions: <Label>"
 	ID           string
 	Class        string
 	Attributes   templ.Attributes
 }
 
 templ Item(p ItemProps) {
-	<li>
+	<li
+		if p.Actions != nil {
+			class="kit-sidebar-item"
+		}
+	>
 		<a
 			href={ templ.URL(p.Href) }
 			if p.ID != "" {
@@ -306,6 +372,24 @@ templ Item(p ItemProps) {
 				@icon.Icon(p.Trailing, icon.Props{Class: "kit-sidebar-hide-collapsed text-secondary ms-auto"})
 			}
 		</a>
+		if p.Actions != nil {
+			<div class="dropdown kit-sidebar-actions">
+				<button
+					type="button"
+					class="kit-sidebar-actions-button"
+					data-bs-toggle="dropdown"
+					data-bs-popper-config='{"strategy":"fixed"}'
+					aria-expanded="false"
+					aria-haspopup="true"
+					aria-label={ kit.Or(p.ActionsLabel, kit.T(ctx).MoreActions+": "+p.Label) }
+				>
+					@icon.Icon("ti-dots")
+				</button>
+				<div class="dropdown-menu dropdown-menu-end">
+					@p.Actions
+				</div>
+			</div>
+		}
 	</li>
 }
 
