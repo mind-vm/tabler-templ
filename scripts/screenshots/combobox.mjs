@@ -213,6 +213,17 @@ const MODEL = "#combobox-model";
   check(!s.open && s.value === "de" && s.shown === "Deutsch", `keyboard choice without search: ${s.value}`);
   const posted = await page.evaluate(() => [...new FormData(document.querySelector("#combobox-form")).entries()].map(([k, v]) => `${k}=${v}`));
   check(posted.join() === "model=haiku,language=de", `the form carries each value once: ${posted}`);
+  // The same in an htmx form: the browser's validation stops the request; with a choice it is sent once.
+  const sent = [];
+  page.on("request", (r) => { if (r.method() === "POST" && /\/combobox\/(htmx|echo)/.test(r.url())) sent.push(r.url()); });
+  await page.click("#combobox-htmx-form button[type=submit]");
+  await page.waitForTimeout(300);
+  check(sent.length === 0 && await page.evaluate(() => document.activeElement.id === "combobox-htmx-required" && document.querySelector("#combobox-htmx-required").getAttribute("aria-invalid") === "true"), `required empty in an hx-post form: no request, focus on the trigger (${sent.length} sent)`);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.click("#combobox-htmx-form button[type=submit]");
+  await page.waitForTimeout(300);
+  check(sent.length === 1 && sent[0].endsWith("/combobox/htmx"), `with a choice the htmx request is sent once (${sent.length})`);
   await Promise.all([page.waitForURL(/posted-model/), page.click("#combobox-form button[type=submit]")]);
   const note = (await page.textContent("#combobox-note")).replace(/\s+/g, " ").trim();
   check(note === "Posted: model=haiku language=de", `the server received the values: "${note}"`);

@@ -44,6 +44,26 @@ const comboboxSetup = `function (root) {
 		var isDisabled = function (o) { return o.getAttribute('aria-disabled') === 'true'; };
 		var usable = function (o) { return !o.hidden && !isDisabled(o); };
 		var current = null, active = null, isOpen = false;
+		// Required: the hidden input cannot be validated, so a visually hidden text input with the same value
+		// stands in (no name, so it posts nothing). The browser's own validation then blocks plain and htmx
+		// forms alike; the focus goes to the trigger.
+		var validity = null;
+		if (el.hasAttribute('data-combobox-required') && !disabled) {
+			validity = document.createElement('input');
+			validity.type = 'text';
+			validity.className = 'combobox-native';
+			validity.tabIndex = -1;
+			validity.required = true;
+			validity.autocomplete = 'off';
+			validity.setAttribute('aria-hidden', 'true');
+			validity.setAttribute('data-combobox-validity', '');
+			validity.addEventListener('invalid', function () {
+				trigger.classList.add('is-invalid');
+				trigger.setAttribute('aria-invalid', 'true');
+				setTimeout(function () { trigger.focus(); }, 0);
+			});
+			ui.appendChild(validity);
+		}
 		var controller = function () { return query || trigger; };
 
 		var render = function () {
@@ -72,6 +92,7 @@ const comboboxSetup = `function (root) {
 			opts.forEach(function (x) { x.setAttribute('aria-selected', x === o ? 'true' : 'false'); });
 			input.value = o ? o.getAttribute('data-value') : '';
 			render();
+			if (validity) validity.value = input.value;
 			trigger.classList.remove('is-invalid');
 			trigger.removeAttribute('aria-invalid');
 			if (fire && input.value !== before) {
@@ -216,9 +237,8 @@ const comboboxSetup = `function (root) {
 	});
 }`
 
-// comboboxDocument is the document-level part (plugin.Once): a click outside closes an open list, a form
-// that is reset restores its Comboboxes, and a submit with a required Combobox left empty stops and
-// marks the trigger (the hidden input has nothing the browser could validate).
+// comboboxDocument is the document-level part (plugin.Once): a click outside closes an open list and a
+// form that is reset restores its Comboboxes.
 const comboboxDocument = `document.addEventListener('pointerdown', function (e) {
 	Array.prototype.forEach.call(document.querySelectorAll('[data-kit-combobox][data-open]'), function (el) {
 		if (!el.contains(e.target)) el.dispatchEvent(new CustomEvent('kit-combobox-close'));
@@ -229,16 +249,4 @@ document.addEventListener('reset', function (e) {
 	setTimeout(function () {
 		Array.prototype.forEach.call(e.target.querySelectorAll('[data-kit-combobox]'), function (el) { el.dispatchEvent(new CustomEvent('kit-combobox-reset')); });
 	}, 0);
-});
-document.addEventListener('submit', function (e) {
-	var bad = null;
-	Array.prototype.forEach.call(e.target.querySelectorAll ? e.target.querySelectorAll('[data-kit-combobox][data-combobox-required]') : [], function (el) {
-		var input = el.querySelector('[data-combobox-input]'), trigger = el.querySelector('[data-combobox-trigger]');
-		if (input && !input.disabled && !input.value && trigger) {
-			trigger.classList.add('is-invalid');
-			trigger.setAttribute('aria-invalid', 'true');
-			bad = bad || trigger;
-		}
-	});
-	if (bad) { e.preventDefault(); e.stopPropagation(); bad.focus(); }
-}, true);`
+});`
