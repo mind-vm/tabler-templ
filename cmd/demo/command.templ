@@ -1,0 +1,135 @@
+package main
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/command"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/icon"
+)
+
+// The command palette demo: static pages and actions filtered in the browser, chats found by a Source that
+// htmx asks 150 ms after the last key, a Trigger in a sidebar-wide column, and the shortcut help.
+
+type commandChat struct{ Title, When, Words string }
+
+var commandChats = []commandChat{
+	{"Quarterly report draft", "Today", "finance numbers q3"},
+	{"Trip to Lisbon", "Yesterday", "travel hotel flights"},
+	{"Regex for invoice numbers", "2 days ago", "code regular expression"},
+	{"Meeting notes: roadmap", "3 days ago", "planning product"},
+	{"Ideas for the newsletter", "Last week", "marketing writing"},
+	{"Explain the Raft protocol", "Last week", "distributed consensus"},
+	{"Recipe: Käsespätzle", "2 weeks ago", "cooking dinner"},
+	{"Translate the contract (DE to EN)", "2 weeks ago", "legal translation"},
+	{"SQL: monthly active users", "3 weeks ago", "database analytics"},
+	{"Birthday speech for Anna", "A month ago", "writing party"},
+	{"Why is my build slow?", "A month ago", "go compile performance"},
+	{"Spanish verbs, past tense", "2 months ago", "language learning"},
+}
+
+func commandGroups() []command.Group {
+	return []command.Group{
+		{Label: "Pages", Items: []command.Item{
+			{Text: "Dashboard", Icon: "ti-home", Href: "/dashboard", Hint: "Overview", Keywords: "start home"},
+			{Text: "Sound demo", Icon: "ti-volume", Href: "/sound", Hint: "Interface sounds"},
+			{Text: "Motion demo", Icon: "ti-player-play", Href: "/motion", Hint: "Enter and leave animations"},
+			{Text: "Settings", Icon: "ti-settings", Href: "/settings", Keywords: "preferences"},
+		}},
+		{Label: "Actions", Items: []command.Item{
+			{Text: "New chat", Icon: "ti-plus", Href: "/command?done=new-chat", Shortcut: "mod+shift+o", NoRecent: true},
+			{Text: "Sign out", Icon: "ti-logout", Action: "/command/sign-out", Values: map[string]string{"csrf": "demo"}, Keywords: "log out"},
+			{Text: "Show keyboard shortcuts", Icon: "ti-keyboard", Attributes: command.Open("command-shortcuts"), Keywords: "help keys"},
+		}},
+	}
+}
+
+func commandRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /command", func(w http.ResponseWriter, r *http.Request) {
+		note := ""
+		switch q := r.URL.Query(); {
+		case q.Get("chat") != "":
+			note = "You opened the chat “" + q.Get("chat") + "”."
+		case q.Get("done") != "":
+			note = "The action “" + q.Get("done") + "” ran."
+		}
+		commandPage(note).Render(r.Context(), w)
+	})
+	mux.HandleFunc("GET /command/search", func(w http.ResponseWriter, r *http.Request) {
+		q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+		var items []command.Item
+		for _, c := range commandChats {
+			if q != "" && strings.Contains(strings.ToLower(c.Title+" "+c.Words), q) {
+				items = append(items, command.Item{Text: c.Title, Hint: c.When, Icon: "ti-message", Href: "/command?chat=" + strings.ReplaceAll(strings.ToLower(c.Title), " ", "-")})
+			}
+		}
+		w.Header().Set("Vary", "HX-Request")
+		command.Results(command.Group{Label: "Chats", Items: items}).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /command/sign-out", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/command?done=sign-out", http.StatusSeeOther)
+	})
+}
+
+templ commandPage(note string) {
+	{{ p := frameProps("", "Command palette") }}
+	{{ p.Head = templ.Join(htmx.Library(), assets()) }}
+	{{ p.Scripts = templ.Join(scripts(), htmx.Setup()) }}
+	{{
+		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Command palette",
+			Description: "One keyboard entry point: press Ctrl+K (⌘K on a Mac) or use the field. Pages and actions are filtered in the browser; chats come from the server through htmx, 150 ms after the last key.",
+			Actions:     command.Trigger(command.TriggerProps{Class: "w-auto"})})
+	}}
+	@layout.Page(p) {
+		<div class="row row-cards">
+			<div class="col-lg-6">
+				<div class="card">
+					<div class="card-header"><h3 class="card-title">Try it</h3></div>
+					<div class="card-body">
+						<ul class="mb-0">
+							<li>Type <kbd>new</kbd> or <kbd>report</kbd>: the pages and actions that match show at once, the chats follow from <code>/command/search</code>.</li>
+							<li>Arrow keys, <kbd>Home</kbd>, <kbd>End</kbd> move; <kbd>Enter</kbd> opens; <kbd>Esc</kbd> closes.</li>
+							<li>Open a page or a chat, then open the palette again: it is listed under Recent.</li>
+							<li>With the field empty, nothing is asked of the server.</li>
+							<li>On a phone the palette is a sheet over the whole screen.</li>
+						</ul>
+						<div class="btn-list mt-3">
+							<button type="button" class="btn" { command.Open("command-palette")... }>
+								@icon.Icon("ti-command")
+								Open the palette
+							</button>
+							<button type="button" class="btn" { command.Open("command-shortcuts")... }>
+								@icon.Icon("ti-keyboard")
+								Keyboard shortcuts
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-lg-6">
+				<div class="card">
+					<div class="card-header"><h3 class="card-title">In a sidebar</h3></div>
+					<div class="card-body">
+						<div style="max-width:16rem">
+							@command.Trigger(command.TriggerProps{})
+						</div>
+					</div>
+				</div>
+				if note != "" {
+					<div class="alert alert-info mt-3" role="status" id="command-note">{ note }</div>
+				}
+			</div>
+		</div>
+		@command.Palette(command.Props{Groups: commandGroups(), Source: "/command/search", RecentKey: "demo"})
+		@command.Shortcuts(command.ShortcutsProps{Groups: []command.ShortcutGroup{command.ShortcutsOf("Actions", commandGroups()...)}})
+	}
+}
+
+templ commandLink() {
+	<a href="/command" class="btn">
+		@icon.Icon("ti-command")
+		Command palette
+	</a>
+}

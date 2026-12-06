@@ -108,6 +108,7 @@ func handler() http.Handler {
 	motionRoutes(mux)
 	gameRoutes(mux)
 	soundRoutes(mux)
+	commandRoutes(mux)
 	if vendorDir != "" {
 		mux.Handle("GET /npm/", http.StripPrefix("/npm/", http.FileServer(http.Dir(vendorDir))))
 	}

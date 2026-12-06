@@ -1,0 +1,303 @@
+// Package command is a command palette: a dialog with a search field and a list, opened by ⌘K or Ctrl+K,
+// for the pages, actions and records of an app. Static entries are filtered in the browser; an optional
+// Source is asked through htmx for records (chats, contacts, documents) while the user types.
+//
+//	@command.Palette(command.Props{
+//		Groups: []command.Group{
+//			{Label: "Pages", Items: []command.Item{{Text: "Dashboard", Icon: "ti-home", Href: "/"}}},
+//			{Label: "Actions", Items: []command.Item{{Text: "New chat", Icon: "ti-plus", Href: "/chats/new", Shortcut: "mod+shift+o"}}},
+//		},
+//		Source: "/search", // handler: command.Results(groups...)
+//	})
+//	@command.Trigger(command.TriggerProps{}) // in the sidebar, looks like a search field
+//	@command.Shortcuts(command.ShortcutsProps{}) // ⌘/
+//
+// The palette follows the ARIA combobox pattern: the field keeps the focus, the arrow keys, Home and End move
+// "aria-activedescendant" through the options, Enter opens one, Esc closes, and the number of results is
+// read out. It is a native <dialog> (a sheet over the whole screen below 576 px) and needs no script
+// beyond the one it renders itself.
+package command
+
+import (
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+var styles = csp.Sheet("command", css)
+
+templ body(it Item) {
+	if it.Icon != "" {
+		@icon.Icon(it.Icon, icon.Props{Class: "kit-command-icon"})
+	}
+	<span class="kit-command-text">{ it.Text }</span>
+	if it.Hint != "" {
+		<span class="kit-command-hint">{ it.Hint }</span>
+	}
+	if it.Shortcut != "" {
+		@keys(it.Shortcut, "kit-command-keys")
+	}
+}
+
+// keys is a key combination as <kbd> elements; a Mac's script writes ⌘ ⇧ ⌥ in place of the names.
+templ keys(combo, class string) {
+	<kbd class={ kit.Classes("kbd-group", class) } data-command-kbd={ combo }>
+		for _, k := range keyLabels(ctx, combo) {
+			<kbd>{ k }</kbd>
+		}
+	</kbd>
+}
+
+templ option(it Item) {
+	if it.Href != "" {
+		<a
+			role="option"
+			class="kit-command-item"
+			href={ templ.URL(it.Href) }
+			tabindex="-1"
+			aria-selected="false"
+			if it.Keywords != "" {
+				data-command-keywords={ it.Keywords }
+			}
+			if it.Shortcut != "" {
+				data-command-keys={ it.Shortcut }
+				aria-keyshortcuts={ ariaKeys(it.Shortcut) }
+			}
+			if it.NoRecent {
+				data-command-norecent
+			}
+			{ itemAttrs(it)... }
+		>
+			@body(it)
+		</a>
+	} else if it.Action != "" {
+		<form role="none" method={ method(it.Method) } action={ templ.URL(it.Action) } class="kit-command-form">
+			for _, k := range sortedKeys(it.Values) {
+				<input type="hidden" name={ k } value={ it.Values[k] }/>
+			}
+			<button
+				type="submit"
+				role="option"
+				class="kit-command-item"
+				tabindex="-1"
+				aria-selected="false"
+				if it.Keywords != "" {
+					data-command-keywords={ it.Keywords }
+				}
+				if it.Shortcut != "" {
+					data-command-keys={ it.Shortcut }
+					aria-keyshortcuts={ ariaKeys(it.Shortcut) }
+				}
+				{ itemAttrs(it)... }
+			>
+				@body(it)
+			</button>
+		</form>
+	} else {
+		<button
+			type="button"
+			role="option"
+			class="kit-command-item"
+			tabindex="-1"
+			aria-selected="false"
+			if it.Keywords != "" {
+				data-command-keywords={ it.Keywords }
+			}
+			if it.Shortcut != "" {
+				data-command-keys={ it.Shortcut }
+				aria-keyshortcuts={ ariaKeys(it.Shortcut) }
+			}
+			{ itemAttrs(it)... }
+		>
+			@body(it)
+		</button>
+	}
+}
+
+templ groups(gs []Group) {
+	for _, g := range gs {
+		if len(g.Items) > 0 {
+			if g.Label != "" {
+				<div role="group" aria-label={ g.Label } class="kit-command-group">
+					<div class="kit-command-label" aria-hidden="true">{ g.Label }</div>
+					for _, it := range g.Items {
+						@option(it)
+					}
+				</div>
+			} else {
+				<div role="group" class="kit-command-group">
+					for _, it := range g.Items {
+						@option(it)
+					}
+				</div>
+			}
+		}
+	}
+}
+
+// Results renders what a Palette's Source answers: groups of items, each a link, a form or a button. An
+// empty list renders nothing, which clears the earlier results. Mark the handler's response as HTML and
+// send the query's results only; the palette's script does the rest.
+templ Results(gs ...Group) {
+	@groups(gs)
+}
+
+// Palette is the command palette: a <dialog> with a search field and a list. Put it once on a page, e.g. in
+// the layout, and open it with Trigger, Open or the hotkey.
+templ Palette(p Props) {
+	{{ pid := id(p.ID, DefaultID) }}
+	{{ t := kit.T(ctx).Command }}
+	{{ label := kit.Or(p.Label, t.Label) }}
+	{{ placeholder := kit.Or(p.Placeholder, t.Placeholder) }}
+	<dialog
+		id={ pid }
+		class={ kit.Classes("kit-command", p.Class) }
+		aria-label={ label }
+		data-kit-command
+		data-command-config={ configOf(ctx, p) }
+		if !p.NoHotkey {
+			data-command-hotkey={ kit.Or(p.Hotkey, DefaultHotkey) }
+		}
+		{ kit.Without(p.Attributes, "id", "aria-label")... }
+	>
+		<div class="kit-command-panel">
+			<div class="kit-command-search">
+				@icon.Icon("ti-search", icon.Props{Class: "kit-command-search-icon"})
+				<input
+					type="text"
+					class="kit-command-input"
+					role="combobox"
+					aria-expanded="true"
+					aria-controls={ pid + "-list" }
+					aria-autocomplete="list"
+					aria-label={ placeholder }
+					placeholder={ placeholder }
+					autocomplete="off"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					enterkeyhint="go"
+					if p.Source != "" {
+						name={ param(p.SourceParam) }
+						hx-get={ p.Source }
+						if p.SourceOnOpen {
+							hx-trigger="input changed delay:150ms, kit-command-open"
+						} else {
+							hx-trigger="input changed delay:150ms"
+						}
+						hx-target={ "#" + pid + "-remote" }
+						hx-swap="innerHTML"
+						hx-sync="this:replace"
+						hx-indicator={ "#" + pid + "-busy" }
+						hx-push-url="false"
+					}
+				/>
+				if p.Source != "" {
+					<span id={ pid + "-busy" } class="spinner-border spinner-border-sm kit-command-busy" aria-hidden="true"></span>
+				}
+				<kbd class="kit-command-esc" aria-hidden="true">Esc</kbd>
+				<button type="button" class="btn-close kit-command-close" data-command-close aria-label={ kit.T(ctx).Close }></button>
+			</div>
+			<div id={ pid + "-list" } role="listbox" class="kit-command-list" aria-label={ label }>
+				<div data-command-recent></div>
+				<div data-command-static>
+					@groups(p.Groups)
+				</div>
+				<div id={ pid + "-remote" } data-command-remote></div>
+			</div>
+			<div class="kit-command-empty" data-command-empty hidden>{ t.Results.Form(kit.PluralZero) }</div>
+			<div class="kit-command-foot" aria-hidden="true">
+				<span><kbd>↑</kbd><kbd>↓</kbd> { t.Navigate }</span>
+				<span><kbd>↵</kbd> { t.Open }</span>
+				<span><kbd>Esc</kbd> { kit.T(ctx).Close }</span>
+			</div>
+			<div class="visually-hidden" role="status" aria-live="polite" data-command-status></div>
+		</div>
+	</dialog>
+	@styles
+	@Script()
+}
+
+// Trigger is a button that looks like a search field and opens the palette, for a sidebar or header. It
+// names the hotkey at its right.
+templ Trigger(p TriggerProps) {
+	{{ t := kit.T(ctx).Command }}
+	{{ combo := kit.Or(p.Keys, DefaultHotkey) }}
+	<button
+		type="button"
+		class={ kit.Classes("btn kit-command-trigger", p.Class) }
+		data-command-open={ id(p.For, DefaultID) }
+		aria-haspopup="dialog"
+		if !p.NoKeys {
+			aria-keyshortcuts={ ariaKeys(combo) }
+		}
+		{ kit.Without(p.Attributes, "type")... }
+	>
+		@icon.Icon("ti-search")
+		<span class="kit-command-trigger-text">{ kit.Or(p.Text, t.Placeholder) }</span>
+		if !p.NoKeys {
+			@keys(combo, "kit-command-trigger-keys")
+		}
+	</button>
+	@styles
+	@Script()
+}
+
+templ shortcutRow(s Shortcut) {
+	<div class="kit-command-shortcut">
+		<span>{ s.Text }</span>
+		@keys(s.Keys, "")
+	</div>
+}
+
+// Shortcuts is a small dialog that lists the shortcuts of the app, opened by ⌘/ (Ctrl+/). It lists the
+// groups the app gives it; ShortcutsOf makes a group from the palette's items that have a Shortcut.
+templ Shortcuts(p ShortcutsProps) {
+	{{ sid := id(p.ID, "command-shortcuts") }}
+	{{ t := kit.T(ctx).Command }}
+	{{ palette := kit.Or(p.PaletteHotkey, DefaultHotkey) }}
+	<dialog
+		id={ sid }
+		class={ kit.Classes("kit-command kit-command-help", p.Class) }
+		aria-labelledby={ sid + "-title" }
+		data-kit-command
+		if !p.NoHotkey {
+			data-command-hotkey={ kit.Or(p.Hotkey, ShortcutsHotkey) }
+		}
+		{ kit.Without(p.Attributes, "id", "aria-labelledby")... }
+	>
+		<div class="kit-command-panel">
+			<div class="kit-command-search">
+				<h3 id={ sid + "-title" } class="kit-command-title">{ kit.Or(p.Title, t.ShortcutsTitle) }</h3>
+				<button type="button" class="btn-close kit-command-close kit-command-close-always" data-command-close aria-label={ kit.T(ctx).Close }></button>
+			</div>
+			<div class="kit-command-list kit-command-shortcuts">
+				if !p.NoDefaults {
+					@shortcutRow(Shortcut{Keys: palette, Text: t.OpenPalette})
+					@shortcutRow(Shortcut{Keys: kit.Or(p.Hotkey, ShortcutsHotkey), Text: t.ShowShortcuts})
+				}
+				for _, g := range p.Groups {
+					if len(g.Shortcuts) > 0 {
+						<div role="group" aria-label={ g.Label } class="kit-command-group">
+							if g.Label != "" {
+								<div class="kit-command-label" aria-hidden="true">{ g.Label }</div>
+							}
+							for _, s := range g.Shortcuts {
+								@shortcutRow(s)
+							}
+						</div>
+					}
+				}
+			</div>
+		</div>
+	</dialog>
+	@styles
+	@Script()
+}
+
+// Script runs the palettes of the page: the hotkeys, the keyboard, the filter, the recent items and the
+// announcement of the results. Palette, Trigger and Shortcuts render it; it runs once per page.
+templ Script() {
+	@plugin.Once("command", js)
+}

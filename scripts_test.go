@@ -24,6 +24,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/split"
 	"github.com/mind-vm/tabler-templ/blocks/tables"
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/command"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/lightbox"
 	"github.com/mind-vm/tabler-templ/mapview"
@@ -44,6 +45,7 @@ func TestEveryScriptIsGuardedPerPage(t *testing.T) {
 	adv := tables.AdvancedProps{ID: "emp", Columns: []tables.Column{{Field: "sort-name", Label: "Name"}}}
 	for name, c := range map[string]templ.Component{
 		"modal/dialog":      templ.Join(modal.DialogScript(), modal.DialogScript()),
+		"command":           templ.Join(command.Palette(command.Props{}), command.Trigger(command.TriggerProps{}), command.Shortcuts(command.ShortcutsProps{})),
 		"form/password":     form.PasswordToggleScript(),
 		"modals/enables":    modals.ConfirmDelete(modals.ConfirmDeleteProps{Check: "Yes"}),
 		"modals/match":      modals.ChangePassword(modals.ChangePasswordProps{}),
