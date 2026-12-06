@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.33.0
+
+App pages without a page header (`main` landmark, `h1`), a sidebar with a fixed top and a scrolling list with
+per-item actions, a command palette (⌘K), `hx-confirm`/`hx-prompt` in the kit's dialog, and readable value axes in
+narrow horizontal SVG bar charts.
 
 - **`blocks/shell`, app pages (#185):** `Props.NoPageHeader` leaves out `.page-header`; `Props.HeaderTitle` puts the
   title into the sticky header (after the breadcrumbs, before `HeaderActions`); `Props.FullHeight` makes the page
