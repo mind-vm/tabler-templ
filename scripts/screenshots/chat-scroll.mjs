@@ -15,6 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const run = async (variant, path, win, name, width, height, reducedMotion) => {
   const tag = `${variant} ${name}${reducedMotion ? " reduced-motion" : ""}`;
+  if (process.env.ONLY && !tag.includes(process.env.ONLY)) return;
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: reducedMotion ? "reduce" : "no-preference" });
   const page = await ctx.newPage();
   const violations = [];

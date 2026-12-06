@@ -57,6 +57,18 @@ func ScrollScript() templ.Component { return plugin.Start("chat-scroll", scrollJ
 const scrollJS = `function () {
 	'use strict';
 	var THRESHOLD = 80; // px from the end that still counts as "at the end"
+	// The window's listeners are shared by all anchors and added once per page, so swapped content that
+	// brings anchors of its own adds none (an anchor leaves the list when it is no longer in the page).
+	// (onScroll cleans up an anchor that is gone.)
+	var reg = window.kitChatScroll;
+	if (!reg) {
+		reg = window.kitChatScroll = [];
+		var fan = function (m) {
+			return function () { reg.slice().forEach(function (a) { a[m === 'unlock' && !a.el.isConnected ? 'onScroll' : m](); }); };
+		};
+		window.addEventListener('scroll', fan('onScroll'), { passive: true });
+		['wheel', 'touchstart', 'keydown'].forEach(function (n) { window.addEventListener(n, fan('unlock'), { passive: true }); });
+	}
 	Array.prototype.forEach.call(document.querySelectorAll('[data-kit-scroll-anchor]:not([data-kit-ready])'), function (el) {
 		el.setAttribute('data-kit-ready', '');
 		var cand = null; // the nearest scrolling ancestor; null: the window
@@ -75,7 +87,7 @@ const scrollJS = `function () {
 			return root.scrollHeight > root.clientHeight + 1;
 		};
 		var se = function () { return useWin() ? root : cand; };
-		var targets = cand ? [cand, window] : [window];
+
 		var dist = function () { var s = se(); return s.scrollHeight - s.clientHeight - s.scrollTop; };
 		var btn = el.querySelector(':scope > .kit-scroll-anchor-end > .kit-scroll-anchor-button');
 		var dot = btn && btn.querySelector('.kit-scroll-anchor-dot');
@@ -144,18 +156,22 @@ const scrollJS = `function () {
 		// The reader takes over: a smooth scroll to the end stops holding the content.
 		var unlock = function () { lock = false; clearTimeout(lockTimer); };
 		var intents = ['wheel', 'touchstart', 'keydown'];
+		var me = { el: el, onScroll: function () { onScroll(); }, unlock: function () { unlock(); } };
 		var cleanup = function () {
 			if (ro) ro.disconnect();
 			clearTimeout(lockTimer);
-			targets.forEach(function (t) {
-				t.removeEventListener('scroll', onScroll);
-				intents.forEach(function (n) { t.removeEventListener(n, unlock); });
-			});
+			if (cand) {
+				cand.removeEventListener('scroll', onScroll);
+				intents.forEach(function (n) { cand.removeEventListener(n, unlock); });
+			}
+			var i = reg.indexOf(me);
+			if (i >= 0) reg.splice(i, 1);
 		};
-		targets.forEach(function (t) {
-			t.addEventListener('scroll', onScroll, { passive: true });
-			intents.forEach(function (n) { t.addEventListener(n, unlock, { passive: true }); });
-		});
+		if (cand) {
+			cand.addEventListener('scroll', onScroll, { passive: true });
+			intents.forEach(function (n) { cand.addEventListener(n, unlock, { passive: true }); });
+		}
+		reg.push(me);
 		if (btn) btn.addEventListener('click', function () { latest(true); });
 		el.addEventListener('` + ScrollLatestEvent + `', function (e) { latest(!!(e.detail && e.detail.smooth)); });
 		if (window.ResizeObserver) {
