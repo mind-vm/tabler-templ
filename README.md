@@ -227,7 +227,7 @@ in front compresses already.
 | `pattern` | `Pattern`: Tabler's background patterns (type, color, size, opacity) |
 | `payment` | `Payment(code)`: the 169 payment provider logos (needs `tabler-payments.css`) |
 | `prose` | `Prose` (rich text), `HTML` (checked HTML, e.g. rendered Markdown), `Callout` |
-| `htmx` | htmx for interactive components with their own endpoints: `Library` (head), `SSE` (head, after `Library`: htmx's server-sent events extension `htmx-ext-sse`, vendor group `htmx-sse`; `<div hx-ext="sse" sse-connect="/events" sse-swap="message">` swaps the data of each `message` event into the element, `sse-swap="name"` takes a named event), `Setup` (once per page: toast container, a dialog, 422 and `Error` responses swapped in, eval off, offline toast, Tabler after swaps), `DialogHeader` (title and a close button), `DialogBody`, `DialogFooter` (`Cancel: true` adds a Cancel button that closes the dialog) and `DialogClose` for the fragment swapped into the dialog; `Route` (an endpoint defined once: `Pattern` for the mux, `URL` for the markup), `ID`, `Target`, `Vals`, `Query`, `On` (hx-trigger for events from the body); `Respond` (headers before the body, `Vary: HX-Request`, `Status`, `Trigger`, `Retarget`, `Reswap`, `PushURL`, `OOB`, `Toast`, `CloseDialog`, `FullPage`, `Frame.Page` for requests without htmx; render errors are logged), `Error` with the real status (`Fail`, rules from domain errors with `Is`; `ErrorLog` takes the logger for the errors it logs, nil logs nothing), `Redirect` (local paths only, `LocalPath`; `RedirectExternal`), `Vary`; `CheckRoutes` and `CheckSelectors` (contract tests: routes registered; ids unique, every `#id` of `hx-target`, `hx-include`, `hx-indicator`, `hx-disabled-elt`, `hx-swap-oob` on the page) |
+| `htmx` | htmx for interactive components with their own endpoints: `Library` (head), `SSE` (head, after `Library`: htmx's server-sent events extension `htmx-ext-sse`, vendor group `htmx-sse`; `<div hx-ext="sse" sse-connect="/events" sse-swap="message">` swaps the data of each `message` event into the element, `sse-swap="name"` takes a named event), `Setup` (once per page: toast container, a dialog, a question dialog for `hx-confirm` and `hx-prompt`, 422 and `Error` responses swapped in, eval off, offline toast, Tabler after swaps), `DialogHeader` (title and a close button), `DialogBody`, `DialogFooter` (`Cancel: true` adds a Cancel button that closes the dialog) and `DialogClose` for the fragment swapped into the dialog; `Route` (an endpoint defined once: `Pattern` for the mux, `URL` for the markup), `ID`, `Target`, `Vals`, `Query`, `On` (hx-trigger for events from the body); `Respond` (headers before the body, `Vary: HX-Request`, `Status`, `Trigger`, `Retarget`, `Reswap`, `PushURL`, `OOB`, `Toast`, `CloseDialog`, `FullPage`, `Frame.Page` for requests without htmx; render errors are logged), `Error` with the real status (`Fail`, rules from domain errors with `Is`; `ErrorLog` takes the logger for the errors it logs, nil logs nothing), `Redirect` (local paths only, `LocalPath`; `RedirectExternal`), `Vary`; `CheckRoutes` and `CheckSelectors` (contract tests: routes registered; ids unique, every `#id` of `hx-target`, `hx-include`, `hx-indicator`, `hx-disabled-elt`, `hx-swap-oob` on the page) |
 | `markdown` | `Markdown(src)`: GitHub-flavoured Markdown (tables, task lists, autolinks) in a `Prose`, `HTML(src)`; raw HTML and `javascript:` links are dropped, so it is safe for user or model text (goldmark). `Strict(src)` / `StrictHTML(src)` also turn links into their text and images into their alt text, so nothing leads to another site or loads a file from outside |
 | `social` | `Social`: brand icons of the socials stylesheet (sizes, grey) |
 | `sidebar` | `Sidebar` (fixed left, collapsible to icons, a sheet on small screens), `Header`, `Brand`, `Switcher` (workspace or team with a dropdown, in place of the brand), `Content`, `Group` (optionally `Collapsible`), `Item` (icon, active, count badge: red, or neutral or primary with `CountVariant`), `Separator`, `Footer`, `User` (dropdown), `Trigger` (menu and collapse buttons for the page header), `Styles`, `Script`, `Collapsed(r)` |
@@ -340,6 +340,21 @@ templ customersPage(r *http.Request, l *listpage.List, rows []Customer) {
 
 `shell.Page` renders the kit's CSS before `Head`, so the app's theme overrides it, and the sidebar
 script after `Scripts`. Texts come from `kit.Messages` (Search, Reset, "of", Breadcrumbs, Edit, Cancel, Create, NoEntries, SignIn, Username, Password …).
+
+The content is `<main id="kit-content" tabindex="-1">` (the target of the skip link and of `shell.Boost`) and the
+page heading is the page's one `<h1 class="page-title">`. An app page without a page header, such as a chat, a mail
+view or an editor, sets `NoPageHeader` and `FullHeight`:
+
+```go
+shell.Props{Title: "Chat", NoPageHeader: true, FullHeight: true,
+	HeaderTitle:   renameTitle(chat), // phrasing content, the shell wraps it in the <h1>
+	HeaderActions: shareButton(chat)}
+```
+
+`NoPageHeader` leaves out `.page-header` (the title goes into the sticky header as `HeaderTitle`, after the
+breadcrumbs; without it the heading stays as a visually hidden `<h1>`), `FullHeight` makes the page `100dvh` high:
+`.page-body` takes the space below the header, so the app can pin a composer to the bottom and scroll a list above
+it (give that list `min-height:0;overflow:auto`).
 
 ### Partial navigation (opt-in)
 
@@ -674,6 +689,14 @@ a middleware that also sends the header). Without a nonce they render as before.
 event handlers (`onclick=` …), so scripts need no `'unsafe-inline'`. Apps should not either: a question before a
 form is sent is `data-kit-confirm="…"` on the form or button (`rowedit.Script`), not `onsubmit="return confirm(…)"`,
 which the policy blocks and htmx's `hx-boost` passes over; a typed confirmation is `detail.TypedConfirm`.
+With `htmx.Setup` on the page, `hx-confirm` and `hx-prompt` are asked in the kit's dialog (`#htmx-confirm`, a `<dialog>`,
+so it also works inside an open modal) instead of the browser's `confirm()` and `prompt()`: the texts come from
+`kit.Messages` (`ConfirmTitle`, `Confirm`, `Cancel`, `TypeToConfirm`), Esc and Cancel drop the request, the focus goes
+into the dialog and back, and it works with `shell.Boost`. Per element (or an ancestor):
+`data-kit-confirm-variant="danger"` (a Tabler color for the button, default primary), `data-kit-confirm-title`,
+`data-kit-confirm-label`, and with `hx-prompt` `data-kit-confirm-match="acme"`: the button stays disabled until that
+text is typed ("type the name to confirm"). The answer of a prompt is sent as `HX-Prompt`, as before. Without
+`Setup` (or a browser without `<dialog>`), htmx's native dialogs stay. Plain forms keep `data-kit-confirm`.
 `csp_test.go` fails on an inline handler in the packages and examples.
 
 ```go

@@ -16,11 +16,14 @@ import (
 	"github.com/mind-vm/tabler-templ/toast"
 )
 
-// Ids of the page-wide elements Setup renders: the toast container and the dialog.
+// Ids of the page-wide elements Setup renders: the toast container, the dialog and the confirm dialog.
 const (
 	ToastsID        = "htmx-toasts"
 	DialogID        = "htmx-dialog"
 	DialogContentID = "htmx-dialog-content"
+	// ConfirmID is the <dialog> that asks hx-confirm and hx-prompt (not the Tabler modal of DialogID: it is
+	// a separate element, so a question asked inside an open dialog does not close that one).
+	ConfirmID = "htmx-confirm"
 )
 
 // RegionTarget is the HX-Target of the shell's partial navigation (blocks/shell, shell.RegionID).
