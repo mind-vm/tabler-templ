@@ -188,6 +188,15 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		{"form.Check", func(a templ.Attributes) templ.Component { return form.Check(form.CheckProps{Attributes: a}) }},
 		{"form.CheckInput", func(a templ.Attributes) templ.Component { return form.CheckInput(form.CheckProps{Attributes: a}) }},
 		{"form.ColorCheck", func(a templ.Attributes) templ.Component { return form.ColorCheck(form.ColorCheckProps{Attributes: a}) }},
+		{"form.Combobox", func(a templ.Attributes) templ.Component {
+			return form.Combobox(form.ComboboxProps{Attributes: a, ID: "c", Name: "n", Label: "L", Placeholder: "P"})
+		}},
+		{"form.ComboboxGroup", func(a templ.Attributes) templ.Component {
+			return form.ComboboxGroup(form.ComboboxGroupProps{Attributes: a, Label: "G"})
+		}},
+		{"form.ComboboxOption", func(a templ.Attributes) templ.Component {
+			return form.ComboboxOption(form.ComboboxOptionProps{Attributes: a, Value: "v", Title: "T", Icon: "ti-star", Disabled: true, DisabledReason: "R"})
+		}},
 		{"form.Field", func(a templ.Attributes) templ.Component { return form.Field(form.FieldProps{Attributes: a}) }},
 		{"form.Fieldset", func(a templ.Attributes) templ.Component { return form.Fieldset(form.FieldsetProps{Attributes: a}) }},
 		{"form.Group", func(a templ.Attributes) templ.Component { return form.Group(form.GroupProps{Attributes: a}) }},

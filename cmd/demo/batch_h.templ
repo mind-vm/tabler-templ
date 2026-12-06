@@ -21,6 +21,7 @@ func batchHPages() map[string]templ.Component {
 	return map[string]templ.Component{
 		"sparkline":         sparklinePage(),
 		"clipboard":         clipboardPage(),
+		"combobox":          comboboxPage(nil),
 		"scroll-spy":        scrollSpyPage(),
 		"segmented-control": segmentedControlPage(),
 		"nav-overflow":      navOverflowPage(),
