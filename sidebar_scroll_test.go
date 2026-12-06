@@ -76,6 +76,8 @@ func TestSidebarItemActions(t *testing.T) {
 		".kit-sidebar-item:hover .kit-sidebar-actions-button,.kit-sidebar-item:focus-within .kit-sidebar-actions-button,.kit-sidebar-actions-button[aria-expanded=true]{opacity:1}",
 		"@media (hover:none),(pointer:coarse){.kit-sidebar-actions-button{opacity:1}}",
 		".kit-sidebar[data-collapsed] .kit-sidebar-actions{display:none}",
+		// An open menu lifts its item above the following ones (#199); the class is the fallback without :has.
+		".kit-sidebar-item:has(.dropdown-menu.show),.kit-sidebar-item.kit-sidebar-item-open{z-index:5}",
 	} {
 		assert.Contains(t, css, want)
 	}
