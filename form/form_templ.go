@@ -4,7 +4,7 @@
 
 // Package form renders Tabler form controls: a Field (label, control, hint, error), the controls
 
-// Input, Select, Textarea, Check, Range, NumberInput, OTP and Strength, input groups and icons,
+// Input, Select, Combobox, Textarea, Check, Range, NumberInput, OTP and Strength, input groups and icons,
 
 // select groups, image and color checks, floating labels and fieldsets. Labels and controls are linked
 

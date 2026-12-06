@@ -113,7 +113,7 @@ var Pages = []Page{
 	{Name: "code-block", Title: "Code block", Group: "Components and elements", Note: "New in Tabler 1.8."},
 	{Name: "colors", Title: "Colors", Group: "Components and elements", Description: "The full color palette, with hex values, and a gradient builder.", Status: Partial, Note: "Tabler 1.8 rebuilt the preview page (shades, contrast); the demo shows the 1.7 page."},
 	{Name: "colors-contrast", Title: "Color contrast", Group: "Components and elements", Note: "New in Tabler 1.8."},
-	{Name: "combobox", Title: "Combobox", Group: "Components and elements", Note: "New in Tabler 1.8."},
+	{Name: "combobox", Title: "Combobox", Group: "Components and elements", Description: "A searchable picker: a button with the current option opens a list with search, groups, icons, descriptions and badges.", Status: Done},
 	{Name: "confetti", Title: "Confetti", Group: "Components and elements", Description: "Confetti pours a short shower of colored pieces over the page to celebrate a finished task, a signup or a first success.", Status: Done},
 	{Name: "datagrid", Title: "Data grid", Group: "Components and elements", Description: "A data grid lays out label/value pairs in a compact, aligned grid.", Status: Done},
 	{Name: "dropdowns", Title: "Dropdowns", Group: "Components and elements", Description: "Dropdown menus for actions, filters, and selections, always shown open here for reference.", Status: Done},

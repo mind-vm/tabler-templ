@@ -1,0 +1,249 @@
+package form
+
+import (
+	"context"
+	"fmt"
+
+
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+var comboboxStyles = csp.Sheet("combobox", comboboxCSS)
+
+// ComboboxProps are the settings of a Combobox, a picker after Tabler 1.8's: a button with the current
+// option opens a popover with a search field and a list of options (groups, an icon, a second line of text
+// and badges per option). Put ComboboxOption and ComboboxGroup inside it.
+type ComboboxProps struct {
+	// ID is the id of the control: the <select> without JavaScript, the trigger button with it, so a
+	// <label for> works either way.
+	ID string
+	// Name and Value are the field that is posted: a hidden input with the chosen option's value. Without
+	// JavaScript a <select> with the same options posts it. An option with Selected is chosen when there is no Value; when
+	// neither names an option, the first enabled one is chosen, unless there is a Placeholder.
+	Name  string
+	Value string
+	// Label names the control for screen readers (the trigger, the search field and the list); use it
+	// when no <label for> points at ID.
+	Label string
+	// Placeholder is what the trigger shows while no option is chosen, and adds an empty option (value "")
+	// in front of the others. It defaults to nothing: a Combobox always has a value.
+	Placeholder string
+	// Compact is a smaller trigger without border, to fit a toolbar (a chat composer, a table header).
+	Compact  bool
+	Disabled bool
+	Required bool
+	// NoSearch leaves out the search field, for a short list. The search is on by default and matches the
+	// title and the description of the options.
+	NoSearch bool
+	Class    string
+	// Attributes go on the outer element; the control's own attributes (class, data-kit-combobox) are
+	// added only where you did not set them.
+	Attributes templ.Attributes
+}
+
+// ComboboxGroupProps are the settings of a ComboboxGroup.
+type ComboboxGroupProps struct {
+	Label      string
+	Class      string
+	Attributes templ.Attributes // on the group in the list; the fallback's <optgroup> gets the label only
+}
+
+// ComboboxOptionProps are the settings of a ComboboxOption.
+type ComboboxOptionProps struct {
+	// Value is posted when the option is chosen.
+	Value string
+	// Title is the option's name, shown in the list and in the trigger.
+	Title string
+	// Description is a second, muted line of text; the search looks into it.
+	Description string
+	// Icon is the full class name of a Tabler icon ("ti-sparkles"), shown in the list and in the trigger.
+	Icon string
+	// Badges are short labels at the end of the line, e.g. the capabilities of a model ("Vision", "Fast").
+	Badges []string
+	// Disabled options are shown, cannot be chosen and are skipped by the arrow keys. DisabledReason says
+	// why ("Needs the Pro plan"): it is shown under the option and read out with it.
+	Disabled       bool
+	DisabledReason string
+	// Selected chooses the option when the Combobox has no Value (a Value wins).
+	Selected bool
+	Class    string
+	// Attributes go on the option in the list (e.g. hx-*, data-*).
+	Attributes templ.Attributes
+}
+
+type comboboxKey struct{}
+
+// comboboxState tells the options and groups, rendered once for the <select> and once for the list, which
+// of the two they are and which value is chosen.
+type comboboxState struct {
+	native bool
+	value  string
+}
+
+func comboboxOf(ctx context.Context) comboboxState {
+	s, _ := ctx.Value(comboboxKey{}).(comboboxState)
+	return s
+}
+
+// Combobox is a searchable picker (see ComboboxProps). It posts like any field and works without
+// JavaScript as a plain <select>.
+//
+//	@form.Combobox(form.ComboboxProps{Name: "model", Value: "fast", Label: "Model"}) {
+//		@form.ComboboxGroup(form.ComboboxGroupProps{Label: "Anthropic"}) {
+//			@form.ComboboxOption(form.ComboboxOptionProps{Value: "fast", Title: "Fast", Description: "Quick answers", Icon: "ti-sparkles", Badges: []string{"Cheap"}})
+//			@form.ComboboxOption(form.ComboboxOptionProps{Value: "deep", Title: "Deep", Disabled: true, DisabledReason: "Needs the Pro plan"})
+//		}
+//	}
+//
+// The control follows the ARIA combobox pattern: the arrow keys, Home and End move through the options,
+// Enter chooses, Esc closes and gives the focus back, typing filters. Below 576 px the list is a sheet over
+// the bottom of the screen. A change fires "change" on the hidden input, so htmx and form listeners see it.
+templ Combobox(p ComboboxProps) {
+	{{ t := kit.T(ctx).Combobox }}
+	<div { comboboxRootAttrs(ctx, p)... }>
+		<select
+			class={ kit.Classes("form-select kit-combobox-fallback", kit.If(p.Compact, "form-select-sm")) }
+			data-combobox-fallback
+			required?={ p.Required }
+			disabled?={ p.Disabled }
+			{ comboboxFallbackAttrs(p)... }
+		>
+			if p.Placeholder != "" {
+				<option value="">{ p.Placeholder }</option>
+			}
+			@comboboxMode(comboboxState{native: true, value: p.Value}) {
+				{ children... }
+			}
+		</select>
+		<input
+			type="hidden"
+			value={ p.Value }
+			disabled
+			if p.Name != "" {
+				name={ p.Name }
+			}
+			data-combobox-input
+		/>
+		<div class="kit-combobox-ui" data-combobox-ui hidden>
+			<button
+				type="button"
+				class={ kit.Classes("form-select combobox-toggle kit-combobox-trigger", kit.If(p.Compact, "form-select-sm")) }
+				aria-haspopup="listbox"
+				aria-expanded="false"
+				disabled?={ p.Disabled }
+				if p.Required {
+					aria-required="true"
+				}
+				if p.Label != "" {
+					aria-label={ p.Label }
+				}
+				data-combobox-trigger
+			>
+				<span class="kit-combobox-value" data-combobox-value></span>
+			</button>
+			<div class="kit-combobox-backdrop" data-combobox-backdrop hidden></div>
+			<div class="dropdown-menu combobox-menu kit-combobox-menu" data-combobox-menu hidden>
+				if !p.NoSearch {
+					<div class="kit-combobox-search">
+						@icon.Icon("ti-search", icon.Props{Class: "kit-combobox-search-icon"})
+						<input
+							type="text"
+							class="kit-combobox-input"
+							role="combobox"
+							aria-expanded="true"
+							aria-autocomplete="list"
+							aria-label={ kit.Or(p.Label, t.Search) }
+							placeholder={ t.Search }
+							autocomplete="off"
+							autocapitalize="off"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="done"
+							data-combobox-query
+						/>
+					</div>
+				}
+				<div role="listbox" tabindex="-1" class="combobox-list kit-combobox-list" aria-label={ kit.Or(p.Label, t.Search) } data-combobox-list>
+					@comboboxMode(comboboxState{value: p.Value}) {
+						{ children... }
+					}
+				</div>
+				<div class="kit-combobox-empty" data-combobox-empty hidden>{ t.Results.Form(kit.PluralZero) }</div>
+				<div class="visually-hidden" role="status" aria-live="polite" data-combobox-status></div>
+			</div>
+		</div>
+	</div>
+	@comboboxStyles
+	@ComboboxScript()
+}
+
+// ComboboxScript starts the Comboboxes of the page and of content swapped in by htmx. Combobox renders it;
+// it runs once per page.
+templ ComboboxScript() {
+	@plugin.Start("combobox", comboboxSetup)
+	@plugin.Once("combobox", comboboxDocument)
+}
+
+templ comboboxMode(s comboboxState) {
+	{{ ctx = context.WithValue(ctx, comboboxKey{}, s) }}
+	{ children... }
+}
+
+// ComboboxGroup is a labelled group of options: an <optgroup> in the fallback, a group in the list.
+templ ComboboxGroup(p ComboboxGroupProps) {
+	if comboboxOf(ctx).native {
+		<optgroup label={ p.Label }>
+			{ children... }
+		</optgroup>
+	} else {
+		<div { comboboxGroupAttrs(p)... }>
+			if p.Label != "" {
+				<div class="dropdown-header kit-combobox-label" aria-hidden="true">{ p.Label }</div>
+			}
+			{ children... }
+		</div>
+	}
+}
+
+// ComboboxOption is an option of a Combobox or of a ComboboxGroup.
+templ ComboboxOption(p ComboboxOptionProps) {
+	{{ s := comboboxOf(ctx) }}
+	{{ chosen := (s.value == "" && p.Selected) || (s.value != "" && s.value == p.Value) }}
+	if s.native {
+		<option
+			value={ p.Value }
+			selected?={ chosen }
+			disabled?={ p.Disabled }
+			if p.DisabledReason != "" {
+				title={ p.DisabledReason }
+			}
+		>{ p.Title }</option>
+	} else {
+		<div { comboboxOptionAttrs(p, chosen)... }>
+			if p.Icon != "" {
+				<span class="dropdown-item-indicator kit-combobox-icon" data-combobox-icon>
+					@icon.Icon(p.Icon)
+				</span>
+			}
+			<span class="kit-combobox-text">
+				<span class="kit-combobox-title" data-combobox-title>{ p.Title }</span>
+				if p.Description != "" {
+					<span class="kit-combobox-description" data-combobox-description>{ p.Description }</span>
+				}
+				if p.Disabled && p.DisabledReason != "" {
+					<span class="kit-combobox-reason" data-combobox-reason>{ fmt.Sprintf(kit.T(ctx).Combobox.Reason, p.DisabledReason) }</span>
+				}
+			</span>
+			if len(p.Badges) > 0 {
+				<span class="kit-combobox-badges">
+					for _, b := range p.Badges {
+						<span class="badge bg-secondary-lt">{ b }</span>
+					}
+				</span>
+			}
+		</div>
+	}
+}

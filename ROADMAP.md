@@ -8,9 +8,9 @@ A ticked box matches the Tabler original; *partial* means usable, with the missi
 
 | | Status |
 |---|---|
-| Components | 67 done, 0 partial, 7 open (of 74) |
+| Components | 68 done, 0 partial, 6 open (of 74) |
 | Blocks | 145 done, 0 partial, 34 open (of 179) |
-| Preview pages | 142 done, 4 partial, 12 open (of 158) |
+| Preview pages | 143 done, 4 partial, 11 open (of 158) |
 
 ## Plan
 
@@ -88,7 +88,7 @@ From the Tabler docs ([components](https://docs.tabler.io/ui/components), [forms
 - [x] [Tracking](https://docs.tabler.io/ui/components/tracking) — `tracking`
 - [x] [Trending](https://docs.tabler.io/ui/components/trending) (Trending) — `trending`
 - [x] [Color check](https://docs.tabler.io/ui/forms/color-check) — `form`
-- [ ] [Combobox](https://docs.tabler.io/ui/forms/combobox) — New in Tabler 1.8.
+- [x] [Combobox](https://docs.tabler.io/ui/forms/combobox) — `form`
 - [ ] [Dropzone](https://docs.tabler.io/ui/forms/dropzone) — New in Tabler 1.8.
 - [x] [Elements](https://docs.tabler.io/ui/forms/elements) (FormGroup, FormText, FormFooter, Select, InputGroup, Range, form/Check, form/InputIcon, form/InputMask) — `form`
 - [x] [Fieldset](https://docs.tabler.io/ui/forms/fieldset) — `form`
@@ -455,7 +455,7 @@ Every page of the [Tabler preview](https://preview.tabler.io/), rebuilt in `cmd/
 - [ ] [code-block](https://preview.tabler.io/code-block.html) Code block — New in Tabler 1.8.
 - [ ] [colors](https://preview.tabler.io/colors.html) Colors — partial, Tabler 1.8 rebuilt the preview page (shades, contrast); the demo shows the 1.7 page.
 - [ ] [colors-contrast](https://preview.tabler.io/colors-contrast.html) Color contrast — New in Tabler 1.8.
-- [ ] [combobox](https://preview.tabler.io/combobox.html) Combobox — New in Tabler 1.8.
+- [x] [combobox](https://preview.tabler.io/combobox.html) Combobox
 - [x] [confetti](https://preview.tabler.io/confetti.html) Confetti
 - [x] [datagrid](https://preview.tabler.io/datagrid.html) Data grid
 - [x] [dropdowns](https://preview.tabler.io/dropdowns.html) Dropdowns
