@@ -10,6 +10,7 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -61,6 +62,15 @@ func main() {
 		p.Compact = true
 		p.Panel = templ.Raw(`<aside id="notes">Notes of B</aside>`)
 	}, `<p id="body">Page B</p>`))
+	// A full-height page with an inner scroll area (a chat history) and a composer pinned below it.
+	var chat strings.Builder
+	for i := 0; i < 120; i++ {
+		chat.WriteString(`<p class="mb-2">Message ` + strconv.Itoa(i) + `</p>`)
+	}
+	mux.HandleFunc("GET /fullheight", page("Fullheight", func(p *shell.Props) {
+		p.NoPageHeader = true
+		p.FullHeight = true
+	}, `<div id="history" class="flex-fill overflow-auto" style="min-height:0">`+chat.String()+`</div><form id="composer" class="py-2"><input class="form-control" aria-label="Message"></form>`))
 	mux.HandleFunc("GET /full", page("Full", func(p *shell.Props) { p.FullLoad = true }, `<p id="body">Full load page</p>`))
 	mux.HandleFunc("GET /frame", page("Frame", func(p *shell.Props) {
 		p.Head = templ.Join(static.Head(files), htmx.Library(), templ.Raw(`<meta name="other" content="head">`))

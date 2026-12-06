@@ -1034,7 +1034,8 @@ const css = `.kit-skip-link{position:absolute;left:.5rem;top:-3rem;z-index:1100;
 .kit-shell-header .breadcrumb-item.active{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--tblr-body-color)}
 .kit-shell-actions{display:flex;flex:0 0 auto;align-items:center;gap:.5rem;margin-left:auto}
 .kit-shell-header-title{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.0625rem;font-weight:600;line-height:1.5}
-.kit-shell-full{height:100dvh;display:flex;flex-direction:column}
+.page:has(>.kit-shell-full){height:100dvh;min-height:0;overflow:hidden}
+.kit-shell-full{flex:1 1 0%;min-height:0;max-height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 .kit-shell-full>.kit-shell-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .kit-shell-full .page-body{flex:1 1 auto;min-height:0;margin-bottom:0;display:flex;flex-direction:column}
 .kit-shell-full .page-body>.container-xl{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
