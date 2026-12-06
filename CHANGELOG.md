@@ -27,6 +27,15 @@
   a dropdown per item: own tab stop, shown on hover and focus and always on touch, hidden when collapsed);
   `GroupProps.Remember`, `Props.Groups`, `sidebar.Groups(r)` and the cookie `kit_sidebar_groups`. The enterprise demo
   uses all of it. No breaking change: an `Item` without `Actions` renders as before.
+- **New package `command`, a command palette (#187):** `command.Palette` is a native `<dialog>` with a search field and a
+  list, opened by ⌘K / Ctrl+K, `command.Trigger` (a button that looks like a search field, for `sidebar.Top`) or any
+  button with `command.Open(id)`. Static `Group`s of `Item`s (icon, text, hint, `Href`, a form `Action` with `Values`,
+  or a button with htmx `Attributes`; `Shortcut`, `Keywords`) are filtered in the browser; `Source` is a URL htmx asks
+  (`hx-get`, 150 ms after the last key, an earlier request dropped) that answers with `command.Results(groups...)`.
+  ARIA combobox and listbox (`aria-activedescendant`), arrows, Home, End, Enter, Esc, the number of results announced,
+  recent links kept in `localStorage`, a sheet over the whole screen below 576 px, no inline script (nonce).
+  `command.Shortcuts` is the help dialog (⌘/); `ShortcutsOf` lists the palette's shortcuts. New `kit.Messages.Command`
+  (English, German). Without htmx the static items still work.
 
 ## v0.32.0
 

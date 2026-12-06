@@ -22,6 +22,7 @@ import (
 	"github.com/mind-vm/tabler-templ/chart/svg"
 	"github.com/mind-vm/tabler-templ/clipboard"
 	"github.com/mind-vm/tabler-templ/colorpicker"
+	"github.com/mind-vm/tabler-templ/command"
 	"github.com/mind-vm/tabler-templ/datepicker"
 	"github.com/mind-vm/tabler-templ/dropzone"
 	"github.com/mind-vm/tabler-templ/form"
@@ -133,6 +134,9 @@ var sweepCases = map[string]templ.Component{
 	"carousel":              carousel.Carousel(carousel.Props{ID: "c", Indicators: carousel.Lines}, []carousel.Slide{{Src: "a.jpg"}, {Src: "b.jpg"}}),
 	"clipboard":             clipboard.Button(clipboard.Props{Target: "x"}),
 	"colorpicker":           colorpicker.Input(colorpicker.Props{ID: "c"}),
+	"command palette":       command.Palette(command.Props{Source: "/s", Groups: []command.Group{{Label: "Seiten", Items: []command.Item{{Text: "Start", Href: "/"}}}}}),
+	"command trigger":       command.Trigger(command.TriggerProps{}),
+	"command shortcuts":     command.Shortcuts(command.ShortcutsProps{}),
 	"datepicker":            datepicker.Input(datepicker.Props{ID: "d"}),
 	"dropzone":              dropzone.Dropzone(dropzone.Props{ID: "d"}),
 	"form help":             form.Help(form.HelpProps{Content: "x"}),

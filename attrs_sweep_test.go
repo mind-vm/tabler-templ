@@ -26,6 +26,7 @@ import (
 	"github.com/mind-vm/tabler-templ/clipboard"
 	"github.com/mind-vm/tabler-templ/colorpicker"
 	"github.com/mind-vm/tabler-templ/colorswatch"
+	"github.com/mind-vm/tabler-templ/command"
 	"github.com/mind-vm/tabler-templ/datagrid"
 	"github.com/mind-vm/tabler-templ/datatable"
 	"github.com/mind-vm/tabler-templ/datepicker"
@@ -214,6 +215,14 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		{"lightbox.Link", func(a templ.Attributes) templ.Component { return lightbox.Link(lightbox.Props{Attributes: a}) }},
 		{"listgroup.Item", func(a templ.Attributes) templ.Component { return listgroup.Item(listgroup.ItemProps{Attributes: a}) }},
 		{"listgroup.List", func(a templ.Attributes) templ.Component { return listgroup.List(listgroup.Props{Attributes: a}) }},
+		{"command.Palette", func(a templ.Attributes) templ.Component { return command.Palette(command.Props{Attributes: a}) }},
+		{"command.Item", func(a templ.Attributes) templ.Component {
+			return command.Results(command.Group{Items: []command.Item{{Href: "/", Attributes: a}, {Action: "/a", Attributes: a}, {Attributes: a}}})
+		}},
+		{"command.Trigger", func(a templ.Attributes) templ.Component { return command.Trigger(command.TriggerProps{Attributes: a}) }},
+		{"command.Shortcuts", func(a templ.Attributes) templ.Component {
+			return command.Shortcuts(command.ShortcutsProps{Attributes: a})
+		}},
 		{"mapview.Map", func(a templ.Attributes) templ.Component { return mapview.Map(mapview.Props{Attributes: a}) }},
 		{"mapview.Marker", func(a templ.Attributes) templ.Component { return mapview.Marker(mapview.MarkerProps{Attributes: a}) }},
 		{"mention.Mention", func(a templ.Attributes) templ.Component { return mention.Mention(mention.Props{Attributes: a}) }},

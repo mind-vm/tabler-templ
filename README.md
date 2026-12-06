@@ -174,6 +174,7 @@ in front compresses already.
 | `button` | `Button` (`<button>` or `<a>` with `Href`), colors, outline, ghost, pill, square, sizes up to xl, icon at start or end, icon-only, action, block, loading, animated icons, floating; `List`, `Actions`, `Group` (button groups), `Check` (radio or checkbox as a button); `Classes(p)` |
 | `card` | `Card` (sizes, link with hover effect, borderless, dashed, transparent, stacked, active, inactive, status line, gradients, rotation), `Header` (light), `Title`, `Subtitle`, `Actions`, `Dropdown`, `Body` (scrollable), `Footer` (transparent), `Stamp`, `Progress`, `Image` (top, bottom, start, end, full), `Overlay`, `Cover`, `Button`, `Meta`, `Code` |
 | `modal` | `Modal` (sizes sm/lg/xl/full-width/fullscreen, centered, scrollable, blur, status line, without header, several `Body` sections, `<form>` as content, shown inline), `Title`, `Trigger(id)`, `Dismiss()`; `Dialog` (native `<dialog>` as a card) with `DialogOpen` and `DialogScript` |
+| `command` | `Palette` (⌘K / Ctrl+K command palette in a native `<dialog>`: static `Group`s and `Item`s filtered in the browser, links, forms or htmx buttons, shortcuts, recent items, an htmx `Source` asked 150 ms after the last key, ARIA combobox and listbox, a full-screen sheet on phones), `Results` (what a `Source` answers), `Trigger` (a button like a search field), `Open(id)`, `Shortcuts` (help dialog, ⌘/) with `ShortcutsOf`; see [Command palette](#command-palette) |
 | `form` | `Field` (label, required, description, help popover, hint, error, valid feedback), `Input` (sizes, rounded, flush, plaintext, color, datalist, validation incl. lite), `Select` (groups, multiple, sizes), `Textarea` (autosize), `Check` (checkbox, radio, switch, large, inline, on/off labels), `Group`/`Addon`/`AddonLink` (input groups), `InputIcon`, `PasswordToggle` + `PasswordToggleScript`, `SelectGroup`/`SelectItem` (pills, boxes), `ImageCheck`, `ColorCheck`, `Floating`, `Fieldset`, `Range`, `NumberInput`, `OTP`, `Strength`, `Footer`, `Text` |
 | `table` | `Table` (card, vcenter, nowrap, striped, hover, borderless, center, small, selectable, mobile layout, responsive wrapper), `SortHeader`, `SelectCheck`, `Empty` row; `Classes(p)` |
 | `pagination` | `Pagination` with first/last/neighbour pages, arrows or text labels, first/last links, named previous/next pages; `Numbers(page, pages)` |
@@ -235,6 +236,37 @@ in front compresses already.
 | `kit` | `Classes`, `If`, `Attrs`, `Default`, `Messages` |
 
 Everything else in Tabler is listed in [ROADMAP.md](ROADMAP.md).
+
+### Command palette
+
+`command.Palette` is one keyboard entry point for the pages, actions and records of an app. Put it once in the layout
+(the demo's `/command` page shows it all):
+
+```go
+@command.Trigger(command.TriggerProps{})           // in sidebar.Top: looks like a search field, shows Ctrl K / ⌘K
+@command.Palette(command.Props{
+	Groups: []command.Group{
+		{Label: "Pages", Items: []command.Item{{Text: "Dashboard", Icon: "ti-home", Href: "/"}}},
+		{Label: "Actions", Items: []command.Item{
+			{Text: "New chat", Icon: "ti-plus", Href: "/chats/new", Shortcut: "mod+shift+o"},
+			{Text: "Sign out", Action: "/logout", Values: map[string]string{"csrf": token}},
+		}},
+	},
+	Source:    "/search", // records while typing
+	RecentKey: "user-42", // the "Recent" list lives in localStorage: name the user on a shared computer
+})
+@command.Shortcuts(command.ShortcutsProps{Groups: []command.ShortcutGroup{command.ShortcutsOf("Actions", groups...)}})
+```
+
+The handler of `Source` gets the query as `?q=` (`SourceParam`) and renders `command.Results(command.Group{Label:
+"Chats", Items: items})`; an empty answer clears the list. htmx sends the request 150 ms after the last key and drops an
+earlier one; `SourceOnOpen` also asks with an empty query for suggestions. Without htmx on the page the static items
+still work. Static items are filtered by every word of the query in the text, hint and keywords, ignoring case and
+accents. An item is a link (`Href`, boosted pages keep their partial navigation), a form (`Action`, sent with POST), or a
+`<button>` that takes htmx `Attributes`. A `Shortcut` ("mod" is ⌘ on a Mac, Ctrl elsewhere; it needs mod, ctrl or alt)
+is shown at the right and pressed anywhere on the page it activates the item. The field keeps the focus and the arrow
+keys, Home and End move `aria-activedescendant`; Enter opens (Ctrl or ⌘ with Enter: in a new tab), Esc closes, and the
+number of results is announced. The texts are `kit.Messages.Command` (English, German).
 
 ### Plugins
 
