@@ -28,6 +28,9 @@ type SetupProps struct {
 	ToastPosition toast.Position
 	// DialogSize is a modal size class for the dialog, e.g. "modal-lg"; default the normal width.
 	DialogSize string
+	// ConfirmText is the confirm button of the dialog for hx-confirm and hx-prompt; default
+	// kit.T(ctx).Confirm. data-kit-confirm-label on the element overrides it per request.
+	ConfirmText string
 }
 
 // Setup is the page's htmx client, once per page at the end of <body>, after Tabler's script (a second
@@ -40,6 +43,8 @@ type SetupProps struct {
 //     response (the nonce in the response's own policy header); htmx's inlineScriptNonce is not used;
 //   - toasts for a lost connection and for errors htmx would drop silently; a toast closes once an
 //     action in it (an Undo button with hx-post) succeeded;
+//   - hx-confirm and hx-prompt in a dialog of the kit (#htmx-confirm, a <dialog>, so it also stands above an open
+//     modal) instead of the browser's confirm() and prompt(); see ConfirmID;
 //   - Tabler after swaps: tooltips and popovers in new content start, charts in replaced content are torn
 //     down first.
 func Setup(props ...SetupProps) templ.Component {
@@ -71,7 +76,7 @@ func Setup(props ...SetupProps) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogID).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 39, Col: 49}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 49}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 		if templ_7745c5c3_Err != nil {
@@ -124,7 +129,7 @@ func Setup(props ...SetupProps) templ.Component {
 		var templ_7745c5c3_Var5 string
 		templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogContentID).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 41, Col: 50}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 46, Col: 50}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 		if templ_7745c5c3_Err != nil {
@@ -134,11 +139,136 @@ func Setup(props ...SetupProps) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		templ_7745c5c3_Err = styles.Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<dialog class=\"kit-confirm\" id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID).Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 50, Col: 43}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" aria-labelledby=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var7 string
+		templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-title").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 50, Col: 84}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" aria-describedby=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var8 string
+		templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-text").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 50, Col: 125}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\"><form class=\"modal-content\" novalidate><div class=\"modal-status bg-primary\"></div><div class=\"modal-body\"><h3 class=\"modal-title\" id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var9 string
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-title").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 54, Col: 53}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\"></h3><div class=\"text-secondary\" id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var10 string
+		templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-text").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 55, Col: 56}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\"></div><div class=\"mt-3\" hidden><label class=\"form-label\" for=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var11 string
+		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-input").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 57, Col: 57}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\"></label> <input type=\"text\" class=\"form-control\" id=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var12 string
+		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID + "-input").Resolve(ctx)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 58, Col: 70}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" autocomplete=\"off\" spellcheck=\"false\"><div class=\"form-hint\" hidden></div></div></div><div class=\"modal-footer\"><button type=\"button\" class=\"btn me-auto\" data-kit-cancel>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var13 string
+		templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(kit.T(ctx).Cancel)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 63, Col: 81}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</button> <button type=\"submit\" class=\"btn btn-primary\" data-kit-ok>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var14 string
+		templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(kit.Or(p.ConfirmText, kit.T(ctx).Confirm))
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 64, Col: 105}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</button></div></form></dialog>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<script")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<script")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -147,90 +277,142 @@ func Setup(props ...SetupProps) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if p.AllowEval {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " data-allow-eval")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " data-allow-eval")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " data-offline=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " data-confirm=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var6 string
-			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.Or(p.Offline, kit.T(ctx).Offline)).Resolve(ctx)
+			var templ_7745c5c3_Var15 string
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ConfirmID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 116}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 88}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\" data-error=\"")
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var7 string
-			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.Or(p.ErrorText, kit.T(ctx).ErrorGeneric)).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 176}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\" data-confirm-title=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\" data-close-event=\"")
+			var templ_7745c5c3_Var16 string
+			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.T(ctx).ConfirmTitle).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 135}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var8 string
-			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(EventCloseDialog).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 214}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\" data-confirm-ok=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "\" data-toasts=\"")
+			var templ_7745c5c3_Var17 string
+			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.Or(p.ConfirmText, kit.T(ctx).Confirm)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 197}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ToastsID).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 239}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "\" data-type-hint=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" data-dialog=\"")
+			var templ_7745c5c3_Var18 string
+			templ_7745c5c3_Var18, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.T(ctx).TypeToConfirm).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 241}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var18)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogID).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 264}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "\" data-offline=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\" data-dialog-content=\"")
+			var templ_7745c5c3_Var19 string
+			templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.Or(p.Offline, kit.T(ctx).Offline)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 296}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogContentID).Resolve(ctx)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 44, Col: 304}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, "\" data-error=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\"")
+			var templ_7745c5c3_Var20 string
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kit.Or(p.ErrorText, kit.T(ctx).ErrorGeneric)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 356}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\" data-close-event=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var21 string
+			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(EventCloseDialog).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 394}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "\" data-toasts=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var22 string
+			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(ToastsID).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 419}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\" data-dialog=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var23 string
+			templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogID).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 444}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\" data-dialog-content=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var24 string
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(DialogContentID).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `htmx/setup.templ`, Line: 68, Col: 484}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -244,13 +426,24 @@ func Setup(props ...SetupProps) templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, ">\n\t\t(function () {\n\t\t\t'use strict';\n\t\t\tvar me = document.currentScript;\n\t\t\tif (!window.htmx) { console.warn('htmx.Setup: htmx is not loaded (htmx.Library in the head)'); return; }\n\t\t\t// Once per page: a second Setup (or one swapped in again with hx-boost) adds no listeners.\n\t\t\tif (window.kitHtmxSetup) return;\n\t\t\twindow.kitHtmxSetup = true;\n\t\t\tvar ids = { toasts: me.dataset.toasts, dialog: me.dataset.dialog, content: me.dataset.dialogContent };\n\t\t\tvar offline = me.dataset.offline, failed = me.dataset.error, closeEvent = me.dataset.closeEvent;\n\t\t\t// Elements are looked up when needed, so a page whose body was swapped still finds them.\n\t\t\tvar el = function (id) { return document.getElementById(id); };\n\t\t\tvar warned = false;\n\t\t\tvar bs = function () {\n\t\t\t\tvar b = window.tabler && window.tabler.Modal ? window.tabler : window.bootstrap;\n\t\t\t\tif (!b && !warned) { warned = true; console.warn('htmx.Setup: Tabler\\'s script is not loaded; toasts fall back to plain ones and the dialog does not open'); }\n\t\t\t\treturn b;\n\t\t\t};\n\t\t\tvar cfg = htmx.config;\n\t\t\tcfg.allowEval = me.hasAttribute('data-allow-eval');\n\t\t\tcfg.historyRestoreAsHxRequest = false;\n\t\t\t// No history cache: Back and Forward to an entry htmx pushed load that URL as a whole page, with a fresh\n\t\t\t// nonce and fresh data (no page HTML in sessionStorage, no scripts re-inserted from a snapshot).\n\t\t\tcfg.historyCacheSize = 0;\n\t\t\tcfg.refreshOnHistoryMiss = true;\n\t\t\t// Scripts in swapped content carry the nonce of the response that delivered them; the page's policy\n\t\t\t// allows only the page's own. The page's nonce is kept here.\n\t\t\tvar pageNonce = me.nonce || me.getAttribute('nonce') || '';\n\t\t\tvar responseNonce = function (xhr) {\n\t\t\t\tvar csp = xhr && xhr.getResponseHeader ? xhr.getResponseHeader('Content-Security-Policy') : null;\n\t\t\t\tvar m = csp && /(?:^|[\\s;])script-src[^;]*?'nonce-([A-Za-z0-9+\\/_=-]+)'/.exec(csp);\n\t\t\t\treturn m ? m[1] : '';\n\t\t\t};\n\t\t\tcfg.responseHandling = [\n\t\t\t\t{ code: '204', swap: false },\n\t\t\t\t{ code: '[23]..', swap: true },\n\t\t\t\t{ code: '422', swap: true },\n\t\t\t\t{ code: '[45]..', swap: false, error: true },\n\t\t\t\t{ code: '...', swap: false }\n\t\t\t];\n\t\t\tvar showToasts = function () {\n\t\t\t\tvar box = el(ids.toasts);\n\t\t\t\tif (!box) return;\n\t\t\t\tbox.querySelectorAll('.toast:not([data-kit-shown])').forEach(function (t) {\n\t\t\t\t\tt.setAttribute('data-kit-shown', '');\n\t\t\t\t\tvar b = bs();\n\t\t\t\t\tif (b && b.Toast) {\n\t\t\t\t\t\tb.Toast.getOrCreateInstance(t).show();\n\t\t\t\t\t\tt.addEventListener('hidden.bs.toast', function () { t.remove(); });\n\t\t\t\t\t} else {\n\t\t\t\t\t\tt.classList.add('show');\n\t\t\t\t\t\tvar d = parseInt(t.getAttribute('data-bs-delay') || '5000', 10);\n\t\t\t\t\t\tif (t.getAttribute('data-bs-autohide') !== 'false') setTimeout(function () { t.remove(); }, d);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t};\n\t\t\tvar say = function (text) {\n\t\t\t\tvar box = el(ids.toasts);\n\t\t\t\tif (!box) return;\n\t\t\t\tvar t = document.createElement('div');\n\t\t\t\tt.className = 'toast toast-danger kit-htmx-toast';\n\t\t\t\tt.setAttribute('role', 'alert');\n\t\t\t\tt.setAttribute('data-bs-delay', '6000');\n\t\t\t\tvar body = document.createElement('div');\n\t\t\t\tbody.className = 'toast-body';\n\t\t\t\tbody.textContent = text;\n\t\t\t\tt.appendChild(body);\n\t\t\t\tbox.appendChild(t);\n\t\t\t\tshowToasts();\n\t\t\t};\n\t\t\tvar modal = function () { var b = bs(), d = el(ids.dialog); return b && b.Modal && d ? b.Modal.getOrCreateInstance(d) : null; };\n\t\t\t// htmx.Error answers with its real status and retargets the toast container: swap those in.\n\t\t\tdocument.addEventListener('htmx:beforeSwap', function (e) {\n\t\t\t\tvar xhr = e.detail.xhr;\n\t\t\t\t// Only elements the server nonced for this response get the page's nonce; markup without it stays blocked.\n\t\t\t\tvar rn = responseNonce(xhr);\n\t\t\t\tif (rn && pageNonce && rn !== pageNonce && typeof e.detail.serverResponse === 'string') {\n\t\t\t\t\te.detail.serverResponse = e.detail.serverResponse.split('nonce=\"' + rn + '\"').join('nonce=\"' + pageNonce + '\"');\n\t\t\t\t}\n\t\t\t\tif (xhr && xhr.status >= 400 && xhr.getResponseHeader('HX-Retarget') === '#' + ids.toasts) {\n\t\t\t\t\te.detail.shouldSwap = true;\n\t\t\t\t\te.detail.isError = false;\n\t\t\t\t\te.detail.target = el(ids.toasts);\n\t\t\t\t}\n\t\t\t\tvar t = e.detail.target;\n\t\t\t\tif (t && window.tablerCharts && window.tablerCharts.destroy && e.detail.shouldSwap) window.tablerCharts.destroy(t);\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:afterSettle', function (e) {\n\t\t\t\tshowToasts();\n\t\t\t\tvar root = e.detail.elt;\n\t\t\t\tvar b = bs();\n\t\t\t\tif (root && root.querySelectorAll && b) {\n\t\t\t\t\tif (b.Tooltip) root.querySelectorAll('[data-bs-toggle=\"tooltip\"]').forEach(function (x) { b.Tooltip.getOrCreateInstance(x); });\n\t\t\t\t\tif (b.Popover) root.querySelectorAll('[data-bs-toggle=\"popover\"]').forEach(function (x) { b.Popover.getOrCreateInstance(x); });\n\t\t\t\t}\n\t\t\t\tvar d = el(ids.dialog);\n\t\t\t\tif (root && root.id === ids.content && root.children.length && d && !d.classList.contains('show')) {\n\t\t\t\t\tvar m = modal();\n\t\t\t\t\tif (m) m.show();\n\t\t\t\t}\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:oobAfterSwap', showToasts);\n\t\t\tdocument.addEventListener(closeEvent, function () { var m = modal(); if (m) m.hide(); });\n\t\t\tdocument.addEventListener('hidden.bs.modal', function (e) {\n\t\t\t\tif (!e.target || e.target.id !== ids.dialog) return;\n\t\t\t\tif (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(e.target);\n\t\t\t\tvar c = el(ids.content);\n\t\t\t\tif (c) c.replaceChildren();\n\t\t\t});\n\t\t\t// An action in a toast (e.g. Undo) closes it once it succeeded; closing it before would remove the\n\t\t\t// element and htmx would cancel the request.\n\t\t\tdocument.addEventListener('htmx:afterRequest', function (e) {\n\t\t\t\tvar x = e.detail.elt, t = x && x.closest && x.closest('#' + ids.toasts + ' .toast');\n\t\t\t\tif (!t || !e.detail.successful) return;\n\t\t\t\tvar b = bs();\n\t\t\t\tif (b && b.Toast) b.Toast.getOrCreateInstance(t).hide(); else t.remove();\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:sendError', function () { say(offline); });\n\t\t\tdocument.addEventListener('htmx:responseError', function () { say(failed); });\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, ">\n\t\t(function () {\n\t\t\t'use strict';\n\t\t\tvar me = document.currentScript;\n\t\t\tif (!window.htmx) { console.warn('htmx.Setup: htmx is not loaded (htmx.Library in the head)'); return; }\n\t\t\t// Once per page: a second Setup (or one swapped in again with hx-boost) adds no listeners.\n\t\t\tif (window.kitHtmxSetup) return;\n\t\t\twindow.kitHtmxSetup = true;\n\t\t\tvar ids = { toasts: me.dataset.toasts, dialog: me.dataset.dialog, content: me.dataset.dialogContent };\n\t\t\tvar offline = me.dataset.offline, failed = me.dataset.error, closeEvent = me.dataset.closeEvent;\n\t\t\t// Elements are looked up when needed, so a page whose body was swapped still finds them.\n\t\t\tvar el = function (id) { return document.getElementById(id); };\n\t\t\tvar warned = false;\n\t\t\tvar bs = function () {\n\t\t\t\tvar b = window.tabler && window.tabler.Modal ? window.tabler : window.bootstrap;\n\t\t\t\tif (!b && !warned) { warned = true; console.warn('htmx.Setup: Tabler\\'s script is not loaded; toasts fall back to plain ones and the dialog does not open'); }\n\t\t\t\treturn b;\n\t\t\t};\n\t\t\tvar cfg = htmx.config;\n\t\t\tcfg.allowEval = me.hasAttribute('data-allow-eval');\n\t\t\tcfg.historyRestoreAsHxRequest = false;\n\t\t\t// No history cache: Back and Forward to an entry htmx pushed load that URL as a whole page, with a fresh\n\t\t\t// nonce and fresh data (no page HTML in sessionStorage, no scripts re-inserted from a snapshot).\n\t\t\tcfg.historyCacheSize = 0;\n\t\t\tcfg.refreshOnHistoryMiss = true;\n\t\t\t// Scripts in swapped content carry the nonce of the response that delivered them; the page's policy\n\t\t\t// allows only the page's own. The page's nonce is kept here.\n\t\t\tvar pageNonce = me.nonce || me.getAttribute('nonce') || '';\n\t\t\tvar responseNonce = function (xhr) {\n\t\t\t\tvar csp = xhr && xhr.getResponseHeader ? xhr.getResponseHeader('Content-Security-Policy') : null;\n\t\t\t\tvar m = csp && /(?:^|[\\s;])script-src[^;]*?'nonce-([A-Za-z0-9+\\/_=-]+)'/.exec(csp);\n\t\t\t\treturn m ? m[1] : '';\n\t\t\t};\n\t\t\tcfg.responseHandling = [\n\t\t\t\t{ code: '204', swap: false },\n\t\t\t\t{ code: '[23]..', swap: true },\n\t\t\t\t{ code: '422', swap: true },\n\t\t\t\t{ code: '[45]..', swap: false, error: true },\n\t\t\t\t{ code: '...', swap: false }\n\t\t\t];\n\t\t\tvar showToasts = function () {\n\t\t\t\tvar box = el(ids.toasts);\n\t\t\t\tif (!box) return;\n\t\t\t\tbox.querySelectorAll('.toast:not([data-kit-shown])').forEach(function (t) {\n\t\t\t\t\tt.setAttribute('data-kit-shown', '');\n\t\t\t\t\tvar b = bs();\n\t\t\t\t\tif (b && b.Toast) {\n\t\t\t\t\t\tb.Toast.getOrCreateInstance(t).show();\n\t\t\t\t\t\tt.addEventListener('hidden.bs.toast', function () { t.remove(); });\n\t\t\t\t\t} else {\n\t\t\t\t\t\tt.classList.add('show');\n\t\t\t\t\t\tvar d = parseInt(t.getAttribute('data-bs-delay') || '5000', 10);\n\t\t\t\t\t\tif (t.getAttribute('data-bs-autohide') !== 'false') setTimeout(function () { t.remove(); }, d);\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t};\n\t\t\tvar say = function (text) {\n\t\t\t\tvar box = el(ids.toasts);\n\t\t\t\tif (!box) return;\n\t\t\t\tvar t = document.createElement('div');\n\t\t\t\tt.className = 'toast toast-danger kit-htmx-toast';\n\t\t\t\tt.setAttribute('role', 'alert');\n\t\t\t\tt.setAttribute('data-bs-delay', '6000');\n\t\t\t\tvar body = document.createElement('div');\n\t\t\t\tbody.className = 'toast-body';\n\t\t\t\tbody.textContent = text;\n\t\t\t\tt.appendChild(body);\n\t\t\t\tbox.appendChild(t);\n\t\t\t\tshowToasts();\n\t\t\t};\n\t\t\tvar modal = function () { var b = bs(), d = el(ids.dialog); return b && b.Modal && d ? b.Modal.getOrCreateInstance(d) : null; };\n\t\t\t// htmx.Error answers with its real status and retargets the toast container: swap those in.\n\t\t\tdocument.addEventListener('htmx:beforeSwap', function (e) {\n\t\t\t\tvar xhr = e.detail.xhr;\n\t\t\t\t// Only elements the server nonced for this response get the page's nonce; markup without it stays blocked.\n\t\t\t\tvar rn = responseNonce(xhr);\n\t\t\t\tif (rn && pageNonce && rn !== pageNonce && typeof e.detail.serverResponse === 'string') {\n\t\t\t\t\te.detail.serverResponse = e.detail.serverResponse.split('nonce=\"' + rn + '\"').join('nonce=\"' + pageNonce + '\"');\n\t\t\t\t}\n\t\t\t\tif (xhr && xhr.status >= 400 && xhr.getResponseHeader('HX-Retarget') === '#' + ids.toasts) {\n\t\t\t\t\te.detail.shouldSwap = true;\n\t\t\t\t\te.detail.isError = false;\n\t\t\t\t\te.detail.target = el(ids.toasts);\n\t\t\t\t}\n\t\t\t\tvar t = e.detail.target;\n\t\t\t\tif (t && window.tablerCharts && window.tablerCharts.destroy && e.detail.shouldSwap) window.tablerCharts.destroy(t);\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:afterSettle', function (e) {\n\t\t\t\tshowToasts();\n\t\t\t\tvar root = e.detail.elt;\n\t\t\t\tvar b = bs();\n\t\t\t\tif (root && root.querySelectorAll && b) {\n\t\t\t\t\tif (b.Tooltip) root.querySelectorAll('[data-bs-toggle=\"tooltip\"]').forEach(function (x) { b.Tooltip.getOrCreateInstance(x); });\n\t\t\t\t\tif (b.Popover) root.querySelectorAll('[data-bs-toggle=\"popover\"]').forEach(function (x) { b.Popover.getOrCreateInstance(x); });\n\t\t\t\t}\n\t\t\t\tvar d = el(ids.dialog);\n\t\t\t\tif (root && root.id === ids.content && root.children.length && d && !d.classList.contains('show')) {\n\t\t\t\t\tvar m = modal();\n\t\t\t\t\tif (m) m.show();\n\t\t\t\t}\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:oobAfterSwap', showToasts);\n\t\t\tdocument.addEventListener(closeEvent, function () { var m = modal(); if (m) m.hide(); });\n\t\t\tdocument.addEventListener('hidden.bs.modal', function (e) {\n\t\t\t\tif (!e.target || e.target.id !== ids.dialog) return;\n\t\t\t\tif (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(e.target);\n\t\t\t\tvar c = el(ids.content);\n\t\t\t\tif (c) c.replaceChildren();\n\t\t\t});\n\t\t\t// An action in a toast (e.g. Undo) closes it once it succeeded; closing it before would remove the\n\t\t\t// element and htmx would cancel the request.\n\t\t\tdocument.addEventListener('htmx:afterRequest', function (e) {\n\t\t\t\tvar x = e.detail.elt, t = x && x.closest && x.closest('#' + ids.toasts + ' .toast');\n\t\t\t\tif (!t || !e.detail.successful) return;\n\t\t\t\tvar b = bs();\n\t\t\t\tif (b && b.Toast) b.Toast.getOrCreateInstance(t).hide(); else t.remove();\n\t\t\t});\n\t\t\t// hx-confirm and hx-prompt: the question in the kit's dialog (a <dialog>, so it stands above an open modal\n\t\t\t// and traps the focus itself; Esc cancels) instead of the browser's confirm() and prompt(). Attributes of\n\t\t\t// the element or an ancestor, as htmx reads them: data-kit-confirm-variant (a Tabler color for the button\n\t\t\t// and the bar, default primary), data-kit-confirm-title, data-kit-confirm-label (the button), and\n\t\t\t// data-kit-confirm-match with hx-prompt (the button stays disabled until that text was typed).\n\t\t\tvar attrOf = function (elt, name) {\n\t\t\t\tvar n = elt && elt.closest ? elt.closest('[' + name + '],[data-' + name + ']') : null;\n\t\t\t\treturn n ? (n.getAttribute(name) !== null ? n.getAttribute(name) : n.getAttribute('data-' + name)) : null;\n\t\t\t};\n\t\t\tvar asking = null;\n\t\t\tvar ask = function (o) {\n\t\t\t\tvar d = el(me.dataset.confirm);\n\t\t\t\tif (asking) asking.finish(null);\n\t\t\t\tvar form = d.querySelector('form'), bar = d.querySelector('.modal-status'), ok = d.querySelector('[data-kit-ok]'), cancel = d.querySelector('[data-kit-cancel]');\n\t\t\t\tvar field = d.querySelector('.mt-3'), input = d.querySelector('input'), label = d.querySelector('label'), hint = d.querySelector('.form-hint');\n\t\t\t\tvar color = /^[a-z][a-z0-9-]*$/.test(o.variant || '') ? o.variant : 'primary';\n\t\t\t\tbar.className = 'modal-status bg-' + color;\n\t\t\t\tok.className = 'btn btn-' + color;\n\t\t\t\tok.textContent = o.label || me.dataset.confirmOk;\n\t\t\t\td.querySelector('.modal-title').textContent = o.title || me.dataset.confirmTitle;\n\t\t\t\td.querySelector('.text-secondary').textContent = o.text;\n\t\t\t\tfield.hidden = !o.prompt;\n\t\t\t\tinput.value = '';\n\t\t\t\thint.hidden = !o.match;\n\t\t\t\tif (o.prompt) {\n\t\t\t\t\tlabel.textContent = o.prompt;\n\t\t\t\t\tlabel.classList.toggle('visually-hidden', !o.text || o.text === o.prompt);\n\t\t\t\t\tif (o.match) hint.textContent = me.dataset.typeHint.replace('%s', o.match);\n\t\t\t\t}\n\t\t\t\tvar sync = function () { ok.disabled = !!o.match && input.value.trim() !== o.match; };\n\t\t\t\tsync();\n\t\t\t\tvar opener = document.activeElement;\n\t\t\t\tvar done = false;\n\t\t\t\tvar finish = function (v) {\n\t\t\t\t\tif (done) return;\n\t\t\t\t\tdone = true; asking = null;\n\t\t\t\t\tcleanup();\n\t\t\t\t\tif (d.open) d.close();\n\t\t\t\t\tif (v !== null) o.go(v);\n\t\t\t\t\tvar back = opener && opener.isConnected ? opener : (o.elt && o.elt.isConnected ? o.elt : null);\n\t\t\t\t\tif (back && back.focus) back.focus();\n\t\t\t\t};\n\t\t\t\tvar onSubmit = function (e) { e.preventDefault(); if (!ok.disabled) finish(o.prompt ? input.value : ''); };\n\t\t\t\tvar onCancel = function () { finish(null); };\n\t\t\t\tvar onEsc = function (e) { e.preventDefault(); finish(null); };\n\t\t\t\tvar cleanup = function () {\n\t\t\t\t\tform.removeEventListener('submit', onSubmit);\n\t\t\t\t\tcancel.removeEventListener('click', onCancel);\n\t\t\t\t\td.removeEventListener('cancel', onEsc);\n\t\t\t\t\td.removeEventListener('close', onCancel);\n\t\t\t\t\tinput.removeEventListener('input', sync);\n\t\t\t\t};\n\t\t\t\tform.addEventListener('submit', onSubmit);\n\t\t\t\tcancel.addEventListener('click', onCancel);\n\t\t\t\td.addEventListener('cancel', onEsc);\n\t\t\t\td.addEventListener('close', onCancel);\n\t\t\t\tinput.addEventListener('input', sync);\n\t\t\t\tasking = { finish: finish };\n\t\t\t\td.showModal();\n\t\t\t\t// The focus goes where an answer is typed; a dangerous question starts on Cancel, so Enter does no harm.\n\t\t\t\t(o.prompt ? input : (color === 'danger' ? cancel : ok)).focus();\n\t\t\t};\n\t\t\tdocument.addEventListener('htmx:confirm', function (e) {\n\t\t\t\tvar c = e.detail, elt = c.elt;\n\t\t\t\tvar q = c.question, pq = attrOf(elt, 'hx-prompt');\n\t\t\t\tif (!q && !pq) return;\n\t\t\t\tvar d = el(me.dataset.confirm);\n\t\t\t\tif (!d || !d.showModal) return;\n\t\t\t\te.preventDefault();\n\t\t\t\task({\n\t\t\t\t\telt: elt, text: q || pq, prompt: pq || '', match: attrOf(elt, 'data-kit-confirm-match') || '',\n\t\t\t\t\tvariant: attrOf(elt, 'data-kit-confirm-variant'), title: attrOf(elt, 'data-kit-confirm-title'), label: attrOf(elt, 'data-kit-confirm-label'),\n\t\t\t\t\tgo: function (v) {\n\t\t\t\t\t\t// htmx asks prompt() itself inside the request; it gets the answer, not a dialog.\n\t\t\t\t\t\tvar native = window.prompt;\n\t\t\t\t\t\tif (pq) window.prompt = function () { return v; };\n\t\t\t\t\t\ttry { c.issueRequest(true); } finally { window.prompt = native; }\n\t\t\t\t\t}\n\t\t\t\t});\n\t\t\t});\n\t\t\tdocument.addEventListener('htmx:sendError', function () { say(offline); });\n\t\t\tdocument.addEventListener('htmx:responseError', function () { say(failed); });\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
 }
+
+var styles = csp.Sheet("htmx", css)
+
+const css = `.kit-confirm{width:30rem;max-width:calc(100vw - 1rem);padding:0;border:0;background:transparent;color:var(--tblr-body-color)}
+.kit-confirm::backdrop{background:rgba(24,36,51,.5);backdrop-filter:blur(2px)}
+.kit-confirm .modal-content{position:relative;background:var(--tblr-bg-surface);border:var(--tblr-border-width) solid var(--tblr-border-color);border-radius:var(--tblr-border-radius-lg,var(--tblr-border-radius));box-shadow:var(--tblr-box-shadow-lg,0 1rem 3rem rgba(0,0,0,.2));overflow:hidden}
+.kit-confirm .modal-status{position:absolute;top:0;left:0;right:0;height:.125rem}
+.kit-confirm .modal-body{padding:1.5rem;text-align:center}
+.kit-confirm .modal-title{margin-bottom:.5rem}
+.kit-confirm .modal-footer{display:flex;gap:.5rem;padding:1rem 1.5rem;border-top:var(--tblr-border-width) solid var(--tblr-border-color)}
+.kit-confirm .form-label,.kit-confirm .form-hint{text-align:left}`
 
 func positionOr(p toast.Position) toast.Position {
 	if p == toast.Static {
