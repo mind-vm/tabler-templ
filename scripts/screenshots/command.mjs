@@ -237,6 +237,21 @@ const state = (page) => page.evaluate(() => {
   await ctx.close();
 }
 
+// 7. Platform detection (#201): Chromium reports userAgentData.platform as "macOS" / "Windows" (any case).
+for (const [platform, mac] of [["macOS", true], ["Windows", false]]) {
+  const ctx = await context();
+  await ctx.addInitScript((p) => Object.defineProperty(navigator, "userAgentData", { configurable: true, get: () => ({ platform: p, mobile: false, brands: [] }) }), platform);
+  const { page } = await open(ctx);
+  const keys = (await page.evaluate(() => [...document.querySelectorAll(".kit-command-trigger kbd")].map((k) => k.textContent))).join(" ");
+  check(mac ? keys.includes("⌘") : /Ctrl|Strg/.test(keys) && !keys.includes("⌘"), `${platform}: the trigger shows "${keys}"`);
+  await page.keyboard.press(mac ? "Meta+k" : "Control+k");
+  check((await state(page)).open, `${platform}: ${mac ? "Meta+K" : "Ctrl+K"} opens the palette`);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press(mac ? "Control+k" : "Meta+k");
+  check(!(await state(page)).open, `${platform}: ${mac ? "Ctrl+K" : "Meta+K"} does not open it`);
+  await ctx.close();
+}
+
 await browser.close();
 if (problems.length) {
   console.error(`\n${problems.length} problem(s)`);

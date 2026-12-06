@@ -5,7 +5,7 @@ package command
 // set up. Texts come from the dialog's data-command-config, the list from its markup.
 const js = `(function () {
 	var Q = 'dialog[data-kit-command]';
-	var isMac = /Mac|iPhone|iPad|iPod/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
+	var isMac = /mac|iphone|ipad|ipod/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
 	var GLYPH = { mod: '⌘', meta: '⌘', ctrl: '⌃', shift: '⇧', alt: '⌥' };
 	var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
 	var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
