@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.34.0
+
+A searchable combobox, `form.Combobox`, and `chat.ScrollAnchor`, which keeps a chat at its end and offers a
+scroll-to-latest button.
+No API breaks; one small behaviour change in `blocks/assistant`.
+
+- **New, `form.Combobox`, a searchable picker (#188, #206):** after Tabler 1.8's combobox. A button shows the current
+  option (icon and title); a popover with a search field and a listbox opens under it, a full-width sheet at the bottom
+  on phones (<= 576 px). `form.ComboboxProps` (`ID`, `Name`, `Value`, `Label`, `Placeholder`, `Compact`, `Disabled`,
+  `Required`, `NoSearch`, `Class`, `Attributes`), `form.ComboboxGroup` and `form.ComboboxOption` (`Value`, `Title`,
+  `Description`, `Icon`, `Badges`, `Disabled`, `DisabledReason`, `Selected`). Search is on by default
+  (`NoSearch` turns it off). Arrows, Home, End, Enter, Esc, typing filters; a choice fires `input` and `change`, so
+  `hx-trigger="change"` on a form works. New `kit.Messages.Combobox` (English, German). Without JavaScript it is a
+  plain `<select>` and posts as one. `Required` uses native validation (plain and htmx forms alike). Demo page
+  `/combobox`; ROADMAP ticked.
+- **New, `chat.ScrollAnchor` (#190, #207):** keeps a chat history at its end: it starts at the bottom and follows
+  appended and growing content (htmx swap, SSE append, streamed text) while the reader is at the end; once they scroll
+  up it leaves them alone and shows a floating "Scroll to latest" button, with a dot while more content arrives.
+  `chat.ScrollAnchorProps` (`Window`, `Inset`, `KeepPosition`, `Class`, `Attributes`). The scroll container is the
+  nearest scrolling ancestor; if it does not scroll (it grows with its content) the window is used, or force it with
+  `Window: true`. `Inset` is a selector for a bottom-sticky bar (a composer) the button floats above. New
+  `kit.Messages.ScrollToLatest` (English, German). Dispatch the event `kit:scroll-latest`
+  (`chat.ScrollLatestEvent`) on or inside the anchor to scroll from your own code.
+- **Changed behaviour, `blocks/assistant`:** a long streamed answer now keeps following while the reader is at the
+  bottom, instead of scrolling the start of a new turn into view. For turns shorter than the viewport nothing changes.
+  `blocks/messenger` uses the same anchor.
+
 ## v0.33.1
 
 Three fixes to what v0.33.0 added: the command palette on macOS in Chromium, the sidebar item menu, and `FullHeight`.
