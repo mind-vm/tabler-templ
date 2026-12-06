@@ -12,6 +12,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/toast"
 )
 
@@ -251,5 +252,46 @@ func TestSetup(t *testing.T) {
 	Setup(SetupProps{AllowEval: true}).Render(context.Background(), &b)
 	if strings.Count(b.String(), "data-allow-eval") != 2 {
 		t.Error("AllowEval must set the attribute")
+	}
+}
+
+// hx-confirm and hx-prompt are asked in the kit's <dialog>, with texts from kit.Messages.
+func TestSetupConfirmDialog(t *testing.T) {
+	var b strings.Builder
+	if err := Setup().Render(templ.WithNonce(context.Background(), "n"), &b); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	for _, want := range []string{
+		`<dialog class="kit-confirm" id="htmx-confirm" aria-labelledby="htmx-confirm-title" aria-describedby="htmx-confirm-text">`,
+		`data-confirm="htmx-confirm"`, `data-confirm-title="Please confirm"`, `data-confirm-ok="Confirm"`, `data-type-hint="To confirm, type “%s”"`,
+		`<button type="button" class="btn me-auto" data-kit-cancel>Cancel</button>`, `data-kit-ok>Confirm</button>`,
+		`id="htmx-confirm-input"`, "htmx:confirm", "issueRequest(true)", "data-kit-confirm-match", "data-kit-confirm-variant", "d.showModal()",
+		"'cancel'", // Esc
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("Setup lacks %q", want)
+		}
+	}
+	if strings.Contains(out, " onclick=") || strings.Contains(out, "window.confirm(") {
+		t.Error("no inline handler and no native confirm")
+	}
+
+	b.Reset()
+	ctx := kit.WithMessages(context.Background(), kit.German)
+	if err := Setup(SetupProps{}).Render(ctx, &b); err != nil {
+		t.Fatal(err)
+	}
+	out = b.String()
+	for _, want := range []string{`data-confirm-title="Bitte bestätigen"`, `data-confirm-ok="Bestätigen"`, `data-kit-cancel>Abbrechen</button>`, `data-kit-ok>Bestätigen</button>`, `Zur Bestätigung „%s“ tippen`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("German Setup lacks %q", want)
+		}
+	}
+
+	b.Reset()
+	Setup(SetupProps{ConfirmText: "Delete"}).Render(context.Background(), &b)
+	if !strings.Contains(b.String(), `data-kit-ok>Delete</button>`) || !strings.Contains(b.String(), `data-confirm-ok="Delete"`) {
+		t.Error("ConfirmText")
 	}
 }

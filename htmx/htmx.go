@@ -1,5 +1,5 @@
 // Package htmx is the kit's support for htmx (https://htmx.org): it loads htmx (Library), sets up the
-// page's client (Setup: toasts, a dialog, 422 handling, Tabler after swaps), and gives components a
+// page's client (Setup: toasts, a dialog, hx-confirm/hx-prompt in a dialog, 422 handling, Tabler after swaps), and gives components a
 // contract and their handlers a way to answer:
 //
 //   - Route defines an endpoint once; Pattern is its mux pattern, URL builds its links.
