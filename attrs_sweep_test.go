@@ -23,6 +23,7 @@ import (
 	"github.com/mind-vm/tabler-templ/card"
 	"github.com/mind-vm/tabler-templ/carousel"
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/chat"
 	"github.com/mind-vm/tabler-templ/clipboard"
 	"github.com/mind-vm/tabler-templ/colorpicker"
 	"github.com/mind-vm/tabler-templ/colorswatch"
@@ -160,6 +161,9 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		{"card.Header", func(a templ.Attributes) templ.Component { return card.Header(card.Props{Attributes: a}) }},
 		{"card.Subtitle", func(a templ.Attributes) templ.Component { return card.Subtitle(card.Props{Attributes: a}) }},
 		{"card.Title", func(a templ.Attributes) templ.Component { return card.Title(card.Props{Attributes: a}) }},
+		{"chat.ScrollAnchor", func(a templ.Attributes) templ.Component {
+			return chat.ScrollAnchor(chat.ScrollAnchorProps{Attributes: a})
+		}},
 		{"chart.Chart", func(a templ.Attributes) templ.Component { return chart.Chart(chart.Props{Attributes: a}) }},
 		{"clipboard.Button", func(a templ.Attributes) templ.Component { return clipboard.Button(clipboard.Props{Attributes: a}) }},
 		{"colorpicker.Input", func(a templ.Attributes) templ.Component { return colorpicker.Input(colorpicker.Props{Attributes: a}) }},

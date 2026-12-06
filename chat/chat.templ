@@ -4,6 +4,7 @@ package chat
 
 import (
 	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 )
 
@@ -73,4 +74,49 @@ templ Bubble(p MessageProps) {
 			{ children... }
 		</div>
 	</div>
+}
+
+// ScrollAnchor wraps the content of a scroll container (a history, the messages of a conversation) and keeps
+// it at the end: it starts at the bottom, follows content that is appended or that grows (an htmx swap, an
+// SSE append, a streamed answer) while the reader is at the end (within 80 px), and leaves the reader alone
+// once they scrolled up. Then a floating button "Scroll to latest" (Messages.ScrollToLatest) shows, with a
+// dot while more content arrived; it is a plain button, so Tab reaches it, and Enter scrolls to the end
+// (smoothly, unless the reader prefers reduced motion) and the anchor follows again.
+//
+//	<div class="kit-shell-scroll">
+//		@chat.ScrollAnchor(chat.ScrollAnchorProps{}) {
+//			@chat.Chat() { … }
+//		}
+//	</div>
+//
+// The scroll container is the nearest ancestor that scrolls (the window when that one grows with its content,
+// or when there is none, or with Window). The kit's script
+// sets it up once per page and again after htmx swaps; dispatch ScrollLatestEvent on the anchor (or an
+// element in it) to scroll to the end from the app's own script.
+templ ScrollAnchor(p ScrollAnchorProps) {
+	<div
+		class={ kit.Classes("kit-scroll-anchor", p.Class) }
+		data-kit-scroll-anchor
+		if p.Window {
+			data-window
+		}
+		if p.KeepPosition {
+			data-keep
+		}
+		if p.Inset != "" {
+			data-inset={ p.Inset }
+		}
+		{ p.Attributes... }
+	>
+		{ children... }
+		<div class="kit-scroll-anchor-end">
+			<button type="button" class="btn btn-sm btn-primary kit-scroll-anchor-button" hidden>
+				@icon.Icon("ti-arrow-down")
+				<span>{ kit.T(ctx).ScrollToLatest }</span>
+				<span class="kit-scroll-anchor-dot" aria-hidden="true" hidden></span>
+			</button>
+		</div>
+	</div>
+	@scrollStyles
+	@ScrollScript()
 }

@@ -206,7 +206,7 @@ in front compresses already.
 | `vectormap` | Tabler's vector map: `Map` (world and other maps, values, selected regions, markers, lines, legend, zoom), `Library` |
 | `chart` | Apache ECharts the Tabler way: `Chart` (line, area, bar, pie, donut, radial bar, radar, polar area, heatmap, treemap, timeline, box plot, bubble, scatter, candlestick; sparkline, stacked, horizontal bars, funnel, two y-axes, a value unit (`Unit`), German or other number formats (`Format`), annotations, brush, synced groups, legend toggles; options built in Go, any ECharts option on top), `Radial` (one percentage), `Library`, `Toggle` |
 | `chart/svg` | Simple charts drawn as SVG on the server, without a chart library or JavaScript: `Chart` (bar vertical, horizontal or stacked, line straight, smooth or stepped, area, mixed columns and lines, pie, donut, radial bar and gauge; axes, grid, legend, value labels, target lines, tooltips as `<title>`, a hidden data table), `FromChart` (from `chart.Props`), `Number`/`German`/`English` (number formats), `Supported`; see [SVG charts](#svg-charts-without-javascript) |
-| `chat` | `Chat`, `Message` (author, time, avatar, own messages), `Bubble` |
+| `chat` | `Chat`, `Message` (author, time, avatar, own messages), `Bubble`, `Typing`, `ScrollAnchor` (stick-to-bottom and a "Scroll to latest" button) |
 | `hovergallery` | `Gallery(Props, []Image)`: indicators, aspect ratio |
 | `imagelabel` | `Labeled`, `Label` (corner, text or icon) |
 | `legend` | `Legend` (value, unit, large, color, link or toggle button, off), `List` (vertical, divided), `Dot` |
@@ -389,6 +389,30 @@ breadcrumbs; without it the heading stays as a visually hidden `<h1>`), `FullHei
 it. The page stays within the viewport however long the content is, so the app puts the list directly in the
 content (`<div class="kit-shell-scroll">`, which is `flex:1 1 auto;min-height:0;overflow:auto`) and the composer after it: the list scrolls,
 the window does not.
+
+A chat in that area follows its newest content with `chat.ScrollAnchor`, which wraps the messages inside the scroll area
+(the composer stays outside, after it):
+
+```go
+<div class="kit-shell-scroll">
+	@chat.ScrollAnchor(chat.ScrollAnchorProps{}) {
+		@chat.Chat() { /* the messages */ }
+	}
+</div>
+<form class="py-2">/* the composer */</form>
+```
+
+The anchor starts at the bottom and follows content that is appended or grows (an htmx swap, an SSE append, a streamed
+answer; a `ResizeObserver` watches it) only while the reader is within 80 px of the end. Scrolled up, the reader is left
+alone and a floating button "Scroll to latest" (`Messages.ScrollToLatest`) shows, with a dot while more content keeps
+arriving; Tab reaches it, Enter or a click scrolls to the end (smoothly, instantly with `prefers-reduced-motion`) and the
+anchor follows again. The scroll container is the nearest ancestor that scrolls (`kit-shell-scroll`, a `scrollable` card
+body, an offcanvas body), or the window with `Window: true` (a plain page: then `Inset: "#composer"` names a bar that sticks
+to the bottom, so the button floats above it). `KeepPosition: true` skips the scroll to the end at load, for a
+conversation on a page with other content above it. `overflow-anchor` is off while the anchor follows, so the browser's own
+scroll anchoring does not move the content a second time. An app's own script scrolls to the end by dispatching
+`kit:scroll-latest` (`chat.ScrollLatestEvent`, `detail: {smooth: true}` optional) on the anchor or an element inside it.
+`blocks/assistant` and `blocks/messenger` use it.
 
 ### Partial navigation (opt-in)
 

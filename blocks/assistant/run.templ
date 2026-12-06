@@ -10,6 +10,7 @@ import (
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/card"
 	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/chat"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
@@ -82,31 +83,33 @@ templ Conversation(p ConversationProps) {
 		}
 		data-missing={ T(ctx).MissingAnswer }
 	>
-		<div class="assistant-turns d-flex flex-column gap-4">
-			if p.Title != "" || p.Text != "" || len(p.Examples) > 0 {
-				@card.Card(card.Props{Class: "assistant-intro"}) {
-					@card.Body() {
-						if p.Title != "" {
-							<h3 class="card-title mb-1">{ p.Title }</h3>
-						}
-						if p.Text != "" {
-							<p class="text-secondary">{ p.Text }</p>
-						}
-						if len(p.Examples) > 0 {
-							<div class="d-flex flex-column gap-2">
-								for _, ex := range p.Examples {
-									@button.Button(button.Props{Type: "button",
-										Class: "text-start justify-content-start", Attributes: templ.Attributes{"data-example": ex}}) {
-										{ ex }
+		@chat.ScrollAnchor(chat.ScrollAnchorProps{Inset: ".assistant-composer", KeepPosition: true}) {
+			<div class="assistant-turns d-flex flex-column gap-4">
+				if p.Title != "" || p.Text != "" || len(p.Examples) > 0 {
+					@card.Card(card.Props{Class: "assistant-intro"}) {
+						@card.Body() {
+							if p.Title != "" {
+								<h3 class="card-title mb-1">{ p.Title }</h3>
+							}
+							if p.Text != "" {
+								<p class="text-secondary">{ p.Text }</p>
+							}
+							if len(p.Examples) > 0 {
+								<div class="d-flex flex-column gap-2">
+									for _, ex := range p.Examples {
+										@button.Button(button.Props{Type: "button",
+											Class: "text-start justify-content-start", Attributes: templ.Attributes{"data-example": ex}}) {
+											{ ex }
+										}
 									}
-								}
-							</div>
+								</div>
+							}
 						}
 					}
 				}
-			}
-			{ children... }
-		</div>
+				{ children... }
+			</div>
+		}
 		<form class="assistant-composer">
 			<div class="assistant-prompt">
 				<textarea name="message" class="form-control" rows="2" placeholder={ kit.Or(p.Placeholder, T(ctx).Placeholder) } aria-label={ kit.Or(p.Placeholder, T(ctx).Placeholder) }></textarea>

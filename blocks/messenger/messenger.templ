@@ -16,6 +16,7 @@ package messenger
 
 import (
 	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/chat"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 )
@@ -63,7 +64,9 @@ templ App(p Props) {
 			</div>
 			<div class="col-12 col-lg-7 col-xl-9 d-flex flex-column">
 				<div class="card-body scrollable">
-					{ children... }
+					@chat.ScrollAnchor(chat.ScrollAnchorProps{}) {
+						{ children... }
+					}
 				</div>
 				<div class="card-footer">
 					if p.Composer != nil {
