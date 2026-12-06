@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fix, `chart/svg`:** the value-axis labels of a horizontal bar chart no longer run into each other on a narrow
+  chart (a card on a phone) when they carry a `Unit`: the ticks are thinned so the first and the last stay (the
+  hidden ones carry `chart-svg-alt`, shown from 24rem), and the first label no longer sticks out to the left (#191).
+
 ## v0.32.0
 
 Tabler 1.8.1 with its darker colors, and a contract test for the ids and htmx targets of a rendered page.
