@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.33.1
+
+Three fixes to what v0.33.0 added: the command palette on macOS in Chromium, the sidebar item menu, and `FullHeight`.
+No API breaks; one new CSS class, `kit-shell-scroll`.
+
+- **Fix, `command`, ⌘K in Chromium (#201, #202):** the platform test is now case-insensitive. Chromium reports
+  `navigator.userAgentData.platform` as "macOS", which was not recognised, so `mod+k` became Ctrl+K and the trigger
+  showed "Strg K". macOS now shows ⌘ and opens on Meta+K; other platforms show Ctrl and open on Ctrl+K.
+- **Fix, `sidebar`, item actions menu (#199, #204):** the open menu of an item is no longer covered by the items after
+  it. The item with the open menu is lifted above its siblings (`:has(.dropdown-menu.show)`); without `:has`, the
+  sidebar script sets `kit-sidebar-item-open` on it while the menu is shown.
+- **Fix, `blocks/shell`, `FullHeight` (#200, #203):** the page stays within the viewport, so the window no longer
+  scrolls with long content or a phone navbar. New class `kit-shell-scroll` for an inner scroll area: put
+  `<div class="kit-shell-scroll">` (a list) directly in the content and, for example, a composer after it. The README
+  shows how.
+
 ## v0.33.0
 
 App pages without a page header (`main` landmark, `h1`), a sidebar with a fixed top and a scrolling list with
