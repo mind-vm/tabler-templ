@@ -11,7 +11,7 @@ import (
 
 // comboboxFallbackAttrs are the attributes of the <select> that stands in until the script runs: the id
 // (the script moves it to the trigger), the name that is posted without JavaScript and the label.
-func comboboxFallbackAttrs(p ComboboxProps) templ.Attributes {
+func comboboxFallbackAttrs(ctx context.Context, p ComboboxProps) templ.Attributes {
 	a := templ.Attributes{}
 	if p.ID != "" {
 		a["id"] = p.ID
@@ -22,7 +22,7 @@ func comboboxFallbackAttrs(p ComboboxProps) templ.Attributes {
 	if p.Label != "" {
 		a["aria-label"] = p.Label
 	}
-	return a
+	return describeAttrs(ctx, p.ID, a)
 }
 
 // comboboxConfig is the texts the script needs, as JSON for data-combobox-config.
