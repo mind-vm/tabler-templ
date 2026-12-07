@@ -27,6 +27,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/internal/catalog"
+	"github.com/mind-vm/tabler-templ/meta"
 )
 
 // Tabler's CSS and JS and the icon font come from a CDN; the module itself ships none of them.
@@ -121,7 +122,13 @@ func handler() http.Handler {
 		}
 		templ.Handler(c).ServeHTTP(w, r)
 	})
-	return compress.Handler(withLocale(mux))
+	// Site-wide metadata; pages add their own layer (package meta).
+	site := meta.Middleware(meta.Page{
+		TitleTemplate: "%s · tabler-templ",
+		Description:   "Tabler components for Go and templ, server-rendered, with no build step.",
+		OpenGraph:     meta.OpenGraph{SiteName: "tabler-templ", Type: "website"},
+	})
+	return compress.Handler(withLocale(site(mux)))
 }
 
 func main() {

@@ -17,11 +17,12 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/meta"
 )
 
 type PageProps struct {
 	Lang    string // <html lang>, default the locale's tag ("en" without one)
-	Title   string // <title>
+	Title   string // <title>; ignored when the context has a meta title (package meta)
 	Head    templ.Component // the app's stylesheets (Tabler, icons)
 	Scripts templ.Component // end of <body>: Tabler's script
 	// Brand is shown above the content, usually Logo.
@@ -55,7 +56,10 @@ templ document(p PageProps, bodyClass string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-			<title>{ p.Title }</title>
+			if !meta.HasTitle(ctx) {
+				<title>{ p.Title }</title>
+			}
+			@meta.Tags()
 			if p.Head != nil {
 				@p.Head
 			}

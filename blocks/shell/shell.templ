@@ -28,6 +28,7 @@ import (
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/meta"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/theme"
 )
@@ -48,7 +49,7 @@ type Flash struct {
 
 type Props struct {
 	Lang    string // <html lang>, default the locale's tag (locale.With), "en" without one
-	Title   string // <title>Title · AppName</title> and, unless Heading is set, the page heading
+	Title   string // <title>Title · AppName</title> (meta.Page.Title, when set, wins) and, unless Heading is set, the page heading
 	AppName string
 	Head    templ.Component // stylesheets and meta tags of the app (Tabler, icons, theme …)
 	Scripts templ.Component // end of <body>: Tabler's script and the app's
@@ -110,6 +111,14 @@ type Props struct {
 	FullLoad bool
 }
 
+// pageTitle is the meta title of the context when it has one, else the shell's own.
+func pageTitle(ctx context.Context, p Props) string {
+	if t := meta.From(ctx).FullTitle(); t != "" {
+		return t
+	}
+	return title(p)
+}
+
 func title(p Props) string {
 	if p.AppName == "" {
 		return p.Title
@@ -143,7 +152,7 @@ func bodyAttrs(p Props) templ.Attributes {
 templ Page(p Props) {
 	{{ p.SidebarID = kit.Or(p.SidebarID, "sidebar") }}
 	if partial(ctx) {
-		<title>{ title(p) }</title>
+		<title>{ pageTitle(ctx, p) }</title>
 		@region(p) {
 			{ children... }
 		}
@@ -160,7 +169,10 @@ templ document(p Props) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-			<title>{ title(p) }</title>
+			if !meta.HasTitle(ctx) {
+				<title>{ title(p) }</title>
+			}
+			@meta.Tags()
 			@Styles()
 			if boosted(ctx) {
 				@boostStyles
