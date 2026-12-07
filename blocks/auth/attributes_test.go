@@ -73,7 +73,7 @@ func TestSignUpCardErrors(t *testing.T) {
 		Errors: map[string]string{"name": "Name is required", "email": "Not an email", "password": "Too short", "terms": "Please agree"},
 		Values: map[string]string{"name": "Ann", "email": "ann@", "password": "secret"}}))
 	for _, msg := range []string{"Name is required", "Not an email", "Too short", "Please agree"} {
-		assert.Contains(t, h, `<div class="invalid-feedback d-block">`+msg+`</div>`)
+		assert.Regexp(t, `invalid-feedback d-block"[^>]*>`+msg+`</div>`, h)
 	}
 	assert.Contains(t, h, `value="Ann"`)
 	assert.Contains(t, h, `value="ann@"`)
@@ -100,7 +100,7 @@ func TestSignInAndForgotErrors(t *testing.T) {
 	assert.NotContains(t, h, `value="x"`)
 
 	h = render(t, auth.ForgotPasswordCard(auth.ForgotPasswordCardProps{Action: "/f", Errors: map[string]string{"email": "Not found"}, Values: map[string]string{"email": "ann@example.com"}}))
-	assert.Contains(t, h, `<div class="invalid-feedback d-block">Not found</div>`)
+	assert.Regexp(t, `invalid-feedback d-block"[^>]*>Not found</div>`, h)
 	assert.Contains(t, h, `is-invalid`)
 	assert.Contains(t, h, `value="ann@example.com"`)
 }

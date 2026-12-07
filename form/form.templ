@@ -120,15 +120,23 @@ templ fieldLabel(p FieldProps) {
 	}
 }
 
+// feedbackID is the id attribute of the hint or error element; without a control id there is none.
+func feedbackID(controlID, kind string) templ.Attributes {
+	if controlID == "" {
+		return nil
+	}
+	return templ.Attributes{"id": controlID + "-" + kind}
+}
+
 templ feedback(p FieldProps) {
 	if p.Error != "" {
-		<div class="invalid-feedback d-block">{ p.Error }</div>
+		<div class="invalid-feedback d-block" { feedbackID(p.For, "error")... }>{ p.Error }</div>
 	}
 	if p.Valid != "" {
 		<div class="valid-feedback d-block">{ p.Valid }</div>
 	}
 	if p.Hint != "" {
-		<div class="form-text">{ p.Hint }</div>
+		<div class="form-text" { feedbackID(p.For, "hint")... }>{ p.Hint }</div>
 	}
 }
 
@@ -144,7 +152,13 @@ templ group(p FieldProps, class string) {
 }
 
 // Field is a form field: a label, the control (the children), and a hint or validation message.
+//
+// With For set, the hint and the error get the ids For+"-hint" and For+"-error", and the control with that
+// id (Input, Select, Textarea, Check, Range, NumberInput, OTP, Combobox) gets aria-describedby listing them
+// (error first), plus aria-invalid="true" when Error is set. An aria-describedby the caller passed in the
+// control's Attributes is kept; ours is appended. Field passes the ids to its children through the context.
 templ Field(p FieldProps) {
+	{{ ctx = withField(ctx, p) }}
 	{{ c := kit.Classes(wrapper(p.Class), kit.If(p.Horizontal, "row")) }}
 	<div
 		if c != "" {
@@ -233,7 +247,7 @@ func inputClasses(p InputProps) string {
 		kit.If(p.Flush, "form-control-flush"), stateClass(p.State, p.Invalid, p.Lite), p.Class)
 }
 
-func controlAttrs(id, name, placeholder string, a templ.Attributes, ariaLabel ...string) templ.Attributes {
+func controlAttrs(ctx context.Context, id, name, placeholder string, a templ.Attributes, ariaLabel ...string) templ.Attributes {
 	a = kit.Attrs(a)
 	if len(ariaLabel) > 0 && ariaLabel[0] != "" {
 		a = kit.Default(a, "aria-label", ariaLabel[0])
@@ -247,7 +261,7 @@ func controlAttrs(id, name, placeholder string, a templ.Attributes, ariaLabel ..
 	if placeholder != "" {
 		a = kit.Default(a, "placeholder", placeholder)
 	}
-	return a
+	return describeAttrs(ctx, kit.ID(id, a), a)
 }
 
 templ Input(p InputProps) {
@@ -266,10 +280,10 @@ templ Input(p InputProps) {
 		required?={ p.Required }
 		readonly?={ p.Readonly }
 		disabled?={ p.Disabled }
-		if p.Invalid || p.State == StateInvalid {
+		if (p.Invalid || p.State == StateInvalid) && !fieldInvalid(ctx, kit.ID(p.ID, p.Attributes)) {
 			aria-invalid="true"
 		}
-		{ controlAttrs(p.ID, p.Name, p.Placeholder, p.Attributes, p.AriaLabel)... }
+		{ controlAttrs(ctx, p.ID, p.Name, p.Placeholder, p.Attributes, p.AriaLabel)... }
 	/>
 }
 
@@ -324,7 +338,7 @@ templ Select(p SelectProps) {
 		multiple?={ p.Multiple }
 		required?={ p.Required }
 		disabled?={ p.Disabled }
-		{ controlAttrs(p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
+		{ controlAttrs(ctx, p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
 	>
 		if p.Empty != "" {
 			<option value="">{ p.Empty }</option>
@@ -374,7 +388,7 @@ templ Textarea(p TextareaProps) {
 		required?={ p.Required }
 		readonly?={ p.Readonly }
 		disabled?={ p.Disabled }
-		{ controlAttrs(p.ID, p.Name, p.Placeholder, p.Attributes, p.AriaLabel)... }
+		{ controlAttrs(ctx, p.ID, p.Name, p.Placeholder, p.Attributes, p.AriaLabel)... }
 	>{ p.Value }</textarea>
 }
 
@@ -419,7 +433,7 @@ templ checkInput(p CheckProps, class string) {
 		}
 		checked?={ p.Checked }
 		disabled?={ p.Disabled }
-		{ controlAttrs(p.ID, p.Name, "", kit.Without(p.Attributes, "type"))... }
+		{ controlAttrs(ctx, p.ID, p.Name, "", kit.Without(p.Attributes, "type"))... }
 	/>
 }
 
