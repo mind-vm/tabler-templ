@@ -264,7 +264,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`blocks/actionbar`](blocks/actionbar) templ: Bar.
 - [`blocks/activity`](blocks/activity) templ: Card, Feed.
 - [`blocks/apikeys`](blocks/apikeys) templ: CreateDialog, Created, List. Go: RevokeID.
-- [`blocks/assistant`](blocks/assistant): assistant draws an AI assistant's conversation on the server: the composer, one turn per message (the user's message, the agent's steps, its …. templ: ActionCard, ActionRefused, ActionScript, Answer, AnswerStrict, Answered, ApprovalCard, Ask, BlockView, Cite, Conversation, Copilot, … (+16). Go: ActionOptionsFrom, AskFromArgs, ChartOptionsFrom, ChartProps, Fragment, Level, Normalize, Open, T, WithActionOptions, WithChartOptions, WithTexts.
+- [`blocks/assistant`](blocks/assistant): assistant draws an AI assistant's conversation on the server: the composer, one turn per message (the user's message, the agent's steps, its …. templ: ActionCard, ActionRefused, ActionScript, Answer, AnswerStrict, Answered, ApprovalCard, Ask, Attachments, BlockView, Cite, Conversation, … (+19). Go: ActionOptionsFrom, AskFromArgs, ChartOptionsFrom, ChartProps, FileSize, FormatDuration, Fragment, Level, Normalize, Open, T, WithActionOptions, … (+2).
 - [`blocks/auth`](blocks/auth) templ: Card, CoverPage, ForgotPasswordCard, FormCard, LockCard, Logo, Message, Note, OnboardingPage, Page, SignInCard, SignInForm, … (+2).
 - [`blocks/billing`](blocks/billing) templ: Cancel, Card, CardForm, CheckoutPage, Invoices, Methods, Plan.
 - [`blocks/cards`](blocks/cards) templ: BottomTabs, Code, CreditCard, Definitions, Invite, People, Photo, Placeholder, SideImage, TopUsers, UsersList.

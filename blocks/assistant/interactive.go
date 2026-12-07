@@ -227,6 +227,9 @@ type TaskList struct {
 	Tasks []Task
 	Poll  string
 	Every int // milliseconds
+	// ShowProgress adds a line above the tasks: "3 of 5" and a bar of the finished share. A task that
+	// failed counts as finished. Default off, the list as before.
+	ShowProgress bool
 }
 
 // Task is one task. Status is "pending", "running", "done" or "failed".
@@ -243,6 +246,25 @@ func (l TaskList) Running() bool {
 	return slices.ContainsFunc(l.Tasks, func(t Task) bool { return t.Status == "pending" || t.Status == "running" })
 }
 
+// Finished is the number of tasks that are done or failed.
+func (l TaskList) Finished() int {
+	n := 0
+	for _, t := range l.Tasks {
+		if t.Status == "done" || t.Status == "failed" {
+			n++
+		}
+	}
+	return n
+}
+
+// Percent is the share of finished tasks, 0 to 100.
+func (l TaskList) Percent() float64 {
+	if len(l.Tasks) == 0 {
+		return 0
+	}
+	return float64(l.Finished()) * 100 / float64(len(l.Tasks))
+}
+
 func (l TaskList) trigger() string {
 	ms := l.Every
 	if ms <= 0 {
@@ -253,6 +275,7 @@ func (l TaskList) trigger() string {
 
 func tasksFrom(p map[string]any) TaskList {
 	l := TaskList{Title: str(p, "title")}
+	l.ShowProgress, _ = p["progress"].(bool)
 	for _, t := range rows(p, "tasks") {
 		pr, _ := number(t["progress"])
 		l.Tasks = append(l.Tasks, Task{Title: str(t, "title"), Status: str(t, "status"), Detail: taskDetail(t["detail"]),
