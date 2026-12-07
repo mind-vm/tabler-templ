@@ -139,6 +139,15 @@ Plugin packages wrap JavaScript libraries Tabler uses: [datepicker](datepicker),
 - Plugins whose files you serve yourself: register them with `cdn.Register`, download with `cmd/vendor` (`cdn.Groups()` lists groups).
 - Charts: [chart](chart) (ECharts, needs `assets.Props{Charts: true}`) and [chart/svg](chart/svg) (bar, line, area, pie, donut, gauge as server-rendered SVG, no JavaScript).
 
+## Page metadata
+
+- [meta](meta): `meta.Middleware(meta.Page{Description: "...", OpenGraph: meta.OpenGraph{SiteName: "Acme"}})(h)` sets site defaults; `r = r.WithContext(meta.With(r.Context(), meta.Page{Title: "Pricing"}))` adds or overrides fields per page. A zero field inherits, a later layer wins; `NoDescription`, `OpenGraph.NoImages` drop inherited values, `NoIndex` only adds.
+- `shell.Page` renders `meta.Tags()` in `<head>`; a `meta` title wins over `shell.Props.Title`. Without the shell, put `@meta.Tags()` in your own head.
+
+## Forms
+
+- `form.Field(form.FieldProps{For: "email", ...})` with `For` set links Hint and Error to the control with that id through `aria-describedby` (ids `For-hint`, `For-error`) and sets `aria-invalid` on error. Set `For` to the control's id.
+
 ## Starter kit and demo
 
 - `cmd/new` ([cmd/new](cmd/new)): generates an app (module path, name, theme, optional self-hosting); it runs `go get`, `go tool templ generate` and `go mod tidy`. Read its `template/` as a compact, working example of frame, sign-in, dashboard, list/create/detail pages.
@@ -156,7 +165,7 @@ Import path of a package: `github.com/mind-vm/tabler-templ/<path>`. "templ" list
 
 Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status per entry in [ROADMAP.md](ROADMAP.md)).
 
-### Component and support packages (90)
+### Component and support packages (91)
 
 - [`accordion`](accordion) templ: Accordion.
 - [`alert`](alert) templ: Action, Alert, Link, List.
@@ -203,6 +212,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`markdown`](markdown) templ: Markdown, Strict. Go: HTML, StrictHTML.
 - [`mcpapp`](mcpapp): mcpapp renders tabler-templ pages as MCP Apps (https://modelcontextprotocol.io/docs/extensions/apps, formerly MCP-UI): a tool of an MCP server …. templ: Document. Go: AppToolMeta, Context, Dark, DefaultCSP, Display, Fullscreen, HostFrom, HostOf, ModelContext, Page, Prompt, Render, … (+6).
 - [`mention`](mention) templ: Mention.
+- [`meta`](meta): meta sets the page metadata in <head> in layers: the app's middleware sets defaults, a layout or a handler adds its own, a page overrides single …. templ: Tags. Go: From, HasTitle, Middleware, With.
 - [`mockup`](mockup) templ: Browser.
 - [`modal`](modal) templ: Body, Dialog, DialogScript, Modal, Title. Go: DialogOpen, Dismiss, TitleID, Trigger.
 - [`motion`](motion): motion animates elements as they enter and leave the page with Motion (motion.dev, formerly Framer Motion), its vanilla build without React. templ: Counter, Library, Script. Go: Attrs, LibraryURL.
