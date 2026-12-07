@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/blocks/apikeys"
 	"github.com/mind-vm/tabler-templ/blocks/auth"
 	"github.com/mind-vm/tabler-templ/blocks/billing"
 	"github.com/mind-vm/tabler-templ/blocks/cookie"
@@ -44,6 +45,11 @@ func init() {
 		"layout settings":        layout.ThemeSettings(layout.ThemeSettingsProps{}),
 		"layout notifications":   layout.Notifications(layout.NotificationsProps{}, []layout.Notification{{Title: "A", Href: "/a", Unread: true}, {Title: "B"}}),
 		"layout apps":            layout.Apps(layout.AppsProps{SettingsHref: "/s"}, []layout.App{{Name: "Mail", Href: "/m"}}),
+		"layout workspaces":      layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{SearchFrom: 1, CreateHref: "/new"}, []layout.Workspace{{Name: "Acme", Plan: "Pro", Active: true}, {Name: "Beta", Href: "/b"}}),
+		"apikeys list":           apikeys.List(apikeys.ListProps{RevokeURL: func(apikeys.Key) string { return "/r" }}, []apikeys.Key{{ID: "1", Name: "Prod", Prefix: "sk_live", Last4: "a1b2", Scopes: []string{"read"}, CreatedAt: time.Now()}}),
+		"apikeys empty":          apikeys.List(apikeys.ListProps{}, nil),
+		"apikeys create":         apikeys.CreateDialog(apikeys.CreateProps{Action: "/k", Scopes: []apikeys.Scope{{Value: "read", Label: "Lesen"}}}),
+		"apikeys created":        apikeys.Created(apikeys.CreatedProps{Name: "Prod", Secret: "sk_live_x"}),
 		"layout theme toggle":    layout.ThemeToggle(layout.ThemeToggleProps{URL: &url.URL{Path: "/"}}),
 		"modals delete":          modals.ConfirmDelete(modals.ConfirmDeleteProps{Frame: modals.Frame{ID: "d"}, Items: []string{"A"}}),
 		"modals password":        modals.ChangePassword(modals.ChangePasswordProps{Frame: modals.Frame{ID: "p"}, Action: "/p"}),

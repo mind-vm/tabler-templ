@@ -52,6 +52,7 @@ func TestEveryScriptIsGuardedPerPage(t *testing.T) {
 		"modals/enables":    modals.ConfirmDelete(modals.ConfirmDeleteProps{Check: "Yes"}),
 		"modals/match":      modals.ChangePassword(modals.ChangePasswordProps{}),
 		"actionbar":         actionbar.Bar(actionbar.Props{}),
+		"layout/workspace":  templ.Join(layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{SearchFrom: 1}, []layout.Workspace{{Name: "A"}}), layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{ID: "w2", SearchFrom: 1}, []layout.Workspace{{Name: "B"}})),
 		"layout/theme":      layout.ThemeToggle(layout.ThemeToggleProps{}),
 		"layout/settings":   layout.ThemeSettings(layout.ThemeSettingsProps{}),
 		"split":             split.Script(),

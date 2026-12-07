@@ -54,6 +54,12 @@ type LayoutTexts struct {
 	AppSettings   string
 	EnableDark    string // tooltip of the theme toggle
 	EnableLight   string
+	// WorkspaceSwitcher.
+	Workspaces       string // header of the menu
+	SwitchWorkspace  string // aria-label of the button
+	CreateWorkspace  string
+	SearchWorkspaces string // placeholder and aria-label of the search
+	NoWorkspaces     string // nothing matches the search
 }
 
 // FilterTexts are the texts of package blocks/search (range fields and the filter form's buttons).
@@ -102,12 +108,16 @@ var (
 		UserMenu: "Open user menu", SearchHint: "Search…", SearchSite: "Search in website", NavPrimary: "Primary", NavSidebar: "Sidebar", NavFooter: "Footer",
 		Customize: "Customize", SettingsTitle: "Make it your own", SettingsText: "Pick the look and layout. Your choices are saved in this browser.",
 		ResetChanges: "Reset changes", Save: "Save", Notifications: "Notifications", Unread: "Unread", Read: "Read", MyApps: "My Apps",
-		AppSettings: "App settings", EnableDark: "Enable dark mode", EnableLight: "Enable light mode"}
+		AppSettings: "App settings", EnableDark: "Enable dark mode", EnableLight: "Enable light mode",
+		Workspaces: "Workspaces", SwitchWorkspace: "Switch workspace", CreateWorkspace: "Create workspace", SearchWorkspaces: "Search workspaces…",
+		NoWorkspaces: "No workspace found."}
 	layoutGerman = LayoutTexts{TogglePrimary: "Hauptnavigation ein- oder ausklappen", ToggleSidebar: "Seitennavigation ein- oder ausklappen", PinSidebar: "Seitenleiste anheften",
 		UserMenu: "Benutzermenü öffnen", SearchHint: "Suchen…", SearchSite: "Auf der Website suchen", NavPrimary: "Hauptnavigation", NavSidebar: "Seitenleiste", NavFooter: "Fußbereich",
 		Customize: "Anpassen", SettingsTitle: "Passen Sie es an", SettingsText: "Wählen Sie Aussehen und Aufbau. Ihre Auswahl wird in diesem Browser gespeichert.",
 		ResetChanges: "Änderungen zurücksetzen", Save: "Speichern", Notifications: "Benachrichtigungen", Unread: "Ungelesen", Read: "Gelesen", MyApps: "Meine Apps",
-		AppSettings: "App-Einstellungen", EnableDark: "Dunkelmodus aktivieren", EnableLight: "Hellmodus aktivieren"}
+		AppSettings: "App-Einstellungen", EnableDark: "Dunkelmodus aktivieren", EnableLight: "Hellmodus aktivieren",
+		Workspaces: "Workspaces", SwitchWorkspace: "Workspace wechseln", CreateWorkspace: "Workspace erstellen", SearchWorkspaces: "Workspaces suchen…",
+		NoWorkspaces: "Kein Workspace gefunden."}
 
 	filterEnglish = FilterTexts{From: "from", To: "to", Confirm: "Confirm changes", ResetDefault: "Reset to defaults"}
 	filterGerman  = FilterTexts{From: "von", To: "bis", Confirm: "Änderungen bestätigen", ResetDefault: "Auf Standard zurücksetzen"}
