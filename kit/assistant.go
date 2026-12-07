@@ -74,6 +74,20 @@ type AssistantTexts struct {
 	Up   string
 	Down string
 	Same string
+	// Attachments of the composer.
+	Attach       string // the paperclip button's label
+	RemoveFile   string // fmt with the file name: "Remove %s"
+	DropFiles    string // shown over the composer while files are dragged over it
+	FileTooLarge string // fmt with the file name and the limit: "%s is larger than %s."
+	TooManyFiles string // fmt with the limit: "At most %d files."
+	Attached     string // fmt with the count: "%d files attached" (read out)
+	// Tasks.
+	TasksDone    string // fmt with the finished and the total count: "%d of %d"
+	TaskPending  string // read out before a task's title
+	TaskRunning  string
+	TaskDone     string
+	TaskFailed   string
+	StreamingNow string // aria-label of the answer while it is written
 }
 
 // assistantEnglish and assistantGerman are Messages.Assistant of English and German.
@@ -146,6 +160,18 @@ var assistantEnglish = AssistantTexts{
 	Up:            "Increased by",
 	Down:          "Decreased by",
 	Same:          "No change,",
+	Attach:        "Attach files",
+	RemoveFile:    "Remove %s",
+	DropFiles:     "Drop files to attach them",
+	FileTooLarge:  "%s is larger than %s.",
+	TooManyFiles:  "At most %d files.",
+	Attached:      "%d files attached",
+	TasksDone:     "%d of %d",
+	TaskPending:   "Pending",
+	TaskRunning:   "Running",
+	TaskDone:      "Done",
+	TaskFailed:    "Failed",
+	StreamingNow:  "Answer is being written",
 }
 
 var assistantGerman = AssistantTexts{
@@ -172,7 +198,7 @@ var assistantGerman = AssistantTexts{
 	MissingAnswer: "Bitte zuerst „%s“ beantworten.",
 	Usage:         "%d Schritte · %d+%d Tokens · %d Bausteine",
 	Thinking:      "Denkt nach",
-	ThoughtFor:    "Nachgedacht: %s",
+	ThoughtFor:    "Nachgedacht für %s",
 	Sources:       "%d Quellen",
 	FollowUps:     "Weitere Fragen",
 	ToolCalls:     "%d Abfragen",
@@ -217,4 +243,16 @@ var assistantGerman = AssistantTexts{
 	Up:            "Gestiegen um",
 	Down:          "Gesunken um",
 	Same:          "Unverändert,",
+	Attach:        "Dateien anhängen",
+	RemoveFile:    "%s entfernen",
+	DropFiles:     "Dateien hier ablegen, um sie anzuhängen",
+	FileTooLarge:  "%s ist größer als %s.",
+	TooManyFiles:  "Höchstens %d Dateien.",
+	Attached:      "%d Dateien angehängt",
+	TasksDone:     "%d von %d",
+	TaskPending:   "Offen",
+	TaskRunning:   "Läuft",
+	TaskDone:      "Erledigt",
+	TaskFailed:    "Fehlgeschlagen",
+	StreamingNow:  "Antwort wird geschrieben",
 }

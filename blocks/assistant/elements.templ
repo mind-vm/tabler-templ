@@ -1,0 +1,35 @@
+package assistant
+
+import (
+	"fmt"
+
+	"github.com/mind-vm/tabler-templ/icon"
+)
+
+// Attachments draws files as chips (icon or image preview, name, size): under a sent message
+// (TurnWithFiles), or wherever a file list belongs. The composer draws its own, removable ones.
+templ Attachments(files []Attachment) {
+	<div class="assistant-files d-flex flex-wrap gap-2 align-self-end justify-content-end" role="list" aria-label={ fmt.Sprintf(T(ctx).Attached, len(files)) }>
+		for _, f := range files {
+			<span class="assistant-chip assistant-file" role="listitem">
+				if f.isImage() {
+					<img class="assistant-file-thumb" src={ f.URL } alt=""/>
+				} else {
+					@icon.Icon(fileIcon(f.Name, f.Type))
+				}
+				<span class="assistant-file-name text-truncate">{ f.Name }</span>
+				<span class="text-secondary small text-nowrap">{ FileSize(f.Size) }</span>
+			</span>
+		}
+	</div>
+}
+
+// StreamingAnswer is an answer that is being written: its text so far and a blinking cursor, in a polite
+// live region so a screen reader follows along. Send it into SlotAnswer under p.ID, add to it with
+// Stream.Delta, and replace it with Answer (rendered as Markdown) when done; Stream.StreamText does
+// all three.
+templ StreamingAnswer(p StreamingProps) {
+	<div id={ p.ID } class="assistant-stream" aria-live="polite" aria-busy="true" aria-label={ T(ctx).StreamingNow }>
+		<span class="assistant-stream-text">{ p.Text }</span><span class="assistant-cursor" aria-hidden="true"></span>
+	</div>
+}
