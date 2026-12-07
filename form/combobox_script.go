@@ -25,7 +25,11 @@ const comboboxSetup = `function (root) {
 		var uid = 'kit-combobox-' + (window.kitComboboxCount = (window.kitComboboxCount || 0) + 1);
 		var disabled = el.hasAttribute('data-combobox-disabled');
 		var placeholder = el.getAttribute('data-combobox-placeholder') || '';
-		if (sel) { if (sel.id) trigger.id = sel.id; sel.remove(); }
+		if (sel) {
+			if (sel.id) trigger.id = sel.id;
+			['aria-describedby', 'aria-invalid'].forEach(function (n) { if (sel.hasAttribute(n)) trigger.setAttribute(n, sel.getAttribute(n)); });
+			sel.remove();
+		}
 		list.id = uid + '-list';
 		trigger.setAttribute('aria-controls', list.id);
 		if (query) query.setAttribute('aria-controls', list.id);

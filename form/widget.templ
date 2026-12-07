@@ -37,7 +37,7 @@ templ Range(p RangeProps) {
 			step={ strconv.Itoa(p.Step) }
 		}
 		value={ strconv.Itoa(p.Value) }
-		{ controlAttrs(p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
+		{ controlAttrs(ctx, p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
 	/>
 }
 
@@ -123,7 +123,7 @@ templ numberField(p NumberInputProps, toggle bool) {
 		if p.Width != "" {
 			style={ "--tblr-number-input-input-width: " + p.Width }
 		}
-		{ controlAttrs(p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
+		{ controlAttrs(ctx, p.ID, p.Name, "", p.Attributes, p.AriaLabel)... }
 	/>
 }
 
@@ -200,9 +200,10 @@ templ OTP(p OTPProps) {
 			if p.AriaLabel != "" {
 				aria-label={ p.AriaLabel }
 			}
-			if p.Invalid {
+			if p.Invalid && !fieldInvalid(ctx, p.ID) {
 				aria-invalid="true"
 			}
+			{ describeAttrs(ctx, p.ID, nil)... }
 		/>
 	</div>
 }
