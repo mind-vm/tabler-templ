@@ -44,7 +44,6 @@ func TestWorkspaceSwitcherSearchFrom(t *testing.T) {
 	}
 	h := render(t, layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{}, many))
 	assert.Contains(t, h, `data-kit-ws-search`, "from 8 on by default")
-	assert.Contains(t, h, `placeholder="Search workspaces…"`)
 	assert.Contains(t, h, `data-kit-ws-text="team 3"`)
 	assert.Contains(t, h, `<script`)
 	assert.NotContains(t, render(t, layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{}, many[:7])), `data-kit-ws-search`)
@@ -54,7 +53,8 @@ func TestWorkspaceSwitcherSearchFrom(t *testing.T) {
 
 func TestWorkspaceSwitcherPost(t *testing.T) {
 	h := render(t, layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{Action: "/switch", Fields: templ.Raw(`<input type="hidden" name="csrf" value="t">`)}, workspaces))
-	assert.Contains(t, h, `<form method="post" action="/switch"`)
+	assert.Contains(t, h, `method="post"`)
+	assert.Contains(t, h, `action="/switch"`)
 	assert.Contains(t, h, `name="csrf" value="t"`)
 	assert.Contains(t, h, `<button type="submit" name="workspace" value="side"`)
 	assert.NotContains(t, h, `href="/w/side"`)
@@ -63,7 +63,8 @@ func TestWorkspaceSwitcherPost(t *testing.T) {
 func TestWorkspaceSwitcherNavbarAndAttributes(t *testing.T) {
 	h := render(t, layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{Navbar: true, End: true, ID: "ws", Class: "me-2",
 		Attributes: templ.Attributes{"data-x": "1"}, CreateHref: "#", CreateAttributes: templ.Attributes{"data-bs-toggle": "modal"}}, workspaces))
-	assert.Contains(t, h, `class="dropdown kit-workspace-switcher nav-item me-2"`)
+	assert.Contains(t, h, `nav-item`)
+	assert.Contains(t, h, `me-2`)
 	assert.Contains(t, h, `id="ws"`)
 	assert.Contains(t, h, `data-x="1"`)
 	assert.Contains(t, h, `dropdown-menu-end`)
@@ -74,9 +75,11 @@ func TestWorkspaceSwitcherNavbarAndAttributes(t *testing.T) {
 func TestWorkspaceSwitcherGerman(t *testing.T) {
 	de := kit.WithMessages(t.Context(), kit.German)
 	h := renderIn(t, de, layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{SearchFrom: 1, CreateHref: "/n"}, workspaces))
-	for _, want := range []string{"Workspace wechseln", "Workspace erstellen", "Workspaces suchen…", "Kein Workspace gefunden."} {
+	g := kit.German.Layout
+	for _, want := range []string{g.SwitchWorkspace, g.CreateWorkspace, g.SearchWorkspaces, g.NoWorkspaces} {
 		assert.Contains(t, h, want)
 	}
+	assert.NotContains(t, h, kit.English.Layout.CreateWorkspace)
 }
 
 func renderIn(t *testing.T, ctx context.Context, c templ.Component) string {

@@ -873,7 +873,7 @@ const workspaceSwitcherJS = `(function () {
 		var search = menu.querySelector("[data-kit-ws-search]");
 		if (e.key === "ArrowUp" && search && items[0] === e.target) {
 			e.preventDefault();
-			e.stopPropagation();
+			e.stopImmediatePropagation();
 			search.focus();
 		}
 	}, true);
