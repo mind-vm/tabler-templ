@@ -147,7 +147,7 @@ func assistantPage() templ.Component {
 		p.Scripts = templ.Join(p.Scripts, htmx.Setup())
 		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Assistant", Pretitle: "blocks/assistant",
 			Description: "An agent's run streamed as server-rendered fragments: thinking, steps, a question, result blocks, a Markdown answer with sources and follow-ups. Select text in an answer to ask about it.",
-			Actions:     assistantPartsLink()})
+			Actions:     templ.Join(assistantLiveLink(), assistantPartsLink())})
 		templ_7745c5c3_Var4 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)

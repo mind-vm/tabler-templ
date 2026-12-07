@@ -83,7 +83,19 @@ ins.assistant-new{text-decoration:none;background:var(--tblr-green-lt);color:var
 @media (min-width:1200px){body:has(.assistant-copilot.show,.assistant-copilot.showing){padding-right:440px}}
 .assistant-copilot .offcanvas-body{padding-bottom:0}
 .assistant-copilot .assistant-message{max-width:90%}
-.assistant-turns:has(.assistant-turn) .assistant-intro{display:none}`
+.assistant-turns:has(.assistant-turn) .assistant-intro{display:none}
+.assistant-prompt{position:relative}
+.assistant-attachments[hidden],.assistant-attach-error:empty{display:none}
+.assistant-file{max-width:100%}
+.assistant-file-name{max-width:12rem}
+.assistant-file-thumb{flex:none;width:1.5rem;height:1.5rem;object-fit:cover;border-radius:var(--tblr-border-radius-sm)}
+.assistant-file .btn-close{flex:none;width:.5rem;height:.5rem;padding:.25rem;margin-left:.125rem}
+.assistant-drop{display:none;position:absolute;inset:0;z-index:1;align-items:center;justify-content:center;border:2px dashed var(--tblr-primary);border-radius:inherit;background:var(--tblr-primary-lt);color:var(--tblr-primary);font-weight:500;pointer-events:none}
+.assistant-prompt.assistant-dragover .assistant-drop{display:flex}
+.assistant-stream-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-cursor{display:inline-block;width:.5ch;height:1.1em;margin-left:1px;vertical-align:text-bottom;background:currentColor;animation:assistant-blink 1s steps(1) infinite}
+@keyframes assistant-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.assistant-cursor{animation:none}}`
 
 // Styles are the conversation's few rules (once per page; Conversation renders them).
 func Styles() templ.Component {
@@ -156,7 +168,7 @@ const assistantJS = `function (scope) {
 		var turns = root.querySelector('.assistant-turns');
 		var composer = root.querySelector('.assistant-composer');
 		var input = composer.querySelector('textarea');
-		var sendButton = composer.querySelector('button');
+		var sendButton = composer.querySelector('button:not([data-attach-button])');
 		var model = composer.querySelector('select[name="model"]');
 		var running = false;
 		var actions = []; // run once the stream has ended: an action may leave the page
@@ -169,16 +181,111 @@ const assistantJS = `function (scope) {
 		var dropCharts = function (el) {
 			if (window.tablerCharts && window.tablerCharts.destroy) window.tablerCharts.destroy(el);
 		};
+		// Attachments: the files chosen for the next message, as chips over the textarea.
+		var attach = root.hasAttribute('data-attach');
+		var queued = []; // {file, url}
+		var sentFiles = []; // the files of the message just sent, for the chips under it
+		var chips = composer.querySelector('[data-attachments]');
+		var fileInput = composer.querySelector('[data-attach-input]');
+		var attachButton = composer.querySelector('[data-attach-button]');
+		var attachError = composer.querySelector('.assistant-attach-error');
+		var promptBox = composer.querySelector('.assistant-prompt');
+		var fmt = function (t) {
+			var a = Array.prototype.slice.call(arguments, 1), i = 0;
+			return (t || '').replace(/%[sd]/g, function () { return a[i++]; });
+		};
+		var sizeText = function (n) {
+			var u = ['B', 'KB', 'MB', 'GB'], i = 0;
+			while (n >= 1024 && i < 3) { n /= 1024; i++; }
+			return (i ? String(Math.round(n * 10) / 10) : String(n)) + ' ' + u[i];
+		};
+		var fileIcons = { pdf: 'ti-file-type-pdf', csv: 'ti-file-spreadsheet', xlsx: 'ti-file-spreadsheet', xls: 'ti-file-spreadsheet',
+			zip: 'ti-file-zip', gz: 'ti-file-zip', go: 'ti-file-code', js: 'ti-file-code', ts: 'ti-file-code', py: 'ti-file-code',
+			json: 'ti-file-code', html: 'ti-file-code', md: 'ti-file-text', txt: 'ti-file-text' };
+		var iconOf = function (name, type) {
+			if (type.indexOf('image/') === 0) return 'ti-photo';
+			if (type.indexOf('audio/') === 0) return 'ti-file-music';
+			if (type.indexOf('video/') === 0) return 'ti-movie';
+			return fileIcons[name.slice(name.lastIndexOf('.') + 1).toLowerCase()] || 'ti-file';
+		};
+		var make = function (tag, cls, text) {
+			var e = document.createElement(tag);
+			if (cls) e.className = cls;
+			if (text !== undefined) e.textContent = text;
+			return e;
+		};
+		// The same chip Attachments draws on the server; removable in the composer only.
+		var fileChip = function (f, url, removable) {
+			var c = make('span', 'assistant-chip assistant-file');
+			c.setAttribute('role', 'listitem');
+			if (url && f.type.indexOf('image/') === 0) {
+				var img = make('img', 'assistant-file-thumb');
+				img.src = url;
+				img.alt = '';
+				c.append(img);
+			} else {
+				var i = make('i', 'icon ti ' + iconOf(f.name, f.type));
+				i.setAttribute('aria-hidden', 'true');
+				c.append(i);
+			}
+			c.append(make('span', 'assistant-file-name text-truncate', f.name), make('span', 'text-secondary small text-nowrap', sizeText(f.size)));
+			if (removable) {
+				var b = make('button', 'btn-close');
+				b.type = 'button';
+				b.setAttribute('aria-label', fmt(root.dataset.remove, f.name));
+				b.dataset.removeFile = '';
+				c.append(b);
+			}
+			return c;
+		};
+		var drawPicked = function () {
+			if (!chips) return;
+			chips.replaceChildren.apply(chips, queued.map(function (p) { return fileChip(p.file, p.url, true); }));
+			chips.hidden = !queued.length;
+			chips.setAttribute('aria-label', fmt(root.dataset.attached, queued.length));
+		};
+		var addFiles = function (list) {
+			if (!attach || !list) return;
+			attachError.textContent = '';
+			var max = Number(root.dataset.maxSize) || 0, many = Number(root.dataset.maxFiles) || 0;
+			Array.prototype.forEach.call(list, function (f) {
+				if (many && queued.length >= many) { attachError.textContent = fmt(root.dataset.tooMany, many); return; }
+				if (max && f.size > max) { attachError.textContent = fmt(root.dataset.tooLarge, f.name, sizeText(max)); return; }
+				queued.push({ file: f, url: f.type.indexOf('image/') === 0 && window.URL ? URL.createObjectURL(f) : '' });
+			});
+			drawPicked();
+		};
+		// Under the message just sent: the chips of its files, unless the server drew them (TurnWithFiles).
+		var showSent = function () {
+			var files = sentFiles;
+			sentFiles = [];
+			var turn = currentTurn();
+			var msg = turn && turn.querySelector('.assistant-message');
+			if (!files.length || !msg || turn.querySelector('.assistant-files')) return;
+			var box = make('div', 'assistant-files d-flex flex-wrap gap-2 align-self-end justify-content-end');
+			box.setAttribute('role', 'list');
+			box.setAttribute('aria-label', fmt(root.dataset.attached, files.length));
+			files.forEach(function (p) { box.append(fileChip(p.file, p.url, false)); });
+			msg.after(box);
+		};
 		var currentTurn = function () {
 			var all = turns.querySelectorAll('.assistant-turn');
 			return all[all.length - 1];
 		};
+
+		// Text added to a streaming answer: as text, never as HTML.
+		function delta(a) {
+			var box = document.getElementById(a.id);
+			var t = box && box.querySelector('.assistant-stream-text');
+			if (t) t.append(document.createTextNode(a.text));
+		}
 
 		function apply(f) {
 			if (f.slot === 'turn') {
 				var intro = root.querySelector('.assistant-intro');
 				if (intro) intro.remove();
 				turns.append(nodes(f.html));
+				showSent();
 				turns.dispatchEvent(new CustomEvent('kit:scroll-latest', { bubbles: true, detail: { smooth: true } }));
 				return;
 			}
@@ -220,7 +327,8 @@ const assistantJS = `function (scope) {
 		setInterval(function () {
 			var now = Date.now();
 			root.querySelectorAll('.assistant-elapsed').forEach(function (el) {
-				if (!el.dataset.t0) el.dataset.t0 = now;
+				// data-elapsed: already running when the element was drawn (a trace sent again as it grows).
+				if (!el.dataset.t0) el.dataset.t0 = now - (Number(el.dataset.elapsed) || 0);
 				el.textContent = ((now - el.dataset.t0) / 1000).toFixed(1) + 's';
 			});
 		}, 100);
@@ -266,12 +374,37 @@ const assistantJS = `function (scope) {
 			return body;
 		}
 
-		async function run(message) {
-			var res = await fetch(root.dataset.run, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(runBody(message)),
-			});
+		// The request of a run: JSON, or with files multipart, or JSON after each file went to the upload
+		// URL (AttachOptions).
+		async function request(message, files) {
+			var body = runBody(message);
+			if (!files.length) {
+				return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+			}
+			var meta = files.map(function (p) { return { name: p.file.name, type: p.file.type, size: p.file.size }; });
+			if (root.dataset.upload) {
+				for (var i = 0; i < files.length; i++) {
+					var up = new FormData();
+					up.append('file', files[i].file, files[i].file.name);
+					up.append('sessionId', sessionId);
+					var r = await fetch(root.dataset.upload, { method: 'POST', body: up });
+					if (!r.ok) throw new Error(files[i].file.name + ': ' + r.status + ' ' + (await r.text()));
+					var info = {};
+					try { info = await r.json(); } catch (err) { info = {}; }
+					if (info && typeof info === 'object') meta[i] = Object.assign({}, info, meta[i]);
+				}
+				body.attachments = meta;
+				return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+			}
+			body.attachments = meta;
+			var fd = new FormData();
+			fd.append('payload', JSON.stringify(body));
+			files.forEach(function (p) { fd.append('files', p.file, p.file.name); });
+			return { method: 'POST', body: fd };
+		}
+
+		async function run(message, files) {
+			var res = await fetch(root.dataset.run, await request(message, files));
 			if (!res.ok || !res.body) throw new Error(res.status + ' ' + (await res.text()));
 			var reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
 			var buf = '';
@@ -288,6 +421,7 @@ const assistantJS = `function (scope) {
 					if (!data) continue;
 					var e = JSON.parse(data);
 					if (e.type === 'html') apply(e.args);
+					else if (e.type === 'delta') delta(e.args);
 					else if (e.type === 'action') actions.push(e.args);
 				}
 			}
@@ -295,13 +429,19 @@ const assistantJS = `function (scope) {
 
 		async function send(message) {
 			message = message.trim();
-			if (!message || running) return;
+			if ((!message && !queued.length) || running) return;
 			running = true;
 			input.value = '';
 			input.disabled = sendButton.disabled = true;
+			if (attachButton) attachButton.disabled = true;
+			var files = queued;
+			queued = [];
+			sentFiles = files;
+			drawPicked();
+			if (attachError) attachError.textContent = '';
 			actions = [];
 			try {
-				await run(message);
+				await run(message, files);
 				if (window.kitAssistant) {
 					for (var a = 0; a < actions.length; a++) if (!window.kitAssistant.run(actions[a])) break;
 				}
@@ -312,6 +452,8 @@ const assistantJS = `function (scope) {
 			} finally {
 				running = false;
 				input.disabled = sendButton.disabled = false;
+				if (attachButton) attachButton.disabled = false;
+				sentFiles = [];
 				input.focus();
 			}
 		}
@@ -324,6 +466,44 @@ const assistantJS = `function (scope) {
 			var ex = e.target.closest('[data-example]');
 			if (ex) send(ex.dataset.example);
 		});
+
+		if (attach) {
+			attachButton.addEventListener('click', function () { fileInput.click(); });
+			fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
+			chips.addEventListener('click', function (e) {
+				var b = e.target.closest('[data-remove-file]');
+				if (!b) return;
+				var i = Array.prototype.indexOf.call(chips.children, b.closest('.assistant-file'));
+				if (i < 0) return;
+				var gone = queued.splice(i, 1)[0];
+				if (gone.url && window.URL) URL.revokeObjectURL(gone.url);
+				attachError.textContent = '';
+				drawPicked();
+				input.focus();
+			});
+			// A pasted screenshot or file; pasted text (also with an image next to it) stays text.
+			input.addEventListener('paste', function (e) {
+				var cd = e.clipboardData;
+				if (!cd || !cd.files || !cd.files.length) return;
+				if (!cd.getData('text/plain')) e.preventDefault();
+				addFiles(cd.files);
+			});
+			var hasFiles = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
+			composer.addEventListener('dragover', function (e) {
+				if (!hasFiles(e)) return;
+				e.preventDefault();
+				promptBox.classList.add('assistant-dragover');
+			});
+			composer.addEventListener('dragleave', function (e) {
+				if (!composer.contains(e.relatedTarget)) promptBox.classList.remove('assistant-dragover');
+			});
+			composer.addEventListener('drop', function (e) {
+				if (!hasFiles(e)) return;
+				e.preventDefault();
+				promptBox.classList.remove('assistant-dragover');
+				addFiles(e.dataTransfer.files);
+			});
+		}
 
 		// The selection toolbar: shown over text selected inside a turn's answer or blocks.
 		var toolbar = root.querySelector('.assistant-selection');

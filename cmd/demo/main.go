@@ -101,6 +101,7 @@ func handler() http.Handler {
 	landingRoutes(mux)
 	assistantRoutes(mux)
 	assistantPartsRoutes(mux)
+	assistantLiveRoutes(mux)
 	enterpriseRoutes(mux)
 	crud.Register(mux)
 	copilot.Register(mux)

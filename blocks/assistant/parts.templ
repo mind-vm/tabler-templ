@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mind-vm/tabler-templ/badge"
 	"github.com/mind-vm/tabler-templ/card"
@@ -35,7 +36,12 @@ type ThinkingProps struct {
 	// Running shows the shimmering Texts.Thinking; otherwise the title is Texts.ThoughtFor with Duration.
 	Running  bool
 	Duration string // "4s"
-	Open     bool
+	// Took is Duration as a time.Duration, written "12 s" or "1 min 5 s"; Duration wins when both are set.
+	Took time.Duration
+	// Elapsed is how long the run has been thinking when this is rendered; while Running, the title counts
+	// on from it ("Thinking… 3.2s"), so a trace sent again as it grows does not restart the clock.
+	Elapsed time.Duration
+	Open    bool
 }
 
 // Thinking is the agent's trace — its reasoning, searches, code and steps — folded under one line:
@@ -48,8 +54,11 @@ templ Thinking(p ThinkingProps) {
 				@shimmer.Shimmer() {
 					{ T(ctx).Thinking }…
 				}
+				<span class="assistant-elapsed font-monospace small" data-elapsed={ strconv.FormatInt(p.Elapsed.Milliseconds(), 10) }>{ formatElapsed(p.Elapsed) }</span>
 			} else if p.Duration != "" {
 				<span>{ fmt.Sprintf(T(ctx).ThoughtFor, p.Duration) }</span>
+			} else if p.Took > 0 {
+				<span>{ fmt.Sprintf(T(ctx).ThoughtFor, FormatDuration(p.Took)) }</span>
 			} else {
 				<span>{ T(ctx).Thinking }</span>
 			}
@@ -212,11 +221,18 @@ templ ToolChips(id string, calls []ToolCall) {
 
 // TaskRows draws a task list without polling: the "tasks" block, and the inside of TaskListCard.
 templ taskRows(l TaskList) {
-	<div class="list-group list-group-flush">
+	if l.ShowProgress && len(l.Tasks) > 0 {
+		<div class="assistant-tasks-progress d-flex align-items-center gap-2 px-3 py-2 border-bottom small text-secondary">
+			<span class="text-nowrap">{ fmt.Sprintf(T(ctx).TasksDone, l.Finished(), len(l.Tasks)) }</span>
+			@progress.Progress(progress.Props{Value: l.Percent(), Size: progress.SizeSmall, Class: "flex-fill mb-0"})
+		</div>
+	}
+	<div class="list-group list-group-flush" role="list">
 		for i, t := range l.Tasks {
-			<div class="list-group-item">
+			<div class="list-group-item" role="listitem">
 				<div class="d-flex align-items-center gap-3">
-					<span class={ "assistant-task-state", "assistant-task-" + kit.Or(t.Status, "pending") }>
+					<span class="visually-hidden">{ taskStatusText(ctx, t.Status) }:</span>
+					<span class={ "assistant-task-state", "assistant-task-" + kit.Or(t.Status, "pending") } aria-hidden="true">
 						switch t.Status {
 							case "running":
 								@spinner.Spinner(spinner.Props{Small: true})
@@ -254,7 +270,7 @@ templ taskRows(l TaskList) {
 //   - code: title (a file name), code, diff (true: a unified diff, lines coloured by + and -)
 //   - context: title, chunks ([]{title, source, kind ("pdf", "csv", "md" …), chars, text})
 //   - screen: title, url, image, status ("working", "done" …), caption
-//   - tasks: title, tasks ([]{title, status, detail, progress (0–1), steps})
+//   - tasks: title, progress (true: "3 of 5" and a bar above the list), tasks ([]{title, status, detail, progress (0–1), steps})
 //   - insights: title, items ([]{text (Markdown), metric, delta (a fraction), values, question})
 
 templ codeBlock(b Block) {

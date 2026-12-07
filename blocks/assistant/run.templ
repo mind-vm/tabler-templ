@@ -55,6 +55,9 @@ type ConversationProps struct {
 	// SelectionActions show a toolbar when the reader selects text in an answer or a block; an action
 	// sends its Prompt with the selection in place of %s.
 	SelectionActions []SelectionAction
+	// Attach puts a paperclip in the composer and lets files be dropped or pasted into it; nil (the
+	// default) is the composer without attachments. See AttachOptions for how the files are sent.
+	Attach *AttachOptions
 }
 
 // SelectionAction is a button of the selection toolbar: "Explain", "Shorten" …
@@ -82,6 +85,18 @@ templ Conversation(p ConversationProps) {
 			data-extra={ extraJSON(p.Extra) }
 		}
 		data-missing={ T(ctx).MissingAnswer }
+		if p.Attach != nil {
+			data-attach
+			data-too-large={ T(ctx).FileTooLarge }
+			data-too-many={ T(ctx).TooManyFiles }
+			data-attached={ T(ctx).Attached }
+			data-remove={ T(ctx).RemoveFile }
+			data-max-size={ strconv.FormatInt(p.Attach.MaxSize, 10) }
+			data-max-files={ strconv.Itoa(p.Attach.MaxFiles) }
+			if p.Attach.Upload != "" {
+				data-upload={ p.Attach.Upload }
+			}
+		}
 	>
 		@chat.ScrollAnchor(chat.ScrollAnchorProps{Inset: ".assistant-composer", KeepPosition: true}) {
 			<div class="assistant-turns d-flex flex-column gap-4">
@@ -112,8 +127,18 @@ templ Conversation(p ConversationProps) {
 		}
 		<form class="assistant-composer">
 			<div class="assistant-prompt">
+				if p.Attach != nil {
+					<div class="assistant-attachments d-flex flex-wrap gap-2" data-attachments role="list" hidden></div>
+					<div class="assistant-attach-error text-danger small" role="alert"></div>
+					<div class="assistant-drop" aria-hidden="true">{ T(ctx).DropFiles }</div>
+				}
 				<textarea name="message" class="form-control" rows="2" placeholder={ kit.Or(p.Placeholder, T(ctx).Placeholder) } aria-label={ kit.Or(p.Placeholder, T(ctx).Placeholder) }></textarea>
 				<div class="d-flex align-items-center gap-2">
+					if p.Attach != nil {
+						<input type="file" multiple class="d-none" data-attach-input accept={ p.Attach.Accept } tabindex="-1" aria-hidden="true"/>
+						@button.Button(button.Props{Type: "button", Variant: button.VariantGhost, Icon: "ti-paperclip", Class: "btn-icon",
+							Attributes: templ.Attributes{"data-attach-button": "", "aria-label": T(ctx).Attach, "title": T(ctx).Attach}})
+					}
 					if len(p.Models) > 0 {
 						<select name="model" class="form-select form-select-sm w-auto" aria-label={ T(ctx).Model }>
 							for i, m := range p.Models {
@@ -149,8 +174,17 @@ templ Conversation(p ConversationProps) {
 // Turn is the frame one message's run fills in, slot by slot (Slot*). Working shows until the status
 // slot is set.
 templ Turn(message string) {
+	@TurnWithFiles(message, nil)
+}
+
+// TurnWithFiles is Turn for a message sent with attachments: the files are drawn under the message.
+// Without it, the page adds the chips of the files it sent itself.
+templ TurnWithFiles(message string, files []Attachment) {
 	<div class="assistant-turn d-flex flex-column gap-3">
 		<div class="assistant-message align-self-end bg-primary-lt rounded-3 px-3 py-2">{ message }</div>
+		if len(files) > 0 {
+			@Attachments(files)
+		}
 		<div data-slot="steps" class="d-flex flex-column gap-1"></div>
 		<div data-slot="asks" class="d-flex flex-column gap-3"></div>
 		<div data-slot="blocks" class="d-flex flex-column gap-3"></div>
