@@ -1,0 +1,215 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/mind-vm/tabler-templ/blocks/apikeys"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+)
+
+// The API key demo: the list of keys, the dialog that creates one, the key shown once with a copy button
+// and revoking with a confirmation. The keys live in memory; the kit shows only prefix and last four.
+// The workspace switcher sits in the sidebar and in the navbar; /workspace-switcher shows its variants.
+
+type demoKeys struct {
+	mu   sync.Mutex
+	keys []apikeys.Key
+}
+
+var keyStore = &demoKeys{keys: seedKeys()}
+
+func seedKeys() []apikeys.Key {
+	now := time.Now()
+	ago := func(d time.Duration) *time.Time { t := now.Add(-d); return &t }
+	in := func(d time.Duration) *time.Time { t := now.Add(d); return &t }
+	return []apikeys.Key{
+		{ID: "k1", Name: "Production server", Prefix: "sk_live", Last4: "a1b2", Scopes: []string{"read", "write"}, CreatedAt: now.Add(-45 * 24 * time.Hour), LastUsedAt: ago(7 * time.Minute)},
+		{ID: "k2", Name: "CI pipeline", Prefix: "sk_live", Last4: "9f3c", Scopes: []string{"read"}, CreatedAt: now.Add(-20 * 24 * time.Hour), LastUsedAt: ago(30 * time.Hour), ExpiresAt: in(3 * 24 * time.Hour)},
+		{ID: "k3", Name: "Staging", Prefix: "sk_test", Last4: "c4d7", Scopes: []string{"read", "write", "admin"}, CreatedAt: now.Add(-6 * 24 * time.Hour), ExpiresAt: in(84 * 24 * time.Hour)},
+		{ID: "k4", Name: "Old import script", Prefix: "sk_live", Last4: "0e5a", Scopes: []string{"read"}, CreatedAt: now.Add(-400 * 24 * time.Hour), LastUsedAt: ago(200 * 24 * time.Hour), ExpiresAt: ago(10 * 24 * time.Hour)},
+	}
+}
+
+var demoScopes = []apikeys.Scope{
+	{Value: "read", Label: "Read", Description: "List and read projects and events.", Checked: true},
+	{Value: "write", Label: "Write", Description: "Create and change projects."},
+	{Value: "admin", Label: "Admin", Description: "Manage members and billing."},
+}
+
+var demoScopeLabels = map[string]string{"read": "Read", "write": "Write", "admin": "Admin"}
+
+func (s *demoKeys) snapshot() []apikeys.Key {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.keys)
+}
+
+func newSecret() (secret, last4 string) {
+	b := make([]byte, 24)
+	rand.Read(b)
+	h := hex.EncodeToString(b)
+	return "sk_live_" + h, h[len(h)-4:]
+}
+
+func apikeysRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /apikeys", func(w http.ResponseWriter, r *http.Request) {
+		keys := keyStore.snapshot()
+		if r.URL.Query().Has("empty") {
+			keys = nil
+		}
+		apikeysPage(keys, "", "", activeWorkspace(r)).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /apikeys", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		name := r.PostForm.Get(apikeys.FieldName)
+		if name == "" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			apikeysPage(keyStore.snapshot(), "", "", "acme").Render(r.Context(), w)
+			return
+		}
+		secret, last4 := newSecret()
+		now := time.Now()
+		k := apikeys.Key{ID: fmt.Sprintf("k%d", now.UnixNano()), Name: name, Prefix: "sk_live", Last4: last4,
+			Scopes: r.PostForm[apikeys.FieldScopes], CreatedAt: now}
+		if days := map[string]int{apikeys.Expires30: 30, apikeys.Expires90: 90, apikeys.Expires365: 365}[r.PostForm.Get(apikeys.FieldExpires)]; days > 0 {
+			t := now.AddDate(0, 0, days)
+			k.ExpiresAt = &t
+		}
+		keyStore.mu.Lock()
+		keyStore.keys = append([]apikeys.Key{k}, keyStore.keys...)
+		keyStore.mu.Unlock()
+		// The one and only time the full key leaves the server: no caching, no redirect.
+		w.Header().Set("Cache-Control", "no-store")
+		apikeysPage(keyStore.snapshot(), name, secret, "acme").Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /apikeys/{id}/revoke", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		keyStore.mu.Lock()
+		keyStore.keys = slices.DeleteFunc(keyStore.keys, func(k apikeys.Key) bool { return k.ID == id })
+		keyStore.mu.Unlock()
+		http.Redirect(w, r, "/apikeys", http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /apikeys/reset", func(w http.ResponseWriter, r *http.Request) {
+		keyStore.mu.Lock()
+		keyStore.keys = seedKeys()
+		keyStore.mu.Unlock()
+		http.Redirect(w, r, "/apikeys", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /workspace-switcher", func(w http.ResponseWriter, r *http.Request) {
+		workspaceSwitcherPage(activeWorkspace(r)).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /workspace-switcher/switch", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		http.Redirect(w, r, "/workspace-switcher?switched="+r.PostForm.Get("workspace"), http.StatusSeeOther)
+	})
+}
+
+func activeWorkspace(r *http.Request) string {
+	if w := r.URL.Query().Get("workspace"); w != "" {
+		return w
+	}
+	if w := r.URL.Query().Get("switched"); w != "" {
+		return w
+	}
+	return "acme"
+}
+
+// demoWorkspaces is the list of workspaces; active is the ID of the current one.
+func demoWorkspaces(active string, hrefBase string) []layout.Workspace {
+	ws := []layout.Workspace{
+		{ID: "acme", Name: "Acme Inc", Plan: "Pro plan"},
+		{ID: "northwind", Name: "Northwind Labs", Plan: "Team plan"},
+		{ID: "side", Name: "Side Project", Plan: "Free plan"},
+	}
+	for i := range ws {
+		ws[i].Active = ws[i].ID == active
+		ws[i].Href = hrefBase + "?workspace=" + ws[i].ID
+	}
+	return ws
+}
+
+func manyWorkspaces(active string) []layout.Workspace {
+	names := []string{"Acme Inc", "Northwind Labs", "Side Project", "Globex", "Initech", "Umbrella Research", "Hooli", "Stark Industries", "Wayne Enterprises", "Wonka Factory", "Soylent", "Cyberdyne"}
+	plans := []string{"Pro plan", "Team plan", "Free plan"}
+	ws := make([]layout.Workspace, len(names))
+	for i, n := range names {
+		id := fmt.Sprint(i)
+		ws[i] = layout.Workspace{ID: id, Name: n, Plan: plans[i%3], Href: "/workspace-switcher?workspace=" + id, Active: id == active}
+	}
+	return ws
+}
+
+templ apikeysPage(keys []apikeys.Key, createdName, secret, active string) {
+	{{ fp := frameProps("", "API keys") }}
+	{{ fp.Sidebar = layout.Sidebar(layout.SidebarProps{Brand: sidebarBrand(false), User: workspaceSidebarBox("/apikeys", active)}, menuFor("")) }}
+	{{ fp.Navbar = layout.Navbar(layout.NavbarProps{Brand: navbarBrand(), Actions: workspaceNavbarActions("/apikeys", active)}, menuFor("")) }}
+	{{ fp.Header = layout.PageHeader(layout.PageHeaderProps{Pretitle: "Settings", Title: "API keys", Description: "Keys let your own code call the API. The list shows only the start and the end of a key; the full key is shown once, when it is created."}) }}
+	@layout.Page(fp) {
+		<div class="row row-cards">
+			<div class="col-12">
+				if secret != "" {
+					<div class="card mb-3">
+						<div class="card-body">
+							@apikeys.Created(apikeys.CreatedProps{Name: createdName, Secret: secret, DoneHref: "/apikeys"})
+						</div>
+					</div>
+				}
+				@apikeys.List(apikeys.ListProps{ScopeLabels: demoScopeLabels,
+					RevokeURL: func(k apikeys.Key) string { return "/apikeys/" + k.ID + "/revoke" }}, keys)
+				<form method="post" action="/apikeys/reset" class="mt-3 text-end">
+					<button type="submit" class="btn btn-link link-secondary btn-sm">Reset the demo keys</button>
+				</form>
+			</div>
+		</div>
+		@apikeys.CreateDialog(apikeys.CreateProps{Action: "/apikeys", Scopes: demoScopes})
+	}
+}
+
+templ workspaceNavbarActions(base, active string) {
+	@layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{Navbar: true, ID: "navbar-workspace", End: true, CreateHref: "#"}, demoWorkspaces(active, base))
+	@navbarActions()
+}
+
+templ workspaceSidebarBox(base, active string) {
+	<div class="px-2 pt-2 w-100">
+		@layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{ID: "sidebar-workspace", CreateHref: "#"}, demoWorkspaces(active, base))
+	</div>
+}
+
+templ workspaceSwitcherPage(active string) {
+	{{ fp := frameProps("", "Workspace switcher") }}
+	{{ fp.Sidebar = layout.Sidebar(layout.SidebarProps{Brand: sidebarBrand(false), User: workspaceSidebarBox("/workspace-switcher", active)}, menuFor("")) }}
+	{{ fp.Navbar = layout.Navbar(layout.NavbarProps{Brand: navbarBrand(), Actions: workspaceNavbarActions("/workspace-switcher", active)}, menuFor("")) }}
+	{{ fp.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Workspace switcher", Description: "The current workspace with its logo, name and plan; the list of the others with a tick at the active one, a search from eight workspaces on and an entry to create one. Switching is a link or a POST, the page reloads on the new workspace."}) }}
+	@layout.Page(fp) {
+		<div class="row row-cards">
+			<div class="col-md-6 col-lg-4">
+				@section("Links", "Every entry is a link. Three workspaces need no search.") {
+					<div style="min-height: 19rem">
+						@layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{ID: "ws-links", CreateHref: "#"}, demoWorkspaces(active, "/workspace-switcher"))
+					</div>
+				}
+			</div>
+			<div class="col-md-6 col-lg-4">
+				@section("Post", "Action turns the entries into one form that posts the field workspace.") {
+					<div style="min-height: 19rem">
+						@layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{ID: "ws-post", Action: "/workspace-switcher/switch", CreateHref: "#"}, demoWorkspaces("northwind", ""))
+					</div>
+				}
+			</div>
+			<div class="col-md-6 col-lg-4">
+				@section("With search", "From eight workspaces on (SearchFrom) the menu filters its list in the browser. Arrow keys move, Enter opens the first match.") {
+					<div style="min-height: 19rem">
+						@layout.WorkspaceSwitcher(layout.WorkspaceSwitcherProps{ID: "ws-search", CreateHref: "#"}, manyWorkspaces(active))
+					</div>
+				}
+			</div>
+		</div>
+	}
+}

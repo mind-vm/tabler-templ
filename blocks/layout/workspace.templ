@@ -1,0 +1,270 @@
+package layout
+
+import (
+	"strings"
+	"unicode"
+
+	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+// Workspace is an entry of WorkspaceSwitcher: a workspace, team or organisation the user belongs to.
+type Workspace struct {
+	ID   string // posted as the field "workspace" when the switcher posts (Action)
+	Name string
+	Plan string // e.g. "Pro", shown under the name
+	// Href is where the entry leads, e.g. "/w/acme" (a link; with Action the entry posts instead).
+	Href string
+	Logo string // URL of the logo; without it the avatar shows Initials
+	// Initials default to the first letters of the name.
+	Initials string
+	// Color of the initials' avatar, e.g. "blue"; default by the first letter.
+	Color string
+	// Active marks the current workspace: the button shows it and the list ticks it.
+	Active bool
+}
+
+type WorkspaceSwitcherProps struct {
+	ID         string // default "workspace-switcher"
+	Class      string
+	Attributes templ.Attributes
+	// Navbar is the compact look for the navbar's actions or brand: the button is only the avatar, the name
+	// and, from the xl width on, nothing more. Without it the button fills the width, e.g. in a Sidebar.
+	Navbar bool
+	// End opens the menu towards the start of the page's end side (dropdown-menu-end), for a button at the
+	// right edge.
+	End bool
+	// Label is the button's aria-label; default "Switch workspace".
+	Label string
+	// Title heads the menu; default "Workspaces".
+	Title string
+	// SearchFrom is the number of workspaces from which the menu has a search field that filters the list
+	// in the browser; default 8, a negative number never.
+	SearchFrom int
+	// CreateHref makes the last entry "Create workspace" a link; empty = no entry. CreateAttributes
+	// can turn it into something else, e.g. modal.Trigger of a dialog.
+	CreateHref       string
+	CreateLabel      string
+	CreateAttributes templ.Attributes
+	// Action makes the entries post instead of link: one form (method post) with a button per workspace
+	// that sends its ID as the field "workspace". Fields are put into the form, e.g. a CSRF token.
+	Action string
+	Fields templ.Component
+}
+
+// DefaultSearchFrom is the number of workspaces from which the switcher shows its search.
+const DefaultSearchFrom = 8
+
+func (p WorkspaceSwitcherProps) searchFrom() int {
+	if p.SearchFrom == 0 {
+		return DefaultSearchFrom
+	}
+	return p.SearchFrom
+}
+
+// current is the active workspace, else the first.
+func current(ws []Workspace) Workspace {
+	for _, w := range ws {
+		if w.Active {
+			return w
+		}
+	}
+	if len(ws) > 0 {
+		return ws[0]
+	}
+	return Workspace{}
+}
+
+func initialsOf(w Workspace) string {
+	if w.Initials != "" {
+		return w.Initials
+	}
+	var out []rune
+	for _, f := range strings.Fields(w.Name) {
+		out = append(out, unicode.ToUpper([]rune(f)[0]))
+		if len(out) == 2 {
+			break
+		}
+	}
+	return string(out)
+}
+
+var workspaceColors = []string{"blue", "azure", "indigo", "purple", "pink", "orange", "teal", "green"}
+
+func colorOf(w Workspace) string {
+	if w.Color != "" {
+		return w.Color
+	}
+	var n int
+	for _, r := range w.Name {
+		n += int(r)
+	}
+	return workspaceColors[n%len(workspaceColors)]
+}
+
+func logoProps(w Workspace, size avatar.Size) avatar.Props {
+	if w.Logo != "" {
+		return avatar.Props{Src: w.Logo, Size: size}
+	}
+	return avatar.Props{Initials: initialsOf(w), Color: colorOf(w), Size: size}
+}
+
+// WorkspaceSwitcher is the menu that shows the current workspace (logo, name, plan) and lists the user's
+// workspaces with a tick at the active one, a search field from SearchFrom workspaces on and an entry to
+// create one. Switching is a plain link, or a POST with Action; the page reloads on the new workspace, so
+// there is no state in the browser. Put it into a Sidebar's Brand or User, or into a Navbar's Brand or Actions.
+templ WorkspaceSwitcher(p WorkspaceSwitcherProps, workspaces []Workspace) {
+	{{ id := pick(p.ID != "", p.ID, "workspace-switcher") }}
+	{{ m := kit.T(ctx).Layout }}
+	{{ cur := current(workspaces) }}
+	{{ search := p.searchFrom() > 0 && len(workspaces) >= p.searchFrom() }}
+	<div class={ kit.Classes("dropdown kit-workspace-switcher", kit.If(p.Navbar, "nav-item"), kit.If(!p.Navbar, "w-100"), p.Class) } id={ id } { p.Attributes... }>
+		<button
+			type="button"
+			class={ pick(p.Navbar, "nav-link d-flex align-items-center lh-1 p-0 px-2 gap-2 border-0 bg-transparent", "btn d-flex align-items-center w-100 gap-2 px-2 py-2 text-start") }
+			data-bs-toggle="dropdown"
+			data-bs-auto-close="outside"
+			aria-expanded="false"
+			aria-haspopup="true"
+			aria-label={ kit.Or(p.Label, m.SwitchWorkspace) + ": " + cur.Name }
+		>
+			@avatar.Avatar(logoProps(cur, avatar.SizeSmall))
+			<span class={ kit.Classes("flex-fill text-truncate", kit.If(p.Navbar, "d-none d-xl-block")) }>
+				<span class="d-block fw-bold text-truncate">{ cur.Name }</span>
+				if cur.Plan != "" {
+					<span class="d-block small text-secondary text-truncate mt-1">{ cur.Plan }</span>
+				}
+			</span>
+			@icon.Icon("ti-selector", icon.Props{Class: kit.Classes("text-secondary", kit.If(p.Navbar, "d-none d-xl-inline-block"))})
+		</button>
+		<div class={ kit.Classes("dropdown-menu dropdown-menu-arrow kit-workspace-menu", kit.If(p.End, "dropdown-menu-end")) } style="min-width: min(18rem, calc(100vw - 2rem))">
+			<div class="dropdown-header">{ kit.Or(p.Title, m.Workspaces) }</div>
+			if search {
+				<div class="px-3 pb-2">
+					<input type="search" class="form-control form-control-sm" data-kit-ws-search placeholder={ m.SearchWorkspaces } aria-label={ m.SearchWorkspaces } autocomplete="off" spellcheck="false"/>
+				</div>
+			}
+			if p.Action != "" {
+				<form method="post" action={ templ.URL(p.Action) } class="m-0">
+					if p.Fields != nil {
+						@p.Fields
+					}
+					@workspaceList(p, workspaces)
+				</form>
+			} else {
+				@workspaceList(p, workspaces)
+			}
+			if search {
+				<div class="px-3 py-2 small text-secondary" data-kit-ws-empty hidden role="status">{ m.NoWorkspaces }</div>
+			}
+			if p.CreateHref != "" {
+				<div class="dropdown-divider"></div>
+				<a href={ templ.URL(p.CreateHref) } class="dropdown-item" { p.CreateAttributes... }>
+					@icon.Icon("ti-plus", icon.Props{Class: "dropdown-item-icon"})
+					{ kit.Or(p.CreateLabel, m.CreateWorkspace) }
+				</a>
+			}
+		</div>
+	</div>
+	if search {
+		@plugin.Once("workspace-switcher", workspaceSwitcherJS)
+	}
+}
+
+templ workspaceList(p WorkspaceSwitcherProps, workspaces []Workspace) {
+	<div class="overflow-auto" style="max-height: min(20rem, 50vh)" data-kit-ws-list>
+		for _, w := range workspaces {
+			if p.Action != "" {
+				<button type="submit" name="workspace" value={ w.ID } class="dropdown-item" data-kit-ws-item data-kit-ws-text={ strings.ToLower(strings.TrimSpace(w.Name + " " + w.Plan)) } { currentAttr(w)... }>
+					@workspaceEntry(w)
+				</button>
+			} else {
+				<a href={ templ.URL(pick(w.Href != "", w.Href, "#")) } class="dropdown-item" data-kit-ws-item data-kit-ws-text={ strings.ToLower(strings.TrimSpace(w.Name + " " + w.Plan)) } { currentAttr(w)... }>
+					@workspaceEntry(w)
+				</a>
+			}
+		}
+	</div>
+}
+
+templ workspaceEntry(w Workspace) {
+	<span class="d-flex align-items-center gap-2">
+		@avatar.Avatar(logoProps(w, avatar.SizeXS))
+		<span class="flex-fill text-truncate">
+			<span class={ kit.Classes("d-block text-truncate", kit.If(w.Active, "fw-bold")) }>{ w.Name }</span>
+			if w.Plan != "" {
+				<span class="d-block small text-secondary text-truncate">{ w.Plan }</span>
+			}
+		</span>
+		if w.Active {
+			@icon.Icon("ti-check", icon.Props{Color: "primary"})
+		}
+	</span>
+}
+
+// workspaceSwitcherJS filters the list while typing, moves between the search field and the entries
+// with the arrow keys (Tabler's dropdown does the rest), opens the first match on Enter and clears the
+// search when the menu closes.
+const workspaceSwitcherJS = `(function () {
+	function visible(menu) {
+		return Array.prototype.filter.call(menu.querySelectorAll("[data-kit-ws-item]"), function (el) { return !el.hidden; });
+	}
+	function filter(menu, q) {
+		q = q.trim().toLowerCase();
+		var n = 0;
+		menu.querySelectorAll("[data-kit-ws-item]").forEach(function (el) {
+			var hit = !q || el.getAttribute("data-kit-ws-text").indexOf(q) > -1;
+			el.hidden = !hit;
+			if (hit) n++;
+		});
+		var none = menu.querySelector("[data-kit-ws-empty]");
+		if (none) none.hidden = n > 0;
+	}
+	document.addEventListener("input", function (e) {
+		var s = e.target.closest && e.target.closest("[data-kit-ws-search]");
+		if (s) filter(s.closest(".dropdown-menu"), s.value);
+	});
+	document.addEventListener("keydown", function (e) {
+		var s = e.target.closest && e.target.closest("[data-kit-ws-search]");
+		var menu = e.target.closest && e.target.closest(".kit-workspace-menu");
+		if (!menu) return;
+		var items = visible(menu);
+		if (s) {
+			if (e.key === "ArrowDown" && items.length) { e.preventDefault(); items[0].focus(); }
+			else if (e.key === "Enter") { e.preventDefault(); if (items.length) items[0].click(); }
+			return;
+		}
+		var search = menu.querySelector("[data-kit-ws-search]");
+		if (e.key === "ArrowUp" && search && items[0] === e.target) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			search.focus();
+		}
+	}, true);
+	document.addEventListener("shown.bs.dropdown", function (e) {
+		var menu = e.target.parentNode && e.target.parentNode.querySelector(".kit-workspace-menu");
+		var search = menu && menu.querySelector("[data-kit-ws-search]");
+		if (search) search.focus();
+	});
+	document.addEventListener("hidden.bs.dropdown", function (e) {
+		var menu = e.target.parentNode && e.target.parentNode.querySelector(".kit-workspace-menu");
+		var search = menu && menu.querySelector("[data-kit-ws-search]");
+		if (search && search.value) { search.value = ""; filter(menu, ""); }
+	});
+})();`
+
+func currentAttr(w Workspace) templ.Attributes {
+	if w.Active {
+		return templ.Attributes{"aria-current": "true"}
+	}
+	return nil
+}
+
+func pick(c bool, yes, no string) string {
+	if c {
+		return yes
+	}
+	return no
+}

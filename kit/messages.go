@@ -147,6 +147,8 @@ type Messages struct {
 	Layout LayoutTexts
 	Filter FilterTexts
 	Modals ModalsTexts
+	// APIKeys: the texts of package blocks/apikeys.
+	APIKeys APIKeysTexts
 	// Settings: the theme settings panel's default sections.
 	Settings SettingsTexts
 	// MCPApp: the texts of package mcpapp's bridge.
@@ -235,7 +237,7 @@ var (
 		ScrollToLatest: "Scroll to latest",
 		Step:           "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
 		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish, Combobox: comboboxEnglish,
-		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, Game: gameEnglish, MCPApp: mcpappEnglish,
+		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, Game: gameEnglish, MCPApp: mcpappEnglish, APIKeys: apiKeysEnglish,
 		LearnMore: "Learn more", Permissions: "Permissions", Limitations: "Limitations", Conditions: "Conditions",
 		ErrorTitle: "Oops… You just found an error page", TakeMeHome: "Take me home", PageLoader: "Page loader", DealActions: "Deal actions"}
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
@@ -266,7 +268,7 @@ var (
 		ScrollToLatest: "Zum Neuesten",
 		Step:           "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
 		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman, Combobox: comboboxGerman,
-		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, Game: gameGerman, MCPApp: mcpappGerman,
+		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, Game: gameGerman, MCPApp: mcpappGerman, APIKeys: apiKeysGerman,
 		LearnMore: "Mehr erfahren", Permissions: "Berechtigungen", Limitations: "Einschränkungen", Conditions: "Bedingungen",
 		ErrorTitle: "Ups… Sie haben eine Fehlerseite gefunden", TakeMeHome: "Zur Startseite", PageLoader: "Seite lädt", DealActions: "Deal-Aktionen"}
 )

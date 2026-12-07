@@ -112,6 +112,7 @@ func handler() http.Handler {
 	soundRoutes(mux)
 	commandRoutes(mux)
 	comboboxRoutes(mux)
+	apikeysRoutes(mux)
 	if vendorDir != "" {
 		mux.Handle("GET /npm/", http.StripPrefix("/npm/", http.FileServer(http.Dir(vendorDir))))
 	}

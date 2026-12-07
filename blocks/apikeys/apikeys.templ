@@ -1,0 +1,274 @@
+// Package apikeys is the API key page of a SaaS product: the list of keys (name, masked key, permissions,
+// created, last used, expiry), an empty state, the dialog that creates a key, the one-time display of the
+// new key and the confirmation before a key is revoked. It is server-driven: the forms post to your
+// URLs (plain or with htmx attributes). The kit creates, stores and checks no keys, and never renders a
+// full key except in Created.
+//
+//	@apikeys.List(apikeys.ListProps{RevokeURL: func(k apikeys.Key) string { return "/keys/" + k.ID + "/revoke" }}, keys)
+//	@apikeys.CreateDialog(apikeys.CreateProps{Action: "/keys", Scopes: scopes})
+//
+// After the create form posted, answer with Created once; show the key nowhere else and send
+// Cache-Control: no-store with it.
+package apikeys
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/clipboard"
+	"github.com/mind-vm/tabler-templ/empty"
+	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/modal"
+)
+
+type ListProps struct {
+	ID         string // default "apikeys"
+	Class      string
+	Attributes templ.Attributes
+	// Title and Subtitle default to the kit's texts.
+	Title    string
+	Subtitle string
+	// Now is the time the relative times are counted from; default time.Now().
+	Now time.Time
+	// ScopeLabels names a scope for the badge, e.g. "read" → "Read"; an unnamed scope shows as it is.
+	ScopeLabels map[string]string
+	// NoCreate leaves out the "Create key" button (it opens CreateDialog with CreateID).
+	NoCreate bool
+	// RevokeURL is the URL the revoke dialog posts to; without it the keys have no revoke button.
+	RevokeURL func(Key) string
+	// RevokeAttributes are added to the revoke form, e.g. hx-post, hx-target and hx-swap to answer with htmx.
+	RevokeAttributes func(Key) templ.Attributes
+	// Fields are put into every revoke form, e.g. a CSRF token.
+	Fields templ.Component
+}
+
+// List is the card with the keys: a table-like list on wide screens that turns into stacked cards on a
+// phone, or the empty state.
+templ List(p ListProps, keys []Key) {
+	{{ id := withDefault(p.ID, "apikeys") }}
+	<div class={ kit.Classes("card", p.Class) } id={ id } { p.Attributes... }>
+		<div class="card-header">
+			<div>
+				<h2 class="card-title">{ kit.Or(p.Title, kit.T(ctx).APIKeys.Title) }</h2>
+				<p class="card-subtitle">{ kit.Or(p.Subtitle, kit.T(ctx).APIKeys.Subtitle) }</p>
+			</div>
+			if !p.NoCreate && len(keys) > 0 {
+				<div class="card-actions">
+					@createButton()
+				</div>
+			}
+		</div>
+		if len(keys) == 0 {
+			<div class="card-body">
+				@empty.Empty(empty.Props{Icon: "ti-key", Title: kit.T(ctx).APIKeys.EmptyTitle, Subtitle: kit.T(ctx).APIKeys.EmptyText,
+					Action: emptyAction(p)})
+			</div>
+		} else {
+			<div class="list-group list-group-flush" role="list" aria-label={ kit.T(ctx).APIKeys.Keys }>
+				for _, k := range keys {
+					@row(p, k)
+				}
+			</div>
+		}
+	</div>
+	if p.RevokeURL != nil {
+		for _, k := range keys {
+			@revokeDialog(p, k)
+		}
+	}
+}
+
+templ emptyAction(p ListProps) {
+	if !p.NoCreate {
+		@createButton()
+	}
+}
+
+templ createButton() {
+	@button.Button(button.Props{Type: "button", Variant: button.VariantPrimary, Icon: "ti-plus", Attributes: modal.Trigger(CreateID)}) {
+		{ kit.T(ctx).APIKeys.Create }
+	}
+}
+
+templ row(p ListProps, k Key) {
+	{{ t := now(p) }}
+	{{ m := kit.T(ctx).APIKeys }}
+	<div class="list-group-item" role="listitem" data-apikey={ k.ID }>
+		<div class="row g-3 align-items-center">
+			<div class="col col-md-3 text-truncate">
+				<div class="fw-bold text-truncate">{ k.Name }</div>
+				<code class="small text-secondary" translate="no">{ k.Masked() }</code>
+			</div>
+			if p.RevokeURL != nil {
+				<div class="col-auto order-md-last">
+					@button.Button(button.Props{Type: "button", Variant: button.VariantDanger, Outline: true, Size: button.SizeSmall,
+						Attributes: kit.Attrs(modal.Trigger(RevokeID(k)), templ.Attributes{"aria-label": fmt.Sprintf(m.RevokeLabel, k.Name)})}) {
+						{ m.Revoke }
+					}
+				</div>
+			}
+			<div class="col-12 col-md-3">
+				<div class="text-secondary small">{ m.ColScopes }</div>
+				<div class="badge-list">
+					for _, s := range k.Scopes {
+						@badge.Badge(badge.Props{Color: "blue", Light: true}) {
+							{ scopeLabel(p, s) }
+						}
+					}
+				</div>
+			</div>
+			<div class="col-6 col-md">
+				<div class="text-secondary small">{ m.ColCreated }</div>
+				<div title={ locale.From(ctx).DateTime(k.CreatedAt) }>{ locale.From(ctx).Date(k.CreatedAt) }</div>
+			</div>
+			<div class="col-6 col-md">
+				<div class="text-secondary small">{ m.ColLastUsed }</div>
+				if k.LastUsedAt == nil {
+					<div class="text-secondary">{ m.NeverUsed }</div>
+				} else {
+					<div title={ locale.From(ctx).DateTime(*k.LastUsedAt) }>{ ago(ctx, *k.LastUsedAt, t) }</div>
+				}
+			</div>
+			<div class="col-12 col-md">
+				<div class="text-secondary small">{ m.ColExpires }</div>
+				if k.ExpiresAt == nil {
+					<div class="text-secondary">{ m.NoExpiry }</div>
+				} else if k.Expired(t) {
+					<div title={ locale.From(ctx).DateTime(*k.ExpiresAt) }>
+						@badge.Badge(badge.Props{Color: "red", Light: true}) {
+							{ m.Expired }
+						}
+					</div>
+				} else {
+					{{ text, soon := until(ctx, *k.ExpiresAt, t) }}
+					<div class={ kit.If(soon, "text-orange") } title={ locale.From(ctx).DateTime(*k.ExpiresAt) }>{ text }</div>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+// revokeDialog asks before a key is revoked; confirming posts the form.
+templ revokeDialog(p ListProps, k Key) {
+	{{ m := kit.T(ctx).APIKeys }}
+	{{ f := templ.Attributes{"method": "post", "action": p.RevokeURL(k)} }}
+	if p.RevokeAttributes != nil {
+		{{ f = kit.Attrs(f, p.RevokeAttributes(k)) }}
+	}
+	@modal.Modal(modal.Props{ID: RevokeID(k), Title: m.RevokeTitle, Status: "danger", Size: modal.SizeSmall, Centered: true, Blur: true, Fade: true,
+		Form: f, Footer: revokeFooter()}) {
+		<input type="hidden" name="id" value={ k.ID }/>
+		if p.Fields != nil {
+			@p.Fields
+		}
+		<p class="text-secondary mb-0">{ fmt.Sprintf(m.RevokeText, k.Name) }</p>
+	}
+}
+
+templ revokeFooter() {
+	<button type="button" class="btn me-auto" data-bs-dismiss="modal">{ kit.T(ctx).Cancel }</button>
+	<button type="submit" class="btn btn-danger">{ kit.T(ctx).APIKeys.Revoke }</button>
+}
+
+// Scope is a permission of the create form.
+type Scope struct {
+	Value       string // posted in the field "scopes"
+	Label       string
+	Description string
+	Checked     bool // ticked from the start
+}
+
+type CreateProps struct {
+	ID    string // default CreateID
+	Class string
+	// Action is the URL the form posts to (method post).
+	Action string
+	// FormAttributes are added to the form, e.g. hx-post and hx-target to answer with htmx.
+	FormAttributes templ.Attributes
+	Fields         templ.Component // hidden fields, e.g. a CSRF token
+	Scopes         []Scope         // without them the form has no permissions group
+	// Expiries are the choices of the expiry field; default Never, 30 days, 90 days, 1 year (the ExpiresX values).
+	Expiries []form.Option
+	// Expires is the preselected choice, default ExpiresNever.
+	Expires string
+	// Name is the name field's value, e.g. after an error; Error is shown below it.
+	Name  string
+	Error string
+	Show  bool // render the dialog open
+}
+
+// CreateDialog is the dialog that asks for a name, the permissions and the expiry of a new key.
+templ CreateDialog(p CreateProps) {
+	{{ id := withDefault(p.ID, CreateID) }}
+	{{ m := kit.T(ctx).APIKeys }}
+	{{ f := kit.Attrs(templ.Attributes{"method": "post", "action": p.Action}, p.FormAttributes) }}
+	@modal.Modal(modal.Props{ID: id, Class: p.Class, Title: m.CreateTitle, Centered: true, Blur: true, Fade: true, Show: p.Show, Form: f,
+		Footer: createFooter()}) {
+		if p.Fields != nil {
+			@p.Fields
+		}
+		@form.Field(form.FieldProps{Label: m.Name, For: id + "-name", Required: true, Hint: m.NameHint, Error: p.Error}) {
+			@form.Input(form.InputProps{ID: id + "-name", Name: FieldName, Value: p.Name, Placeholder: m.NamePlaceholder, Required: true, Invalid: p.Error != "", Autocomplete: "off"})
+		}
+		if len(p.Scopes) > 0 {
+			@form.Field(form.FieldProps{Label: m.Scopes, Fieldset: true}) {
+				for i, s := range p.Scopes {
+					@form.Check(form.CheckProps{ID: fmt.Sprintf("%s-scope-%d", id, i), Name: FieldScopes, Value: s.Value, Label: s.Label, Description: s.Description, Checked: s.Checked})
+				}
+			}
+		}
+		@form.Field(form.FieldProps{Label: m.Expires, For: id + "-expires", Class: "mb-0"}) {
+			@form.Select(form.SelectProps{ID: id + "-expires", Name: FieldExpires, Options: expiries(ctx, p), Selected: withDefault(p.Expires, ExpiresNever)})
+		}
+	}
+}
+
+templ createFooter() {
+	<button type="button" class="btn me-auto" data-bs-dismiss="modal">{ kit.T(ctx).Cancel }</button>
+	<button type="submit" class="btn btn-primary">{ kit.T(ctx).APIKeys.Create }</button>
+}
+
+type CreatedProps struct {
+	ID         string // default "apikey-created"
+	Class      string
+	Attributes templ.Attributes
+	// Name is the key's name, shown in the title.
+	Name string
+	// Secret is the full key. It is rendered once, here; the server must not store or show it again.
+	Secret string
+	// DoneHref makes the "Done" button a link (e.g. back to the list). Inside a dialog give the button
+	// modal.Dismiss() as DoneAttributes instead.
+	DoneHref       string
+	DoneAttributes templ.Attributes
+}
+
+// Created is the one-time display of a new key: a warning, the key in a read-only field and a copy
+// button. Answer the create request with it (in a page, or with htmx into a dialog) and send
+// Cache-Control: no-store.
+templ Created(p CreatedProps) {
+	{{ id := withDefault(p.ID, "apikey-created") }}
+	{{ m := kit.T(ctx).APIKeys }}
+	<div class={ kit.Classes("apikey-created", p.Class) } id={ id } { p.Attributes... }>
+		<h2 class="h3">{ m.CreatedTitle + kit.If(p.Name != "", ": "+p.Name) }</h2>
+		<div class="alert alert-warning" role="alert">
+			<div class="d-flex">
+				<div class="me-2"><i class="ti ti-alert-triangle icon alert-icon" aria-hidden="true"></i></div>
+				<div>{ m.CreatedWarning }</div>
+			</div>
+		</div>
+		<div class="input-group mb-3">
+			@form.Input(form.InputProps{ID: id + "-secret", Value: p.Secret, Readonly: true, AriaLabel: m.KeyLabel, Autocomplete: "off",
+				Class: "font-monospace", Attributes: templ.Attributes{"spellcheck": "false", "data-1p-ignore": "true", "data-lpignore": "true"}})
+			@clipboard.Button(clipboard.Props{Target: id + "-secret", Label: m.Copy, Icon: "ti-copy", FeedbackIcon: "ti-check", FeedbackColor: "green"})
+		</div>
+		<div class="text-end">
+			@button.Button(button.Props{Href: p.DoneHref, Type: "button", Variant: button.VariantPrimary, Attributes: p.DoneAttributes}) {
+				{ m.Done }
+			}
+		</div>
+	</div>
+}

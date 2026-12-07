@@ -259,10 +259,11 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`vectormap`](vectormap) templ: Library, Map.
 - [`wysiwyg`](wysiwyg) templ: Editor, Library, Script. Go: LibraryURL.
 
-### Blocks, `blocks/*` (49)
+### Blocks, `blocks/*` (50)
 
 - [`blocks/actionbar`](blocks/actionbar) templ: Bar.
 - [`blocks/activity`](blocks/activity) templ: Card, Feed.
+- [`blocks/apikeys`](blocks/apikeys) templ: CreateDialog, Created, List. Go: RevokeID.
 - [`blocks/assistant`](blocks/assistant): assistant draws an AI assistant's conversation on the server: the composer, one turn per message (the user's message, the agent's steps, its …. templ: ActionCard, ActionRefused, ActionScript, Answer, AnswerStrict, Answered, ApprovalCard, Ask, Attachments, BlockView, Cite, Conversation, … (+19). Go: ActionOptionsFrom, AskFromArgs, ChartOptionsFrom, ChartProps, FileSize, FormatDuration, Fragment, Level, Normalize, Open, T, WithActionOptions, … (+2).
 - [`blocks/auth`](blocks/auth) templ: Card, CoverPage, ForgotPasswordCard, FormCard, LockCard, Logo, Message, Note, OnboardingPage, Page, SignInCard, SignInForm, … (+2).
 - [`blocks/billing`](blocks/billing) templ: Cancel, Card, CardForm, CheckoutPage, Invoices, Methods, Plan.
@@ -281,7 +282,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`blocks/invoice`](blocks/invoice) templ: Invoice, PrintButton.
 - [`blocks/jobs`](blocks/jobs) templ: Job.
 - [`blocks/landing`](blocks/landing) templ: CallToAction, Features, Footer, Hero, Page, Section, Steps, Styles.
-- [`blocks/layout`](blocks/layout) templ: Apps, Brand, FoldToggle, Footer, Menu, NavDropdown, Navbar, Notifications, Page, PageHeader, Search, Sidebar, … (+5). Go: AppearanceSection, AppearanceSectionIn, LayoutSection, LayoutSectionIn, ThemeHref, ThemeSettingsToggle.
+- [`blocks/layout`](blocks/layout) templ: Apps, Brand, FoldToggle, Footer, Menu, NavDropdown, Navbar, Notifications, Page, PageHeader, Search, Sidebar, … (+6). Go: AppearanceSection, AppearanceSectionIn, LayoutSection, LayoutSectionIn, ThemeHref, ThemeSettingsToggle.
 - [`blocks/legal`](blocks/legal) templ: Card, LicenseSummary, Page.
 - [`blocks/listpage`](blocks/listpage): listpage is a block for list pages: a card with search and filters above a table, and the range ("1–25 of 80") with page numbers below it. templ: BulkAction, BulkBar, Card, Footer, Head, Loading, Scripts, Search, Styles, Table. Go: Contains, Fold, FoldSQL, LikePattern, LocalPath, New, NewFromArgs, Paginate, Return, Rows, Schema, Selected, … (+2).
 - [`blocks/logs`](blocks/logs) templ: Code, Pairs, Section, Text.
