@@ -24,6 +24,7 @@ import (
 	"github.com/mind-vm/tabler-templ/cdn"
 [[- end]]
 	"github.com/mind-vm/tabler-templ/compress"
+	"github.com/mind-vm/tabler-templ/meta"
 [[- if .SelfHost]]
 	"github.com/mind-vm/tabler-templ/static"
 [[- end]]
@@ -92,7 +93,9 @@ func (a *app) routes() http.Handler {
 	mux.Handle("POST /projects/{id}/delete", a.auth.require(a.deleteProject))
 	// Rejects form posts from other sites (CSRF) and gzips the pages (leave compress out behind a proxy that
 	// compresses already).
-	return compress.Handler(http.NewCrossOriginProtection().Handler(mux))
+	// Site-wide <head> metadata (package meta); a handler adds its own layer with meta.With(r.Context(), …).
+	site := meta.Middleware(meta.Page{Description: views.AppName + " built with tabler-templ", OpenGraph: meta.OpenGraph{SiteName: views.AppName}})
+	return compress.Handler(http.NewCrossOriginProtection().Handler(site(mux)))
 }
 
 // render writes a page; a failed render is logged, the status is already sent.

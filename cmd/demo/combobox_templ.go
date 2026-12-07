@@ -19,6 +19,7 @@ import (
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/catalog"
+	"github.com/mind-vm/tabler-templ/meta"
 )
 
 // The combobox demo: a model picker with groups, icons, descriptions, badges and a disabled option with its
@@ -33,7 +34,10 @@ func comboboxRoutes(mux *http.ServeMux) {
 				posted[k] = r.URL.Query().Get("posted-" + k)
 			}
 		}
-		comboboxPage(posted).Render(r.Context(), w)
+		// A page overrides single fields of the site-wide defaults (see handler).
+		ctx := meta.With(r.Context(), meta.Page{Title: "Combobox", Description: "A searchable picker with groups, icons and descriptions.",
+			Canonical: "https://tabler-templ.example/combobox"})
+		comboboxPage(posted).Render(ctx, w)
 	})
 	mux.HandleFunc("POST /combobox/echo", func(w http.ResponseWriter, r *http.Request) {
 		r.ParseForm()
@@ -369,7 +373,7 @@ func comboboxPage(posted map[string]string) templ.Component {
 							var templ_7745c5c3_Var13 string
 							templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(k)
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 109, Col: 18}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 113, Col: 18}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 							if templ_7745c5c3_Err != nil {
@@ -382,7 +386,7 @@ func comboboxPage(posted map[string]string) templ.Component {
 							var templ_7745c5c3_Var14 string
 							templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(v)
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 109, Col: 24}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 113, Col: 24}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 							if templ_7745c5c3_Err != nil {
@@ -395,7 +399,7 @@ func comboboxPage(posted map[string]string) templ.Component {
 							var templ_7745c5c3_Var15 string
 							templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 109, Col: 38}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `cmd/demo/combobox.templ`, Line: 113, Col: 38}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 							if templ_7745c5c3_Err != nil {

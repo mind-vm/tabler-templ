@@ -1,3 +1,4 @@
+<!-- For agents: read llms.txt for tabler-templ's APIs and app conventions. -->
 # tabler-templ
 
 **[Tabler](https://tabler.io) for Go and [templ](https://templ.guide).** Server-rendered components, composed
@@ -1098,14 +1099,20 @@ come from their providers.
 
 ## Develop
 
+Agents building an app with the module: [llms.txt](llms.txt), a compact API and conventions reference whose package
+lists are generated from the sources (`go run ./internal/catalog/llms`). Agents changing this repository:
+[AGENTS.md](AGENTS.md) (`CLAUDE.md` links to it).
+
 ```sh
 go tool templ generate             # after editing .templ files (templ is a Go tool dependency)
 go run ./internal/catalog/roadmap  # after changing a status in internal/catalog
+go run ./internal/catalog/llms     # after adding or renaming a package or exported component (llms.txt)
 go test ./...          # full suite; CI runs `go test -short ./...`
 ```
 
 `internal/catalog` holds the checklist (every Tabler component, block and preview page with its status);
-ROADMAP.md and the demo index are generated from it, and a test fails when either is out of step. Markup
+ROADMAP.md and the demo index are generated from it, and a test fails when either is out of step; the same goes for
+the package lists in llms.txt. Markup
 and classes come from Tabler's sources (`shared/ui/*.astro`, `shared/components/**`, `docs/content/ui/**`
 in [tabler/tabler](https://github.com/tabler/tabler)); nothing is invented.
 

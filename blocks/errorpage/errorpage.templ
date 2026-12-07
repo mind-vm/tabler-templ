@@ -11,6 +11,7 @@ import (
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/meta"
 	"github.com/mind-vm/tabler-templ/progress"
 )
 
@@ -27,7 +28,10 @@ templ document(p Props, bodyClass string) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-			<title>{ p.Title }</title>
+			if !meta.HasTitle(ctx) {
+				<title>{ p.Title }</title>
+			}
+			@meta.Tags()
 			if p.Head != nil {
 				@p.Head
 			}

@@ -1,0 +1,322 @@
+# tabler-templ
+
+> [Tabler](https://tabler.io) for Go and [templ](https://templ.guide): server-rendered components, composed blocks and whole pages with Tabler's own classes and markup. No Node, no Tailwind, no build step. Module `github.com/mind-vm/tabler-templ` (v0.x: the API may change between minors, see [CHANGELOG.md](CHANGELOG.md)).
+
+This file is for agents that BUILD AN APP with tabler-templ. To change this repository, read [AGENTS.md](AGENTS.md). Everything below the "Packages" heading between the markers is generated from the Go sources; the rest is hand-written. Paths are relative to the repository root. Longer prose: [README.md](README.md).
+
+## Install
+
+```sh
+go get github.com/mind-vm/tabler-templ@latest
+go get -tool github.com/a-h/templ/cmd/templ   # or install templ; the module is built with the templ version in go.mod
+go tool templ generate                        # after editing .templ files
+```
+
+Fastest start: `go run github.com/mind-vm/tabler-templ/cmd/new@latest -module example.com/acme -name Acme acme` writes a running app (sign-in, dashboard, projects list/create/detail). Flags: `-theme <name>`, `-self-host`, `-no-setup`, `-replace <dir>`. Template: [cmd/new/template](cmd/new/template).
+
+## Minimal app
+
+```templ
+package main
+
+import (
+	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/htmx"
+)
+
+templ Page(title string) {
+	@shell.Page(shell.Props{Title: title, AppName: "Acme", Head: assets.Head(), Scripts: scripts()}) {
+		{ children... }
+	}
+}
+
+templ scripts() {
+	@assets.Scripts()
+	@htmx.Setup() // optional: only for htmx apps
+}
+
+templ Hello() {
+	@Page("Hello") {
+		@card.Card(card.Props{Section: true}) {
+			@card.Body() { Hello }
+			@button.Button(button.Props{Href: "/", Variant: button.VariantPrimary}) { Home }
+		}
+	}
+}
+```
+
+```go
+mux := http.NewServeMux()
+mux.Handle("GET /{$}", templ.Handler(Hello()))
+http.ListenAndServe("localhost:8080", compress.Handler(mux)) // compress: optional gzip of the pages
+```
+
+- Page frames: [blocks/shell](blocks/shell) (sidebar app frame, breadcrumbs, flash, `Boost` for partial navigation), [blocks/layout](blocks/layout) (Tabler's own horizontal/vertical/condensed layouts), [blocks/auth](blocks/auth) and [blocks/signin](blocks/signin) (sign-in pages). `cmd/new` uses `layout.Page` with `layout.Navbar`.
+- The demo [cmd/demo](cmd/demo) rebuilds the Tabler preview page by page; `go run ./cmd/demo -addr localhost:8080`. Every page is a worked example of the blocks it uses.
+
+## Loading Tabler's CSS and JS
+
+- Default, CDN (jsDelivr, versions pinned in [versions/versions.go](versions/versions.go)): `assets.Head(assets.Props{...})` in `<head>`, `assets.Scripts()` at the end of `<body>`. `assets.Props` flags: `RTL`, `Flags`, `Payments`, `Socials`, `Marketing`, `Themes` (accent/base/font/radius CSS), `Vendors` (plugin styles), `Charts` (ECharts). `assets.Theme()` in the head applies the user's saved theme before paint.
+- Icons are the Tabler icons webfont (`ti-home`, `ti-pencil`, ... passed as `Icon: "ti-pencil"`); `icon.Styles()` for filled/animated icons ([icon](icon)).
+- Own server, no CDN: package [static](static): `//go:embed all:static`, `files := static.New("/static/", fsys)`, `mux.Handle("GET /static/", files)`, then `static.Head(files, props)`, `static.Scripts(files)`, `static.Theme(files)`. Versioned URLs, one year cache, brotli/gzip once in memory. `go tool static` ([cmd/static](cmd/static)) writes Tabler's CSS/JS and an icon subset; [cmd/vendor](cmd/vendor) downloads plugin libraries, ECharts and fonts into `static/npm`; set `cdn.Base = files.Dir("npm/")` ([cdn](cdn)) so every package loads from there. `static.WithKitCSS()` serves the kit's own CSS as a file.
+- Updating Tabler itself: `scripts/tabler-update.sh` (see AGENTS.md); apps only get a new Tabler with a new module release.
+
+## API conventions
+
+- One package per component (`button`, `card`, `modal`, ...). Import it and call `@pkg.Name(pkg.Props{...}) { children }`.
+- Props struct is `Props` (or `NameProps` when a package has several components). Components with only optional props take `...Props` (`@card.Body()` works); components with a required prop (`modal.Modal`, `pagination.Pagination`, form controls) take `Props`.
+- Every component takes `Class` (appended to Tabler's classes) and `Attributes` (`templ.Attributes`, spread last, so an attribute you pass wins over a default such as `id`, `type`, `title`).
+- Children via `{ children... }`; slots are sub-components (`card.Header`, `card.Title`, `card.Body`, `card.Actions`).
+- Variants are typed string constants (`button.VariantPrimary`, `button.SizeSmall`, `alert.VariantSuccess`).
+- Helpers that return attributes for any element: `modal.Trigger(id)`, `tooltip.Attrs(title, placement)`, `popover.Attrs`, `sortable.Attrs`, `confetti.Attrs`, `motion.Attrs`. Spread with `{ modal.Trigger("x")... }`.
+- Shared helpers in [kit](kit): `kit.Classes`, `kit.Attrs`, `kit.If`, `kit.Or`, `kit.ID`, `kit.First`. Components emit plain Tabler classes and `data-bs-*` attributes; Tabler's script does the rest. Theming happens in CSS (`--tblr-*` custom properties), never in Go.
+- Whitespace: templ keeps one space where the source has a line break between text and an element. Put punctuation directly after the element on the same line, build the sentence in Go, or write `{ " " }`.
+- Generated `*_templ.go` files are committed so a plain `go get` works. Markup and classes follow Tabler's docs and sources unchanged: Tabler's documentation applies as it is.
+- Where to see usage: the tests next to each package, [cmd/demo](cmd/demo) (one page per preview page, `/<name>`), [examples](examples), [README.md](README.md).
+
+## Texts and languages
+
+- Package [locale](locale): `ctx = locale.With(r.Context(), locale.German)` per request, or `locale.Middleware(pick)` with `locale.Match(r.Header.Get("Accept-Language"), locale.English, locale.German)` (the first is the fallback). `locale.From(ctx)` in handlers and templates; formatting: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`, `Time`, `MonthYear`, `N(plural, n)`.
+- Built in: `locale.English` (default, output unchanged) and `locale.German` (formats `1.234,5`, `12,5 %`, `02.01.2026`; addresses the reader with "Sie"; also sets `<html lang>`).
+- The kit's own texts (aria-labels, buttons, messages of blocks) are `kit.Messages` in [kit/messages.go](kit/messages.go); `kit.T(ctx)` reads them. Precedence: a component's own prop, then older overrides (`kit.WithMessages`, deprecated), then the locale, then English for empty fields. Another language: copy `locale.German`, change `Tag` and the texts.
+- An app translates its own texts itself; the kit has no translation files.
+
+## htmx
+
+Package [htmx](htmx) is opt-in. The page needs `@htmx.Library()` in `<head>` and `@htmx.Setup()` at the end of `<body>` after Tabler's script.
+
+- `htmx.Setup` renders the toast container (`htmx.ToastsID`), a shared dialog (`htmx.DialogID`, content `htmx.DialogContentID`: target it with `hx-target={ htmx.Target(htmx.DialogContentID) }`), and `hx-confirm`/`hx-prompt` as a kit dialog (`htmx.ConfirmID`). It swaps 422 responses (forms with errors), turns the history cache off and handles the CSP nonce of swapped scripts.
+- Define an endpoint once: `var Toggle = htmx.Route("POST", "/ui/todolist/{id}/toggle")`; `mux.HandleFunc(Toggle.Pattern(), h)`; `hx-post={ Toggle.URL(id) }`.
+- Element ids per component instance: `htmx.ID("todolist", inst)`; `htmx.Target(id)` gives `#id`; `htmx.Vals(k, v...)`.
+- Answer from a handler: `htmx.Respond(w, r, component, opts...)` writes a fragment (with `Vary`), or the whole page for a request without htmx (`htmx.FullPage(frame)`). Options: `Status`, `Trigger`, `Toast`, `OOB`, `PushURL`, `ReplaceURL`, `Retarget`, `Reswap`, `CloseDialog`. Failures: `htmx.Error(w, r, err, htmx.Is(ErrX, 404, "..."))`, `htmx.Fail`, `htmx.Redirect` (plain 303 for shell navigation).
+- Contract tests for components: `htmx.CheckRoutes(t, mux, endpoints...)` (every route registered and reachable) and `htmx.CheckSelectors(t, markup)` (ids unique, every `hx-target`/`hx-include` id present).
+- Dialogs: `htmx.DialogHeader`, `DialogBody`, `DialogFooter`, `DialogClose` build the content a handler swaps into the shared dialog.
+- SSE: `@htmx.SSE()` after `Library`.
+- A live search field must sit outside the element its response replaces; bring its value in with `hx-include`.
+- Partial navigation: wrap the handler in `shell.Boost(h)`; `shell.Page` then swaps only `#kit-page` for boosted links (`shell.Partial(r)` tells a handler). Opt-in, needs htmx on the page.
+- Worked example: [examples/crud](examples/crud) (co-located components `contacttable`, `contactform`, `contactrow`, `contactdelete`, `contactcount`, `contactdetail`, each with routes, handlers, markup and tests).
+
+## Lists and tables
+
+- [table](table): `Table`, `SortHeader`, `SelectCheck`, `Empty` (Tabler's table classes).
+- [blocks/listpage](blocks/listpage): search, filters, sort, page size and pagination read from the URL, so a list can be bookmarked. `l := listpage.New(r, listpage.Config{...}, listpage.Filter{...})`; `rows = listpage.Paginate(l, rows, keep)` (also `SortRows`); render with `@listpage.Card(l) { @table.Table() { ... } }` or `listpage.Table`/`Head`/`Rows`. `Config.HTMX`, `Live`, `Lazy` turn on partial updates; `Config.MCPTool` serves the list inside an MCP App. Put `listpage.Styles()` in the head and `listpage.Scripts()` on the page. Bulk selection: `BulkBar`, `BulkAction`. Real data: `listpage.Contains`, `Fold`, `FoldSQL`, `LikePattern` (accent-insensitive search in memory and SQL).
+- Heavier tables: [datatable](datatable) (List.js search/sort in the browser), [blocks/tables](blocks/tables), [blocks/rowedit](blocks/rowedit) (inline edit, `data-kit-confirm`), [pagination](pagination) (`Pagination`, `Numbers(page, pages)`).
+- Create and detail pages: [blocks/create](blocks/create), [blocks/detail](blocks/detail) (sections with edit dialogs that reopen after a failed save), [blocks/split](blocks/split), [blocks/history](blocks/history).
+
+## Themes
+
+- Tabler's settings ([theme](theme)): `theme.Settings{Primary, Base, Font, Radius}` become `data-bs-theme-*` on `<html>`; set `Appearance` on `layout.PageProps`/`shell.Props` and load `assets.Props{Themes: true}`. Dark mode: `Theme: "dark"`, `layout.ThemeToggle`.
+- User choice: `layout.ThemeSettings` (offcanvas panel; `Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}`), saved in the browser and applied by `assets.Theme()` before paint.
+- Ready-made looks ([themes](themes)): `themes.Rose.Apply(&props)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing`); `Fixed()` for apps whose users do not switch. A theme only sets Tabler custom properties, markup stays Tabler's. Own theme: a `themes.Theme` value. Names are listed at the end of the generated section.
+- Everything else: override `--tblr-*` in your own stylesheet after Tabler, or pass `Class`.
+
+## Content-Security-Policy and nonces
+
+- Every `<script>` and `<style>` the packages render carries templ's nonce when the context has one: `r.WithContext(templ.WithNonce(r.Context(), nonce))` in a middleware that also sends the header. Without a nonce they render as before.
+- The packages use no inline event handlers (`onclick=`); do not add any. A question before a submit is `data-kit-confirm="..."` on the form or button ([blocks/rowedit](blocks/rowedit) `Script`), or `hx-confirm` with `htmx.Setup`. `csp_test.go` fails on an inline handler in packages and examples; all script/style output goes through `internal/csp`.
+- Policy shape: `script-src 'nonce-<n>' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com 'unsafe-inline'`. Styles still need `'unsafe-inline'` (style attributes, Tabler and ECharts set styles at run time); do not put the nonce in `style-src` (browsers then ignore `'unsafe-inline'`).
+- `htmx.Setup` replaces the nonce of a swapped script with the page's only when it equals the one in the response's own `Content-Security-Policy` header.
+- Fully self-served, zero external origins: [examples/reference](examples/reference) (`reference.Policy`).
+
+## MCP Apps
+
+[mcpapp](mcpapp) renders a page as the UI resource of an MCP App (a tool declares a `ui://` resource; the host shows it in a sandboxed iframe). No MCP SDK dependency: it gives HTML, strings and `_meta` maps.
+
+- Resource: `html, _ := mcpapp.Page(ctx, mcpapp.Props{Title: "Orders"}, shell())`, `mcpapp.MIMEType`, `mcpapp.ResourceMeta{}.Meta()` (declares the CDN origin in the resource CSP; anything else the page loads must be declared too).
+- Tool declarations: `mcpapp.ToolMeta("ui://...")`, `mcpapp.AppToolMeta()`. Tool result: `mcpapp.Render(ctx, component)` then `mcpapp.ResultMeta(html)`.
+- In markup, spread `mcpapp.Tool(name, args, mcpapp.Target("#id", inPlace))`, `mcpapp.Prompt(text)`, `mcpapp.Result()`. There is no request to the app in the sandbox, so no htmx; `listpage.Config{MCPTool: "list_orders"}` makes lists call a tool, `listpage.NewFromArgs` reads the state back.
+- Guide: [docs/mcp-apps.md](docs/mcp-apps.md). Runnable server (nested Go module with the official Go SDK): [examples/mcpserver](examples/mcpserver). Host simulation in the demo at `/mcpapp`: [examples/mcpapp](examples/mcpapp).
+
+## Plugins
+
+Plugin packages wrap JavaScript libraries Tabler uses: [datepicker](datepicker), [selectbox](selectbox), [inputmask](inputmask), [rangeslider](rangeslider), [wysiwyg](wysiwyg), [dropzone](dropzone), [colorpicker](colorpicker), [signature](signature), [rating](rating), [calendar](calendar), [datatable](datatable), [sortable](sortable), [tour](tour), [confetti](confetti), [motion](motion), [sound](sound), [mapview](mapview), [lightbox](lightbox), [player](player), [chart](chart).
+
+- Each loads its library from jsDelivr (`cdn.URL`, versions in [versions/versions.go](versions/versions.go)) with `Library()` in the `<head>` before Tabler's CSS and script, where the package has one.
+- Each renders a small start script once per page (`internal/plugin.Start`) that runs on DOM ready and again on content swapped in by htmx; it skips elements marked `data-kit-ready`. The script carries the CSP nonce.
+- Plugins whose files you serve yourself: register them with `cdn.Register`, download with `cmd/vendor` (`cdn.Groups()` lists groups).
+- Charts: [chart](chart) (ECharts, needs `assets.Props{Charts: true}`) and [chart/svg](chart/svg) (bar, line, area, pie, donut, gauge as server-rendered SVG, no JavaScript).
+
+## Page metadata
+
+- [meta](meta): `meta.Middleware(meta.Page{Description: "...", OpenGraph: meta.OpenGraph{SiteName: "Acme"}})(h)` sets site defaults; `r = r.WithContext(meta.With(r.Context(), meta.Page{Title: "Pricing"}))` adds or overrides fields per page. A zero field inherits, a later layer wins; `NoDescription`, `OpenGraph.NoImages` drop inherited values, `NoIndex` only adds.
+- `shell.Page` renders `meta.Tags()` in `<head>`; a `meta` title wins over `shell.Props.Title`. Without the shell, put `@meta.Tags()` in your own head.
+
+## Forms
+
+- `form.Field(form.FieldProps{For: "email", ...})` with `For` set links Hint and Error to the control with that id through `aria-describedby` (ids `For-hint`, `For-error`) and sets `aria-invalid` on error. Set `For` to the control's id.
+
+## Starter kit and demo
+
+- `cmd/new` ([cmd/new](cmd/new)): generates an app (module path, name, theme, optional self-hosting); it runs `go get`, `go tool templ generate` and `go mod tidy`. Read its `template/` as a compact, working example of frame, sign-in, dashboard, list/create/detail pages.
+- `cmd/demo` ([cmd/demo](cmd/demo)): `go run ./cmd/demo -addr localhost:8080`; flags `-vendor <dir>` (serve Tabler and plugins from a `cmd/vendor` folder); `-static <dir>` inlines Tabler into the MCP App resource. `/<page>` for each rebuilt Tabler preview page, `?lang=de` for German, `?theme-pack=<name>&theme=dark` for themes.
+- Examples: [examples/crud](examples/crud) (htmx components), [examples/reference](examples/reference) (reference app, strict CSP, no external origin), [examples/copilot](examples/copilot) (assistant UI), [examples/mcpapp](examples/mcpapp), [examples/mcpserver](examples/mcpserver).
+- Status of every Tabler component, block and preview page: [ROADMAP.md](ROADMAP.md) (generated from [internal/catalog](internal/catalog)).
+
+## Packages
+
+<!-- BEGIN GENERATED: packages -->
+
+Generated by `go run ./internal/catalog/llms` from the Go sources and `internal/catalog`; do not edit between the markers.
+Import path of a package: `github.com/mind-vm/tabler-templ/<path>`. "templ" lists exported functions that return a
+`templ.Component` (use as `@pkg.Name(...)`), "Go" the other exported functions; long lists are cut, see the package.
+
+Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status per entry in [ROADMAP.md](ROADMAP.md)).
+
+### Component and support packages (91)
+
+- [`accordion`](accordion) templ: Accordion.
+- [`alert`](alert) templ: Action, Alert, Link, List.
+- [`assets`](assets) templ: Head, Scripts, Theme. Go: CoreURL, IconsURL.
+- [`avatar`](avatar) templ: Avatar, List, Upload. Go: Classes.
+- [`badge`](badge) templ: Badge, List. Go: Classes.
+- [`breadcrumb`](breadcrumb) templ: Breadcrumb.
+- [`button`](button) templ: Actions, Button, Check, Group, List. Go: Classes.
+- [`calendar`](calendar) templ: Calendar, Library, Script. Go: LibraryURL.
+- [`card`](card) templ: Actions, Body, Button, Card, Code, Cover, Dropdown, Footer, Header, Image, Meta, Overlay, … (+4). Go: Classes.
+- [`carousel`](carousel) templ: Carousel.
+- [`cdn`](cdn): cdn is where the browser loads Tabler, its icons, ECharts, the plugins and the theme fonts from: npm packages on jsDelivr by default, or the app's …. Go: Groups, Register, Registered, URL.
+- [`chart`](chart) templ: Chart, Library, Radial, Script. Go: Gauge, LibraryURL, Number, RawProps, Toggle.
+- [`chat`](chat) templ: Bubble, Chat, Message, ScrollAnchor, ScrollScript, Typing.
+- [`clipboard`](clipboard) templ: Button.
+- [`colorpicker`](colorpicker) templ: Input, Library, Script. Go: LibraryURL, StylesheetURL.
+- [`colorswatch`](colorswatch) templ: Gradient, Swatch. Go: GradientClasses.
+- [`command`](command) templ: Palette, Results, Script, Shortcuts, Trigger. Go: Open, ShortcutsOf.
+- [`compress`](compress): compress gzips an app's responses: the HTML of templ pages compresses to a sixth or less. Go: Handler.
+- [`confetti`](confetti): confetti pours Tabler's confetti over the page to celebrate a finished task or a signup: Attrs make any button burst it on click, Burst bursts it …. templ: Burst. Go: Attrs.
+- [`datagrid`](datagrid) templ: Grid, Item.
+- [`datatable`](datatable) templ: Library, Script, SortButton, Table. Go: LibraryURL.
+- [`datepicker`](datepicker) templ: Input, Library, Script. Go: Attrs, AttrsIn, LibraryURL.
+- [`deadline`](deadline): deadline shows a deadline as a traffic light whose word is the time left (GS-52 of the design concept „Gestaltung“): „noch 58 Min.“ in yellow …. templ: Deadline. Go: StateOf, Word.
+- [`divider`](divider) templ: Text.
+- [`dropdown`](dropdown) templ: Check, Column, Columns, Divider, Dropdown, Header, Item, Menu, Submenu, Text, Toggle. Go: ToggleAttributes.
+- [`dropzone`](dropzone) templ: Dropzone, Library, Script. Go: LibraryURL, StylesheetURL.
+- [`empty`](empty) templ: Empty.
+- [`flag`](flag) templ: Flag.
+- [`form`](form) templ: Addon, AddonButton, AddonLink, Check, CheckInput, ColorCheck, Combobox, ComboboxGroup, ComboboxOption, ComboboxScript, Datalist, Feedback, … (+20).
+- [`hovergallery`](hovergallery) templ: Gallery.
+- [`htmx`](htmx): htmx is the kit's support for htmx (https://htmx.org): it loads htmx (Library), sets up the page's client (Setup: toasts, a dialog, …. templ: DialogBody, DialogClose, DialogFooter, DialogHeader, Library, SSE, Setup. Go: CheckRoutes, CheckSelectors, CloseDialog, Error, ErrorLog, Fail, FullPage, ID, Is, IsHTMX, LibraryURL, LocalPath, … (+19).
+- [`icon`](icon) templ: Icon, Styles. Go: Classes, FilledCSS, FilledCSSAt, FilledGlyph.
+- [`iconlist`](iconlist) templ: Item, List.
+- [`imagelabel`](imagelabel) templ: Label, Labeled.
+- [`inputmask`](inputmask) templ: Input, Library, Script. Go: Attrs, LibraryURL.
+- [`kit`](kit): kit holds the small helpers every tabler-templ component shares: joining CSS classes and merging attribute maps. Go: Attrs, Classes, Default, First, Has, ID, If, Or, T, WithMessages, Without, WithoutID.
+- [`legend`](legend) templ: Dot, Legend, List.
+- [`lightbox`](lightbox) templ: Library, Link. Go: LibraryURL.
+- [`listgroup`](listgroup) templ: Header, Item, List, Nested, SelectCheck, ToggleIcon. Go: CollapseToggle.
+- [`locale`](locale): locale bundles what a page needs to speak one language: the kit's texts (kit.Messages), the language tag, how numbers, percentages, money and dates …. Go: From, Match, Middleware, NumberOf, With.
+- [`mapview`](mapview) templ: Library, Map, Marker, Popup, Script. Go: FlyTo, LibraryURL.
+- [`mark`](mark) templ: Badge, Styles, Text.
+- [`markdown`](markdown) templ: Markdown, Strict. Go: HTML, StrictHTML.
+- [`mcpapp`](mcpapp): mcpapp renders tabler-templ pages as MCP Apps (https://modelcontextprotocol.io/docs/extensions/apps, formerly MCP-UI): a tool of an MCP server …. templ: Document. Go: AppToolMeta, Context, Dark, DefaultCSP, Display, Fullscreen, HostFrom, HostOf, ModelContext, Page, Prompt, Render, … (+6).
+- [`mention`](mention) templ: Mention.
+- [`meta`](meta): meta sets the page metadata in <head> in layers: the app's middleware sets defaults, a layout or a handler adds its own, a page overrides single …. templ: Tags. Go: From, HasTitle, Middleware, With.
+- [`mockup`](mockup) templ: Browser.
+- [`modal`](modal) templ: Body, Dialog, DialogScript, Modal, Title. Go: DialogOpen, Dismiss, TitleID, Trigger.
+- [`motion`](motion): motion animates elements as they enter and leave the page with Motion (motion.dev, formerly Framer Motion), its vanilla build without React. templ: Counter, Library, Script. Go: Attrs, LibraryURL.
+- [`nav`](nav) templ: Content, Dropdown, Item, Link, Nav, Overflow, Pane, Segment, Segmented. Go: Classes.
+- [`offcanvas`](offcanvas) templ: Offcanvas. Go: Dismiss, TitleID, Trigger.
+- [`pagination`](pagination) templ: Pagination. Go: Numbers.
+- [`pattern`](pattern) templ: Pattern. Go: Classes.
+- [`payment`](payment) templ: Payment.
+- [`placeholder`](placeholder) templ: Glow, Placeholder, Wave.
+- [`player`](player) templ: Library, Player, Script.
+- [`popover`](popover): popover adds Tabler (Bootstrap) popovers to any element: spread the attributes on it, e.g. Go: Attrs.
+- [`pricing`](pricing) templ: Card, Pricing.
+- [`progress`](progress) templ: Background, Description, Multi, Progress, Stacked, Steps.
+- [`prose`](prose) templ: Callout, HTML, Prose.
+- [`rangeslider`](rangeslider) templ: Library, Script, Slider. Go: LibraryURL, StylesheetURL.
+- [`rating`](rating) templ: Library, Rating, Script. Go: LibraryURL, StylesheetURL.
+- [`ribbon`](ribbon) templ: Ribbon.
+- [`selectbox`](selectbox) templ: Library, Script, Select. Go: Attrs, LibraryURL, StylesheetURL.
+- [`shape`](shape) templ: Shape.
+- [`shimmer`](shimmer) templ: Shimmer.
+- [`sidebar`](sidebar) templ: Brand, Content, Footer, Group, Header, Item, Script, Scroll, Separator, Sidebar, Styles, Switcher, … (+3). Go: Collapsed, Groups.
+- [`signal`](signal) templ: Signal.
+- [`signature`](signature) templ: Library, Pad, Script. Go: LibraryURL.
+- [`social`](social) templ: Social.
+- [`sortable`](sortable): sortable lets the user reorder the children of any element by drag and drop: list items, table rows, cards of a kanban board, tags. templ: Library, Script. Go: Attrs, LibraryURL.
+- [`sound`](sound): sound plays short interface sounds: a new message, a notification, success, a warning, an error. templ: Play, Script, Styles, Toggle. Go: Attrs.
+- [`sparkline`](sparkline) templ: Sparkline.
+- [`spinner`](spinner) templ: Dots, Spinner.
+- [`static`](static): static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and compressed once in …. templ: Head, Kit, Scripts, Theme. Go: New, Stylesheets, WithFilledIcons, WithKitCSS.
+- [`status`](status) templ: Dot, Indicator, Status.
+- [`steps`](steps) templ: Steps.
+- [`switchicon`](switchicon) templ: SwitchIcon.
+- [`table`](table) templ: Empty, SelectCheck, SortHeader, SortLink, Table. Go: AriaSort, Classes.
+- [`tag`](tag) templ: List, Tag.
+- [`themes`](themes): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, Section, SignalCSS, Tailwind, TailwindGrays.
+- [`timeline`](timeline) templ: Event, Timeline.
+- [`toast`](toast) templ: Container, Toast. Go: Dismiss, Trigger.
+- [`tooltip`](tooltip): tooltip adds Tabler (Bootstrap) tooltips to any element: spread the attributes on it, e.g. Go: Attrs, HTML.
+- [`tour`](tour) templ: Library, Script, Tour. Go: LibraryURL, StartAttrs, StylesheetURL.
+- [`tracking`](tracking) templ: Tracking.
+- [`trending`](trending) templ: Trending.
+- [`typography`](typography) templ: Keys, Subheader.
+- [`upload`](upload) templ: Button, Drop, Script, Styles.
+- [`vectormap`](vectormap) templ: Library, Map.
+- [`wysiwyg`](wysiwyg) templ: Editor, Library, Script. Go: LibraryURL.
+
+### Blocks, `blocks/*` (49)
+
+- [`blocks/actionbar`](blocks/actionbar) templ: Bar.
+- [`blocks/activity`](blocks/activity) templ: Card, Feed.
+- [`blocks/assistant`](blocks/assistant): assistant draws an AI assistant's conversation on the server: the composer, one turn per message (the user's message, the agent's steps, its …. templ: ActionCard, ActionRefused, ActionScript, Answer, AnswerStrict, Answered, ApprovalCard, Ask, BlockView, Cite, Conversation, Copilot, … (+16). Go: ActionOptionsFrom, AskFromArgs, ChartOptionsFrom, ChartProps, Fragment, Level, Normalize, Open, T, WithActionOptions, WithChartOptions, WithTexts.
+- [`blocks/auth`](blocks/auth) templ: Card, CoverPage, ForgotPasswordCard, FormCard, LockCard, Logo, Message, Note, OnboardingPage, Page, SignInCard, SignInForm, … (+2).
+- [`blocks/billing`](blocks/billing) templ: Cancel, Card, CardForm, CheckoutPage, Invoices, Methods, Plan.
+- [`blocks/cards`](blocks/cards) templ: BottomTabs, Code, CreditCard, Definitions, Invite, People, Photo, Placeholder, SideImage, TopUsers, UsersList.
+- [`blocks/cookie`](blocks/cookie) templ: Banner.
+- [`blocks/create`](blocks/create) templ: Footer, Form, Styles.
+- [`blocks/crm`](blocks/crm) templ: Activity, Deals, Funnel, Risks.
+- [`blocks/crypto`](blocks/crypto) templ: ChartCard, Markets, OrderForm, Orders, Switch.
+- [`blocks/dashboard`](blocks/dashboard) templ: Banner, Bars, ChartTable, Checklist, Commits, Goal, Leaderboard, Sponsor, Tasks, Usage, Visits, Welcome.
+- [`blocks/detail`](blocks/detail) templ: Actions, Dialog, EditButton, Field, Fields, Script, Section, StateScript, Styles, TypedConfirm. Go: StateValues, TypedError, TypedMatches.
+- [`blocks/errorpage`](blocks/errorpage) templ: LoaderPage, Page.
+- [`blocks/faq`](blocks/faq) templ: FAQ.
+- [`blocks/gallery`](blocks/gallery) templ: Photo, Tile.
+- [`blocks/game`](blocks/game): game renders the blocks of a game, community or learning app: XP and levels now, and in the following PRs of issue #141 the leaderboard, …. templ: AchievementTile, Achievements, AvatarRing, Celebrate, Leaderboard, Level, LevelBadge, QuestItem, Quests, Reward, RewardBody, Streak, … (+1). Go: Week.
+- [`blocks/history`](blocks/history) templ: Styles, Timeline.
+- [`blocks/invoice`](blocks/invoice) templ: Invoice, PrintButton.
+- [`blocks/jobs`](blocks/jobs) templ: Job.
+- [`blocks/landing`](blocks/landing) templ: CallToAction, Features, Footer, Hero, Page, Section, Steps, Styles.
+- [`blocks/layout`](blocks/layout) templ: Apps, Brand, FoldToggle, Footer, Menu, NavDropdown, Navbar, Notifications, Page, PageHeader, Search, Sidebar, … (+5). Go: AppearanceSection, AppearanceSectionIn, LayoutSection, LayoutSectionIn, ThemeHref, ThemeSettingsToggle.
+- [`blocks/legal`](blocks/legal) templ: Card, LicenseSummary, Page.
+- [`blocks/listpage`](blocks/listpage): listpage is a block for list pages: a card with search and filters above a table, and the range ("1–25 of 80") with page numbers below it. templ: BulkAction, BulkBar, Card, Footer, Head, Loading, Scripts, Search, Styles, Table. Go: Contains, Fold, FoldSQL, LikePattern, LocalPath, New, NewFromArgs, Paginate, Return, Rows, Schema, Selected, … (+2).
+- [`blocks/logs`](blocks/logs) templ: Code, Pairs, Section, Text.
+- [`blocks/mail`](blocks/mail) templ: Compose, ComposeButton, Folders, Inbox, List, Pager.
+- [`blocks/maps`](blocks/maps) templ: AddressPicker, Delivery, Homes, LiveUsers, Script, ServerStatus, StoreLocator, UsersByCountry. Go: Position.
+- [`blocks/marketing`](blocks/marketing) templ: Announcement, Banner, Bento, Browser, CTA, CTABox, CheckList, Contact, Counters, CoverHero, FAQGrid, FAQList, … (+31). Go: MarketingCSS, TypedLibraryURL.
+- [`blocks/messenger`](blocks/messenger) templ: App, Composer, Contacts, SearchField.
+- [`blocks/metric`](blocks/metric) templ: Card, ChartCard, Gauge, Gradient, IconCard, Overview, Range, Small, Ticker, Tile, Values. Go: Trend.
+- [`blocks/modals`](blocks/modals) templ: ChangePassword, Confirm, ConfirmDelete, Status.
+- [`blocks/music`](blocks/music) templ: Info, Tracks.
+- [`blocks/plans`](blocks/plans) templ: Featured, Plan, Quote.
+- [`blocks/pricing`](blocks/pricing) templ: Table.
+- [`blocks/profile`](blocks/profile) templ: Header, Info.
+- [`blocks/projects`](blocks/projects) templ: Kanban, Progress, Summary.
+- [`blocks/rowedit`](blocks/rowedit) templ: Actions, Add, Cell, Delete, Details, Dialog, Head, List, Locked, Row, Save, Script, … (+2).
+- [`blocks/search`](blocks/search) templ: Buttons, Categories, Choices, Filters, Range, Select.
+- [`blocks/settings`](blocks/settings) templ: Content, Footer, Frame, Section.
+- [`blocks/shell`](blocks/shell) templ: Breadcrumbs, Header, Notice, Page, PageHeader, Styles. Go: Boost, Partial.
+- [`blocks/sidepanel`](blocks/sidepanel): sidepanel is a work area on the right of the page with tabs, e.g. templ: Aside, Button, Buttons, Script, Styles. Go: BodyAttributes, ButtonAttributes, Read, Remember.
+- [`blocks/signin`](blocks/signin) templ: Page, Password, Picker.
+- [`blocks/split`](blocks/split) templ: AsideToggle, ListItem, Script, Split, Styles.
+- [`blocks/stats`](blocks/stats) templ: Row, Styles, Tile.
+- [`blocks/tables`](blocks/tables) templ: Advanced, AdvancedScript, Invoices, OnChecked, Ranking, RowActions.
+- [`blocks/tabscard`](blocks/tabscard) templ: Card, Tabs.
+- [`blocks/tasks`](blocks/tasks) templ: Board, Card, Table.
+- [`blocks/uptime`](blocks/uptime) templ: Availability, Header, Incidents, SystemStatus.
+- [`blocks/users`](blocks/users) templ: Card, Cover, Follow, Link, Profile.
+- [`blocks/wizard`](blocks/wizard) templ: Step.
+
+### Nested packages (1)
+
+- [`chart/svg`](chart/svg): svg draws simple charts on the server as inline SVG: bar (vertical, horizontal, stacked), line, area, pie, donut and radial bar (gauge). templ: Chart, Styles. Go: FromChart, Number, Supported.
+
+### Ready-made themes (`themes.All`)
+
+Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade. Apply with `themes.<Name>.Apply(&layout.PageProps)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing` for the others); `themes.Find(name)` looks one up.
+
+<!-- END GENERATED: packages -->

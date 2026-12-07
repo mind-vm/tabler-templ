@@ -109,7 +109,7 @@ templ Combobox(p ComboboxProps) {
 			data-combobox-fallback
 			required?={ p.Required }
 			disabled?={ p.Disabled }
-			{ comboboxFallbackAttrs(p)... }
+			{ comboboxFallbackAttrs(ctx, p)... }
 		>
 			if p.Placeholder != "" {
 				<option value="">{ p.Placeholder }</option>
