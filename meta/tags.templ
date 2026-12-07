@@ -1,0 +1,73 @@
+package meta
+
+import "github.com/mind-vm/tabler-templ/kit"
+
+// Tags renders the merged metadata of the context for <head>: <title> (only with a Title), description,
+// canonical link, robots, Open Graph, X/Twitter card and theme color.
+templ Tags() {
+	@tags(From(ctx))
+}
+
+templ tags(p Page) {
+	if p.Title != "" {
+		<title>{ p.FullTitle() }</title>
+	}
+	if p.Description != "" {
+		<meta name="description" content={ p.Description }/>
+	}
+	if p.Canonical != "" {
+		<link rel="canonical" href={ p.Canonical }/>
+	}
+	if p.Robots.NoIndex || p.Robots.NoFollow {
+		<meta name="robots" content={ robots(p.Robots) }/>
+	}
+	if p.ThemeColor != "" {
+		<meta name="theme-color" content={ p.ThemeColor }/>
+	}
+	if t := kit.Or(p.OpenGraph.Title, p.FullTitle()); t != "" {
+		<meta property="og:title" content={ t }/>
+	}
+	if d := kit.Or(p.OpenGraph.Description, p.Description); d != "" {
+		<meta property="og:description" content={ d }/>
+	}
+	if p.OpenGraph.Type != "" {
+		<meta property="og:type" content={ p.OpenGraph.Type }/>
+	}
+	if u := kit.Or(p.OpenGraph.URL, p.Canonical); u != "" {
+		<meta property="og:url" content={ u }/>
+	}
+	if p.OpenGraph.SiteName != "" {
+		<meta property="og:site_name" content={ p.OpenGraph.SiteName }/>
+	}
+	if p.OpenGraph.Locale != "" {
+		<meta property="og:locale" content={ p.OpenGraph.Locale }/>
+	}
+	for _, img := range p.OpenGraph.Images {
+		<meta property="og:image" content={ img.URL }/>
+		if img.Width > 0 {
+			<meta property="og:image:width" content={ itoa(img.Width) }/>
+		}
+		if img.Height > 0 {
+			<meta property="og:image:height" content={ itoa(img.Height) }/>
+		}
+		if img.Alt != "" {
+			<meta property="og:image:alt" content={ img.Alt }/>
+		}
+	}
+	if p.Twitter.Card != "" {
+		<meta name="twitter:card" content={ p.Twitter.Card }/>
+	}
+	if p.Twitter.Site != "" {
+		<meta name="twitter:site" content={ p.Twitter.Site }/>
+	}
+	if p.Twitter.Creator != "" {
+		<meta name="twitter:creator" content={ p.Twitter.Creator }/>
+	}
+	for _, t := range p.Extra {
+		if t.Property != "" {
+			<meta property={ t.Property } content={ t.Content }/>
+		} else if t.Name != "" {
+			<meta name={ t.Name } content={ t.Content }/>
+		}
+	}
+}

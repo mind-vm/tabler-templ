@@ -19,6 +19,7 @@ import (
 	"github.com/mind-vm/tabler-templ/internal/csp"
 	"github.com/mind-vm/tabler-templ/kit"
 	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/meta"
 )
 
 // Link is an entry of the top bar or the footer, e.g. an anchor "#features" or "/imprint".
@@ -47,8 +48,11 @@ templ Page(p Props) {
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-			<title>{ kit.Or(p.Title, p.AppName) }</title>
-			if p.Description != "" {
+			if !meta.HasTitle(ctx) {
+				<title>{ kit.Or(p.Title, p.AppName) }</title>
+			}
+			@meta.Tags()
+			if p.Description != "" && meta.From(ctx).Description == "" {
 				<meta name="description" content={ p.Description }/>
 			}
 			@Styles()
