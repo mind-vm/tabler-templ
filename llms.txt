@@ -96,6 +96,7 @@ Package [htmx](htmx) is opt-in. The page needs `@htmx.Library()` in `<head>` and
 - Dialogs: `htmx.DialogHeader`, `DialogBody`, `DialogFooter`, `DialogClose` build the content a handler swaps into the shared dialog.
 - SSE: `@htmx.SSE()` after `Library`.
 - A live search field must sit outside the element its response replaces; bring its value in with `hx-include`.
+- Message after a redirect (post/redirect/get): `shell.SetFlash(w, r, shell.Flash{Variant: alert.VariantSuccess, Text: "Saved.", Next: "Back to the list", NextHref: "/customers"})` before `http.Redirect(w, r, to, http.StatusSeeOther)`; on the page that follows, `p.Flash = shell.TakeFlash(w, r)` in `shell.Props` (nil without a message; it is read and cleared, so it shows once). One cookie `flash` (HttpOnly, SameSite=Lax, Path `/`, 60 s, Secure over TLS), at most 1 KiB (a longer text is cut), not signed; a broken cookie or a `NextHref` that is not a local path is ignored.
 - Partial navigation: wrap the handler in `shell.Boost(h)`; `shell.Page` then swaps only `#kit-page` for boosted links (`shell.Partial(r)` tells a handler). Opt-in, needs htmx on the page.
 - Worked example: [examples/crud](examples/crud) (co-located components `contacttable`, `contactform`, `contactrow`, `contactdelete`, `contactcount`, `contactdetail`, each with routes, handlers, markup and tests).
 
@@ -300,7 +301,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`blocks/rowedit`](blocks/rowedit) templ: Actions, Add, Cell, Delete, Details, Dialog, Head, List, Locked, Row, Save, Script, … (+2).
 - [`blocks/search`](blocks/search) templ: Buttons, Categories, Choices, Filters, Range, Select.
 - [`blocks/settings`](blocks/settings) templ: Content, Footer, Frame, Section.
-- [`blocks/shell`](blocks/shell) templ: Breadcrumbs, Header, Notice, Page, PageHeader, Styles. Go: Boost, Partial.
+- [`blocks/shell`](blocks/shell) templ: Breadcrumbs, Header, Notice, Page, PageHeader, Styles. Go: Boost, Partial, SetFlash, TakeFlash.
 - [`blocks/sidepanel`](blocks/sidepanel): sidepanel is a work area on the right of the page with tabs, e.g. templ: Aside, Button, Buttons, Script, Styles. Go: BodyAttributes, ButtonAttributes, Read, Remember.
 - [`blocks/signin`](blocks/signin) templ: Page, Password, Picker.
 - [`blocks/split`](blocks/split) templ: AsideToggle, ListItem, Script, Split, Styles.
