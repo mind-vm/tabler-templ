@@ -19,6 +19,12 @@
 // that are only put together at run time ("ti-" + name). Run it again after using a new icon; -check
 // fails when a used icon is missing from the subset or a font is broken, e.g. in CI or a test; it needs no
 // network. -icons=all keeps the whole webfonts. Downloads come from jsDelivr.
+//
+// It also writes a .br and a .gz file next to every compressible file in <out> (CSS, JS, SVG, JSON, text,
+// source maps; the app's own files and cmd/vendor's too, not woff2 or images) where compression pays.
+// Package static sends them as they are, so the program needs no brotli encoder and the first response
+// after the start is already brotli. -check fails when one is missing or does not decompress to its file
+// (stale); -compress only writes them, after cmd/vendor or an edit of the app's own CSS.
 package main
 
 import (
@@ -55,7 +61,8 @@ func main() {
 	icons := flag.String("icons", "used", `"used": only the icons the packages use; "all": the whole webfont`)
 	dirs := flag.String("dir", "", "more directories to scan for ti-… classes, comma-separated (templates, scripts)")
 	keep := flag.String("keep", "", "icons to keep in any case, comma-separated, e.g. ti-user,ti-star")
-	check := flag.Bool("check", false, "fetch nothing; fail when a used icon is missing from <out> or a font there is broken")
+	check := flag.Bool("check", false, "fetch nothing; fail when a used icon is missing from <out>, a font there is broken, or a .br/.gz file is missing or stale")
+	compress := flag.Bool("compress", false, "fetch nothing; only write the .br and .gz files of everything in <out> (after cmd/vendor, or for the app's own files)")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: static [flags] [packages]")
 		flag.PrintDefaults()
@@ -64,6 +71,15 @@ func main() {
 	pkgs := flag.Args()
 	if len(pkgs) == 0 {
 		pkgs = []string{"./..."}
+	}
+	if *compress {
+		n, err := compressTree(*out)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "static:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("%d files compressed (.br, .gz) in %s\n", n, *out)
+		return
 	}
 	if err := run(*out, split(*cssList), *rtl, *icons, pkgs, split(*dirs), split(*keep), *check); err != nil {
 		fmt.Fprintln(os.Stderr, "static:", err)
@@ -81,7 +97,23 @@ func split(s string) []string {
 	return r
 }
 
+// run fetches (or, with check, only checks) and then writes (or checks) the .br and .gz files next to the
+// compressible files of out, those of the app and of cmd/vendor included.
 func run(out string, css []string, rtl bool, icons string, pkgs, dirs, keep []string, check bool) error {
+	if err := runIcons(out, css, rtl, icons, pkgs, dirs, keep, check); err != nil {
+		return err
+	}
+	if check {
+		return checkCompressed(out)
+	}
+	n, err := compressTree(out)
+	if err == nil {
+		fmt.Printf("%d files compressed (.br, .gz) in %s\n", n, out)
+	}
+	return err
+}
+
+func runIcons(out string, css []string, rtl bool, icons string, pkgs, dirs, keep []string, check bool) error {
 	if icons != "used" && icons != "all" {
 		return fmt.Errorf("-icons is used or all, not %q", icons)
 	}
