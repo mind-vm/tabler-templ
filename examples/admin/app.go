@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
 
 	"github.com/mind-vm/tabler-templ/compress"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/accounts"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/store"
 	appstatic "github.com/mind-vm/tabler-templ/examples/admin/static"
@@ -20,6 +22,7 @@ import (
 	"github.com/mind-vm/tabler-templ/examples/admin/web/frame"
 	"github.com/mind-vm/tabler-templ/examples/admin/web/orders"
 	"github.com/mind-vm/tabler-templ/examples/admin/web/products"
+	"github.com/mind-vm/tabler-templ/examples/admin/web/signin"
 	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/meta"
 	"github.com/mind-vm/tabler-templ/static"
@@ -34,13 +37,14 @@ type Config struct {
 	Log    *slog.Logger
 }
 
-// App is Kontor: the database, the frame and the routes.
+// App is Kontor: the database, the sign-in, the frame and the routes.
 type App struct {
-	Store *store.Store
-	Frame *frame.Frame
-	Log   *slog.Logger
-	now   func() time.Time
-	mux   *http.ServeMux
+	Store    *store.Store
+	Accounts *accounts.Service
+	Frame    *frame.Frame
+	Log      *slog.Logger
+	now      func() time.Time
+	mux      *http.ServeMux
 }
 
 // New opens the database (migrating it, seeding it when it is empty and cfg.Seed is set) and builds the routes.
@@ -74,19 +78,30 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 		log.Info("seeded the database", "days", store.SeedDays, "today", now().Format(time.DateOnly))
 	}
 
+	acc, err := accounts.New(ctx, s, accounts.Options{Log: log, Now: now})
+	if err == nil {
+		err = acc.BindDemoUsers(ctx)
+	}
+	if err != nil {
+		s.Close()
+		return nil, err
+	}
+
 	files := static.New(frame.PathStatic, appstatic.FS(), static.WithFilledIcons())
 	f := frame.New(files, s, log)
 	f.Today = now
 
 	mux := http.NewServeMux()
 	mux.Handle("GET "+frame.PathStatic, files)
+	mux.Handle("POST "+frame.PathLanguage, locale.Switch(i18n.LangCookie, i18n.Locales...))
+	signin.Register(mux, f, acc)
 	dashboard.Register(mux, f)
 	orders.Register(mux, f)
 	products.Register(mux, f)
 	customers.Register(mux, f)
 	// Everything else is a 404 with the error page (any method, so "POST /nowhere" is not a plain-text 405).
 	mux.HandleFunc("/", f.NotFound)
-	return &App{Store: s, Frame: f, Log: log, now: now, mux: mux}, nil
+	return &App{Store: s, Accounts: acc, Frame: f, Log: log, now: now, mux: mux}, nil
 }
 
 // Close closes the database.
@@ -94,10 +109,13 @@ func (a *App) Close() error { return a.Store.Close() }
 
 // Handler is the app with its middleware, outermost first:
 //
-//	compress -> CrossOriginProtection -> CSP -> locale -> meta -> recover -> (TODO(A-2): auth) -> routes
+//	compress -> CrossOriginProtection -> CSP -> locale -> meta -> recover -> auth -> routes
+//
+// The auth layer lets only the sign-in page, the language switch and the static files through without a
+// session; everything else (also a path that does not exist) sends the signed out to /signin.
 func (a *App) Handler() http.Handler {
 	var h http.Handler = a.mux
-	// TODO(A-2): h = auth(h): load the user and role into the context, redirect the signed out to /signin?next=.
+	h = a.Accounts.Middleware(frame.PathSignIn, isPublic, a.Frame.ServerError)(h)
 	h = a.Frame.Recover(h)
 	h = pageMeta(h)
 	h = meta.Middleware(meta.Page{
@@ -105,14 +123,23 @@ func (a *App) Handler() http.Handler {
 		Robots:        meta.Robots{NoIndex: true, NoFollow: true}, // a back office is not for search engines
 		OpenGraph:     meta.OpenGraph{SiteName: "Kontor"},
 	})(h)
-	h = locale.Middleware(func(r *http.Request) locale.Locale {
-		// TODO(A-2, K-2): locale.Pick(cookie, i18n.Locales...) so the language menu's choice wins.
-		return i18n.Pick(r.Header.Get("Accept-Language"))
-	})(h)
-	h = vary("Accept-Language", h)
+	// The language: the menu's cookie, else Accept-Language, else English.
+	h = locale.Middleware(locale.Pick(i18n.LangCookie, i18n.Locales...))(h)
+	h = vary("Accept-Language", vary("Cookie", h))
 	h = securityHeaders(h)
 	h = http.NewCrossOriginProtection().Handler(h)
 	return compress.Handler(h)
+}
+
+// isPublic is what a request may reach without a session.
+func isPublic(r *http.Request) bool {
+	switch r.URL.Path {
+	case frame.PathSignIn:
+		return r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodPost
+	case frame.PathLanguage:
+		return r.Method == http.MethodPost
+	}
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) && strings.HasPrefix(r.URL.Path, frame.PathStatic)
 }
 
 // pageMeta adds the description in the language of the request, a layer above the app's defaults.

@@ -147,3 +147,11 @@ func TestProductValidate(t *testing.T) {
 	_, bad = ProductInput{}.Validate()
 	assert.Len(t, bad, 4, "an empty form reports every field")
 }
+
+// Only the viewer is read-only (and a role nobody knows, which may do nothing either).
+func TestRoleReadOnly(t *testing.T) {
+	assert.False(t, RoleAdmin.ReadOnly())
+	assert.False(t, RoleStaff.ReadOnly())
+	assert.True(t, RoleViewer.ReadOnly())
+	assert.True(t, Role("intern").ReadOnly())
+}

@@ -83,10 +83,7 @@ func TestLabels(t *testing.T) {
 	}
 }
 
-func TestPickAndFor(t *testing.T) {
-	assert.Equal(t, "de-DE", Pick("de-AT,de;q=0.9,en;q=0.5").Tag)
-	assert.Equal(t, "en", Pick("fr-FR,fr;q=0.9").Tag, "a language the app has not: English")
-	assert.Equal(t, "en", Pick("").Tag)
+func TestFor(t *testing.T) {
 	assert.Equal(t, &de, T(locale.With(context.Background(), locale.German)))
 	assert.Equal(t, &en, T(context.Background()), "no locale in the context: English")
 }

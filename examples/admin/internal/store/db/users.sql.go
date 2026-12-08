@@ -7,8 +7,23 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
+
+const bindAuthUser = `-- name: BindAuthUser :exec
+UPDATE users SET auth_user_id = ? WHERE id = ? AND auth_user_id IS NULL
+`
+
+type BindAuthUserParams struct {
+	AuthUserID sql.NullString
+	ID         int64
+}
+
+func (q *Queries) BindAuthUser(ctx context.Context, arg BindAuthUserParams) error {
+	_, err := q.db.ExecContext(ctx, bindAuthUser, arg.AuthUserID, arg.ID)
+	return err
+}
 
 const countUsers = `-- name: CountUsers :one
 SELECT COUNT(*) FROM users
@@ -44,6 +59,24 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (int64, 
 	return id, err
 }
 
+const getUserByAuthID = `-- name: GetUserByAuthID :one
+SELECT id, name, email, role, auth_user_id, created_at FROM users WHERE auth_user_id = ?
+`
+
+func (q *Queries) GetUserByAuthID(ctx context.Context, authUserID sql.NullString) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserByAuthID, authUserID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Email,
+		&i.Role,
+		&i.AuthUserID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, name, email, role, auth_user_id, created_at FROM users WHERE email = ?
 `
@@ -60,4 +93,38 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listUnboundUsers = `-- name: ListUnboundUsers :many
+SELECT id, name, email, role, auth_user_id, created_at FROM users WHERE auth_user_id IS NULL ORDER BY id
+`
+
+func (q *Queries) ListUnboundUsers(ctx context.Context) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, listUnboundUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []User{}
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Email,
+			&i.Role,
+			&i.AuthUserID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

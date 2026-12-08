@@ -1,13 +1,19 @@
 package frame
 
 import (
+	"net/http"
+	"strings"
+
 	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/blocks/auth"
+	"github.com/mind-vm/tabler-templ/blocks/language"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
-	"net/http"
 )
 
 // head is Tabler and the icon subset from the bundle (nothing from a CDN, AD-15), Tabler's theme script that
@@ -38,16 +44,56 @@ func areaIcon(a Area) string {
 	return "ti-layout-dashboard"
 }
 
-// headerActions is the right side of the header: the color mode toggle. TODO(K-2): the language menu;
-// TODO(A-2): the signed-in user stays in the sidebar's foot (sidebar.User), not here.
+// headerActions is the right side of the header: the language menu (it posts to locale.Switch, which keeps
+// the choice in a cookie and returns to this page) and the color mode toggle. The signed-in user is in the
+// sidebar's foot, not here. There is no CSRF field: the app refuses cross-origin posts as a whole
+// (http.CrossOriginProtection).
 templ headerActions(r *http.Request) {
+	@language.Menu(language.Props{Action: PathLanguage, Return: r.URL.RequestURI(), End: true}, i18n.Locales...)
 	@layout.ThemeToggle(layout.ThemeToggleProps{URL: r.URL})
 }
 
-// sidebarOf is the navigation (TODO(A-2): a sidebar.Footer with sidebar.User, the signed-in person, their role
-// and the sign-out form): the dashboard, the shop (orders, customers) and the catalog (products). The open
-// orders count on the orders entry, the one number a clerk looks for first.
-templ sidebarOf(f *Frame, active Area, open int) {
+// centered is the page of sign-in: a card in the middle, no navigation.
+templ centered(f *Frame) {
+	@auth.Page(auth.PageProps{Head: head(f), Scripts: static.Scripts(f.Files), Brand: brand()}) {
+		{ children... }
+	}
+}
+
+// initials are the first letters of the first and last word of a name.
+func initials(name string) string {
+	w := strings.Fields(name)
+	first := func(s string) string { return strings.ToUpper(string([]rune(s)[:1])) }
+	switch len(w) {
+	case 0:
+		return "?"
+	case 1:
+		return first(w[0])
+	}
+	return first(w[0]) + first(w[len(w)-1])
+}
+
+// userMenu is the person at the foot of the sidebar: name and role, and a menu with the address and the form
+// that signs out (a POST: a link could be followed by anyone who can get a click out of you).
+templ userMenu(u shop.User) {
+	{{ t := i18n.T(ctx) }}
+	@sidebar.Footer() {
+		@sidebar.User(sidebar.UserProps{Initials: initials(u.Name), Name: u.Name, Detail: t.RoleLabel(u.Role), Label: t.Auth.UserMenu}) {
+			<span class="dropdown-header text-truncate">{ u.Email }</span>
+			<form method="post" action={ templ.URL(PathSignOut) } class="m-0">
+				<button type="submit" class="dropdown-item">
+					@icon.Icon("ti-logout", icon.Props{Class: "dropdown-item-icon"})
+					{ t.Auth.SignOut }
+				</button>
+			</form>
+		}
+	}
+}
+
+// sidebarOf is the navigation: the dashboard, the shop (orders, customers) and the catalog (products), and at
+// the foot the signed-in person. The open orders count on the orders entry, the one number a clerk looks for
+// first.
+templ sidebarOf(f *Frame, active Area, open int, u shop.User, signedIn bool) {
 	{{ t := i18n.T(ctx) }}
 	@sidebar.Sidebar(sidebar.Props{ID: "sidebar", Label: t.MainNav}) {
 		@sidebar.Header() {
@@ -64,6 +110,9 @@ templ sidebarOf(f *Frame, active Area, open int) {
 			@sidebar.Group(sidebar.GroupProps{Label: t.Nav.Catalog}) {
 				@sidebar.Item(sidebar.ItemProps{Href: PathProducts, Icon: areaIcon(AreaProducts), Label: t.Nav.Products, Active: active == AreaProducts})
 			}
+		}
+		if signedIn {
+			@userMenu(u)
 		}
 	}
 }

@@ -7,13 +7,18 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/accounts"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/store"
 )
 
 var testToday = time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC)
@@ -26,7 +31,51 @@ func newApp(t *testing.T, seed bool) *App {
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { app.Close() })
+	if !seed { // an empty shop still has its three accounts, so that the pages can be reached
+		for _, u := range store.DemoUsers {
+			_, err := app.Accounts.Create(context.Background(), u.Name, u.Email, u.Role, store.DemoPassword)
+			require.NoError(t, err)
+		}
+	}
 	return app
+}
+
+const adminEmail = "ada@kontor.test"
+
+// asAdmin is the app's handler with the session of the admin on every request.
+func asAdmin(t *testing.T, app *App) http.Handler { return asUser(t, app, adminEmail) }
+
+// asUser is the app's handler with the session of the demo account email on every request.
+func asUser(t *testing.T, app *App, email string) http.Handler {
+	t.Helper()
+	h := app.Handler()
+	cookie := signIn(t, h, email)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if have := r.Header.Get("Cookie"); have != "" {
+			r.Header.Set("Cookie", have+"; "+cookie)
+		} else {
+			r.Header.Set("Cookie", cookie)
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// signIn posts the sign-in form like a browser on the same site and returns the session cookie ("name=value").
+func signIn(t *testing.T, h http.Handler, email string) string {
+	t.Helper()
+	req := httptest.NewRequest("POST", "/signin", strings.NewReader(url.Values{"email": {email}, "password": {store.DemoPassword}}.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	require.Equal(t, http.StatusSeeOther, w.Code, "sign in as %s", email)
+	for _, c := range w.Result().Cookies() {
+		if c.Name == accounts.CookieName {
+			return c.Name + "=" + c.Value
+		}
+	}
+	require.Fail(t, "no session cookie")
+	return ""
 }
 
 func do(t *testing.T, h http.Handler, method, path string, header ...string) (*httptest.ResponseRecorder, string) {
@@ -52,7 +101,7 @@ var (
 // The four areas render inside the frame with their own entry marked in the sidebar, and each page knows
 // which entry it is: a page that marked the wrong one (or none) would fail here.
 func TestFrameAreas(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	areas := map[string]string{"/": "dashboard", "/orders": "orders", "/products": "products", "/customers": "customers"}
 	for path, area := range areas {
 		w, body := do(t, h, "GET", path)
@@ -78,9 +127,9 @@ func TestFrameAreas(t *testing.T) {
 // Every response carries the strict policy with a new nonce, and that nonce is on every script and style of the
 // page: a script without it would not run, a reused nonce would be no protection (AD-15).
 func TestCSPOnEveryResponse(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	seen := map[string]bool{}
-	for _, path := range []string{"/", "/orders", "/products", "/customers", "/nowhere", "/static/kontor.css"} {
+	for _, path := range []string{"/", "/orders", "/products", "/customers", "/nowhere", "/static/kontor.css", "/signin"} {
 		w, body := do(t, h, "GET", path)
 		policy := w.Header().Get("Content-Security-Policy")
 		m := headerNonce.FindStringSubmatch(policy)
@@ -107,7 +156,7 @@ func TestCSPOnEveryResponse(t *testing.T) {
 
 // An unknown path answers 404 with the error page, whatever the method; the page has the policy too.
 func TestNotFound(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	for _, method := range []string{"GET", "POST"} {
 		w, body := do(t, h, method, "/gibt-es-nicht", "Sec-Fetch-Site", "same-origin")
 		assert.Equal(t, http.StatusNotFound, w.Code, method)
@@ -133,7 +182,7 @@ func TestServerError(t *testing.T) {
 
 // The language follows Accept-Language: German for German, English as the fallback, the html lang with it.
 func TestLanguage(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	for _, c := range []struct{ header, lang, orders string }{
 		{"de-DE,de;q=0.9,en;q=0.5", "de-DE", "Bestellungen"},
 		{"fr-FR,fr;q=0.9", "en", "Orders"},
@@ -150,7 +199,7 @@ func TestLanguage(t *testing.T) {
 
 // Page metadata: the title is the page's, decorated with the app name; a back office is not indexed.
 func TestMeta(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	_, body := do(t, h, "GET", "/orders", "Accept-Language", "en")
 	assert.Regexp(t, `<title>Orders · Kontor</title>`, body)
 	assert.Regexp(t, `<meta name="robots" content="noindex`, body)
@@ -160,7 +209,7 @@ func TestMeta(t *testing.T) {
 
 // What the pages link to is served by the app itself, with the long cache of versioned files.
 func TestStaticFiles(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	_, body := do(t, h, "GET", "/")
 	hrefs := regexp.MustCompile(`(?:href|src)="(/static/[^"]+)"`).FindAllStringSubmatch(body, -1)
 	require.GreaterOrEqual(t, len(hrefs), 4, "Tabler css, icons css, kontor.css, tabler.js")
@@ -174,7 +223,7 @@ func TestStaticFiles(t *testing.T) {
 
 // Writes from another site are refused before any handler runs (CSRF), same-origin ones pass.
 func TestCrossSiteWrite(t *testing.T) {
-	h := newApp(t, false).Handler()
+	h := asAdmin(t, newApp(t, false))
 	w, _ := do(t, h, "POST", "/orders", "Sec-Fetch-Site", "cross-site")
 	assert.Equal(t, http.StatusForbidden, w.Code)
 	w, _ = do(t, h, "POST", "/orders", "Sec-Fetch-Site", "same-origin")
@@ -187,12 +236,12 @@ func TestOpenOrdersBadge(t *testing.T) {
 	want, err := app.Store.OpenOrders(context.Background())
 	require.NoError(t, err)
 	require.Positive(t, want)
-	_, body := do(t, app.Handler(), "GET", "/")
+	_, body := do(t, asAdmin(t, app), "GET", "/")
 	m := regexp.MustCompile(`(?s)href="/orders".*?<span[^>]*badge[^>]*>\s*(\d+)\s*</span>`).FindStringSubmatch(body)
 	require.NotNil(t, m, "a count on the orders entry")
 	assert.Equal(t, fmt.Sprint(want), m[1])
 
-	_, empty := do(t, newApp(t, false).Handler(), "GET", "/")
+	_, empty := do(t, asAdmin(t, newApp(t, false)), "GET", "/")
 	assert.NotRegexp(t, `(?s)href="/orders".*?badge`, regexp.MustCompile(`(?s)href="/customers".*`).ReplaceAllString(empty, ""), "no badge without orders")
 }
 

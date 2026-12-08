@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"time"
 
 	_ "modernc.org/sqlite" // the driver, registered as "sqlite"
 
@@ -91,4 +92,47 @@ func (s *Store) UserByEmail(ctx context.Context, email string) (shop.User, error
 		return shop.User{}, err
 	}
 	return shop.User{ID: u.ID, Name: u.Name, Email: u.Email, Role: shop.Role(u.Role)}, nil
+}
+
+func userOf(u db.User) shop.User {
+	return shop.User{ID: u.ID, Name: u.Name, Email: u.Email, Role: shop.Role(u.Role)}
+}
+
+// UserByAuthID finds the staff account of a sign-in account (authit's user id), ErrNotFound when none is bound.
+func (s *Store) UserByAuthID(ctx context.Context, authID string) (shop.User, error) {
+	u, err := s.Q.GetUserByAuthID(ctx, sql.NullString{String: authID, Valid: true})
+	if errors.Is(err, sql.ErrNoRows) {
+		return shop.User{}, shop.ErrNotFound
+	}
+	if err != nil {
+		return shop.User{}, err
+	}
+	return userOf(u), nil
+}
+
+// UnboundUsers lists the staff accounts that have no sign-in account yet (the seed creates them so).
+func (s *Store) UnboundUsers(ctx context.Context) ([]shop.User, error) {
+	rows, err := s.Q.ListUnboundUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]shop.User, len(rows))
+	for i, u := range rows {
+		out[i] = userOf(u)
+	}
+	return out, nil
+}
+
+// BindAuthUser ties staff account id to a sign-in account. An account that is bound already stays as it is.
+func (s *Store) BindAuthUser(ctx context.Context, id int64, authID string) error {
+	return s.Q.BindAuthUser(ctx, db.BindAuthUserParams{AuthUserID: sql.NullString{String: authID, Valid: true}, ID: id})
+}
+
+// CreateUser adds a staff account without a sign-in account; accounts.Service.Create is the way to add one that can sign in.
+func (s *Store) CreateUser(ctx context.Context, name, email string, role shop.Role, now time.Time) (shop.User, error) {
+	id, err := s.Q.CreateUser(ctx, db.CreateUserParams{Name: name, Email: email, Role: string(role), CreatedAt: now})
+	if err != nil {
+		return shop.User{}, err
+	}
+	return shop.User{ID: id, Name: name, Email: email, Role: role}, nil
 }

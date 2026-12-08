@@ -16,8 +16,8 @@ import (
 // SeedDays is how many days of orders the seed creates, ending today.
 const SeedDays = 120
 
-// DemoPassword is the password of the three demo accounts (listed on the sign-in page in A-2).
-const DemoPassword = "kontor"
+// DemoPassword is the password of the three demo accounts (listed on the sign-in page; at least 12 characters, the minimum authit asks for).
+const DemoPassword = "kontor-demo-2026"
 
 // DemoUsers are the staff accounts of the seed (AD-18).
 var DemoUsers = []shop.User{

@@ -2,13 +2,13 @@
 // self-hosted Tabler, the error pages and the empty state of an area that is not built yet. Every page of
 // the app is rendered through Frame.Render, so the frame is the one place that knows the navigation.
 //
-// Hooks for the pages that come later, each marked TODO in the code:
+// What a page gets for free from Render: the user menu at the foot of the sidebar (sign out), the language
+// menu in the header, the flash message of the last redirect (shell.SetFlash, taken from the cookie) and,
+// for the read-only role, the notice above the content. What a page does itself: Frame.Allow (or Require) on
+// every route that changes something, and Render with its Area.
 //
-//   - A-2: the signed-in user and the read-only notice (Page.Notice), the user menu at the foot of the
-//     sidebar (sidebar.User), the language menu (K-2) in the header actions, the flash message (K-1)
-//     taken from the cookie in Render.
-//   - A-3 .. A-7: a page fills its area by registering routes (Register(mux, frame)) and calling Render
-//     with its Key; the empty state in this package goes away when the page exists.
+// A-3 .. A-7: a page fills its area by registering routes (Register(mux, frame)) and calling Render; the
+// empty state in this package goes away when the page exists.
 package frame
 
 import (
@@ -21,6 +21,7 @@ import (
 
 	"github.com/mind-vm/tabler-templ/blocks/errorpage"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/accounts"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
 	"github.com/mind-vm/tabler-templ/meta"
@@ -44,6 +45,9 @@ const (
 	PathProducts  = "/products"
 	PathCustomers = "/customers"
 	PathStatic    = "/static/"
+	PathSignIn    = "/signin"
+	PathSignOut   = "/signout"
+	PathLanguage  = "/language"
 )
 
 // Frame renders pages. Create it once with New and give it to every web package.
@@ -72,8 +76,8 @@ type Page struct {
 	Crumbs       []shell.Crumb   // breadcrumbs; the frame prepends the dashboard
 	Actions      templ.Component // the page's main action(s), top right
 	HeadingExtra templ.Component // e.g. a status badge
-	Flash        *shell.Flash    // TODO(K-1): default shell.TakeFlash(w, r) in Render
-	Notice       templ.Component // TODO(A-2): the read-only notice of the viewer role
+	Flash        *shell.Flash    // default: the message shell.SetFlash left for this page (shell.TakeFlash)
+	Notice       templ.Component // default: the read-only notice when the signed-in role may change nothing
 }
 
 // Render writes the page with the frame around body. status 0 means 200.
@@ -91,6 +95,13 @@ func (f *Frame) Render(w http.ResponseWriter, r *http.Request, status int, p Pag
 	if err != nil {
 		f.Log.Error("count open orders", "err", err)
 	}
+	user, signedIn := accounts.From(ctx)
+	if p.Flash == nil {
+		p.Flash = shell.TakeFlash(w, r)
+	}
+	if p.Notice == nil && signedIn && user.Role.ReadOnly() {
+		p.Notice = shell.Notice(shell.NoticeProps{Text: t.ReadOnly, Icon: "ti-eye", Attributes: templ.Attributes{"data-notice": "read-only"}})
+	}
 	crumbs := p.Crumbs
 	if len(crumbs) > 0 {
 		crumbs = append([]shell.Crumb{{Text: t.Nav.Dashboard, Href: PathDashboard}}, crumbs...)
@@ -100,10 +111,10 @@ func (f *Frame) Render(w http.ResponseWriter, r *http.Request, status int, p Pag
 		Title:          p.Title,
 		Head:           head(f),
 		Scripts:        static.Scripts(f.Files),
-		Sidebar:        sidebarOf(f, p.Area, open),
+		Sidebar:        sidebarOf(f, p.Area, open, user, signedIn),
 		Brand:          brand(),
 		Breadcrumbs:    crumbs,
-		HeaderActions:  headerActions(r), // TODO(K-2): the language menu goes here; TODO(A-2): the user
+		HeaderActions:  headerActions(r),
 		Heading:        p.Heading,
 		HeadingExtra:   p.HeadingExtra,
 		Actions:        p.Actions,
@@ -122,7 +133,7 @@ func (f *Frame) Render(w http.ResponseWriter, r *http.Request, status int, p Pag
 }
 
 // errorPage renders an error page without the frame: it must work when the frame itself fails (no database)
-// and, from A-2 on, for people who are not signed in.
+// and for people who are not signed in.
 func (f *Frame) errorPage(w http.ResponseWriter, r *http.Request, status int, code, title, text string) {
 	t := i18n.T(r.Context())
 	ctx := meta.With(r.Context(), meta.Page{Title: title})
@@ -142,10 +153,45 @@ func (f *Frame) NotFound(w http.ResponseWriter, r *http.Request) {
 	f.errorPage(w, r, http.StatusNotFound, "404", t.Errors.NotFoundTitle, t.Errors.NotFoundText)
 }
 
-// Forbidden answers 403 with the error page. Used from A-2 on, when a role may not do what it asked for.
+// Forbidden answers 403 with the error page, when a role may not do what it asked for (see Allow).
 func (f *Frame) Forbidden(w http.ResponseWriter, r *http.Request) {
 	t := i18n.T(r.Context())
 	f.errorPage(w, r, http.StatusForbidden, "403", t.Errors.ForbiddenTitle, t.Errors.ForbiddenText)
+}
+
+// Require returns the signed-in user when their role may do a, and otherwise answers 403 and returns false.
+// A handler that changes something calls it first and returns on false. The server decides here; the buttons
+// a page hides from a role (shop.Role.Can) are a courtesy, not the protection.
+func (f *Frame) Require(w http.ResponseWriter, r *http.Request, a shop.Action) (shop.User, bool) {
+	u, ok := accounts.From(r.Context())
+	if !ok || !u.Role.Can(a) {
+		f.Forbidden(w, r)
+		return shop.User{}, false
+	}
+	return u, true
+}
+
+// Allow wraps a handler so that it only runs for a role that may do a (Require).
+func (f *Frame) Allow(a shop.Action, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := f.Require(w, r, a); ok {
+			next.ServeHTTP(w, r)
+		}
+	})
+}
+
+// Centered renders a page without navigation (sign-in) with the app's head, scripts and brand around body.
+// status 0 means 200.
+func (f *Frame) Centered(w http.ResponseWriter, r *http.Request, status int, title string, body templ.Component) {
+	ctx := meta.With(r.Context(), meta.Page{Title: title})
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if status != 0 {
+		w.WriteHeader(status)
+	}
+	if err := centered(f).Render(templ.WithChildren(ctx, body), w); err != nil {
+		f.Log.Error("render centered page", "path", r.URL.Path, "err", err)
+	}
 }
 
 // ServerError logs err and answers 500 with the error page. The text names no detail: it must not leak.
