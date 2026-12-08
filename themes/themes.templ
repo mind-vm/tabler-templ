@@ -1,6 +1,7 @@
 package themes
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -13,10 +14,11 @@ import (
 	"github.com/mind-vm/tabler-templ/theme"
 )
 
-// Head loads what the themes need: their fonts' stylesheets, their CSS and the script that restores the
-// theme a user picked before the page paints. Put it in the head after Tabler's stylesheets (with
-// tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can
-// switch between them.
+// Head loads what the themes need: the fonts' stylesheets of the given themes, their CSS and the script that
+// restores the theme a user picked before the page paints. Put it in the head after Tabler's stylesheets
+// (with tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can
+// switch between them: it links no font up front, the script adds a theme's font stylesheet when that theme
+// is applied (see Script), so a page requests only the fonts of the theme in use.
 templ Head(ts ...Theme) {
 	{{
 		all := len(ts) == 0
@@ -28,7 +30,7 @@ templ Head(ts ...Theme) {
 	}}
 	for _, t := range ts {
 		for _, f := range t.fonts() {
-			if !seen[f.Package] {
+			if !all && !seen[f.Package] {
 				{{ seen[f.Package] = true }}
 				<link rel="stylesheet" href={ f.URL() }/>
 			}
@@ -40,7 +42,26 @@ templ Head(ts ...Theme) {
 	} else if css.Len() > 0 {
 		@csp.Style(css.String())
 	}
-	@Script()
+	@scriptFor(ts)
+}
+
+// fontLinks links the font stylesheets of one theme.
+templ fontLinks(t Theme) {
+	for _, f := range t.fonts() {
+		<link rel="stylesheet" href={ f.URL() }/>
+	}
+}
+
+// fontMap is the font stylesheets by theme name (the value of Attribute), for the script to add on demand.
+func fontMap(ts []Theme) string {
+	m := map[string][]string{}
+	for _, t := range ts {
+		for _, f := range t.fonts() {
+			m[t.Name] = append(m[t.Name], f.URL())
+		}
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
 }
 
 // Styles is the CSS of all themes as one of the kit's sheets: inline once per page, or in the bundle's
@@ -56,14 +77,32 @@ var allSheet = csp.SheetFunc("themes/all", func() string {
 })
 
 // Script restores the theme saved by the panel (localStorage tabler-theme-pack, or ?theme-pack=), the way
-// Tabler's theme script restores its own settings. Head includes it.
+// Tabler's theme script restores its own settings. It also adds a theme's font stylesheet (a <link>, once)
+// when the theme is applied, whether restored here or picked in the panel, which sets the attribute on
+// <html>. Head includes it.
 templ Script() {
-	<script { csp.Nonce(ctx)... }>
+	@scriptFor(All)
+}
+
+templ scriptFor(ts []Theme) {
+	<script { csp.Nonce(ctx)... } data-fonts={ fontMap(ts) }>
 		(function () {
+			var root = document.documentElement, fonts = {};
+			try { fonts = JSON.parse(document.currentScript.dataset.fonts || '{}'); } catch (e) {}
+			function load() {
+				(fonts[root.getAttribute('data-bs-theme-pack')] || []).forEach(function (u) {
+					var ls = document.head.querySelectorAll('link[rel=stylesheet]');
+					for (var i = 0; i < ls.length; i++) if (ls[i].getAttribute('href') === u) return;
+					var l = document.createElement('link');
+					l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l);
+				});
+			}
 			var v = null, p = new URLSearchParams(location.search).get('theme-pack');
 			try { if (p && /^[a-z0-9-]{1,32}$/.test(p)) localStorage.setItem('tabler-theme-pack', p); v = localStorage.getItem('tabler-theme-pack'); } catch (e) {}
-			if (v === 'default') document.documentElement.removeAttribute('data-bs-theme-pack');
-			else if (v) document.documentElement.setAttribute('data-bs-theme-pack', v);
+			if (v === 'default') root.removeAttribute('data-bs-theme-pack');
+			else if (v) root.setAttribute('data-bs-theme-pack', v);
+			load();
+			new MutationObserver(load).observe(root, { attributes: true, attributeFilter: ['data-bs-theme-pack'] });
 		})();
 	</script>
 }
@@ -78,7 +117,7 @@ func (t Theme) Fixed() Theme {
 }
 
 func (t Theme) head(prev templ.Component) templ.Component {
-	h := Head()
+	h := templ.Join(fontLinks(t), Head())
 	if t.fixed {
 		h = fixedHead(t)
 	}

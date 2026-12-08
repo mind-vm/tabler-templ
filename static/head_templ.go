@@ -39,7 +39,7 @@ func Stylesheets(props assets.Props) []string {
 	}{
 		{props.Flags, "tabler-flags"}, {props.Payments, "tabler-payments"}, {props.Socials, "tabler-socials"},
 		{props.Marketing, "tabler-marketing"}, {props.Themes, "tabler-themes"},
-		{props.Vendors || props.Charts, "tabler-vendors"},
+		{props.Vendors, "tabler-vendors"},
 	} {
 		if x.on {
 			names = append(names, css(props, x.name))

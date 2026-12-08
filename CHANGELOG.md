@@ -1,5 +1,68 @@
 # Changelog
 
+## v0.35.0
+
+Page metadata (`meta`), accessible links between a form field and its hint and error, an assistant with attachments,
+reasoning time, task progress and streamed answers, API key management, a workspace switcher, and `llms.txt` and
+`AGENTS.md` for agents.
+No API breaks; small behaviour changes in `form` (ids and ARIA attributes), `blocks/assistant` (run request with files,
+German text) and the page blocks (`<title>` from `meta`).
+
+- **New, `meta`, page metadata (#211):** layouts set defaults, pages override single fields, one component renders the
+  tags. `meta.Page` (`Title`, `TitleTemplate`, `Description`, `Canonical`, `Robots`, `OpenGraph`, `Twitter`,
+  `ThemeColor`, `Extra`), `meta.With(ctx, Page)` adds a layer, `meta.From(ctx)` returns the merged result,
+  `meta.Middleware(defaults)` sets the lowest layer, `meta.Tags()` renders `<title>`, description, canonical, robots,
+  theme colour, `og:*`, `twitter:*` and extra tags. Per field a zero value inherits and a later layer wins;
+  `OpenGraph.Images` is replaced as a whole, `Extra` accumulates, `Robots` flags only add. `Page.NoDescription` and
+  `OpenGraph.NoImages` drop inherited values. `TitleTemplate` (for example `"%s · Acme"`) formats the merged title;
+  `"%s"` leaves a page undecorated. Rendered by `shell.Page`, `layout.Page`, `auth.Page`, `errorpage`, `landing.Page`
+  and `signin.Page`; used in `cmd/demo` and the `cmd/new` starter.
+- **Changed behaviour, page blocks and `meta` (#211):** their own `Title` prop keeps working and is used only when
+  `meta` has no title; if it has one, it replaces the prop (exactly one `<title>`), also in the htmx partial of
+  `shell`. `landing`'s `Description` is used only when `meta` has none. Without `meta` layers the output is unchanged.
+- **Changed behaviour, `form`, hint and error linked to the control (#210):** with `FieldProps.For` set, the hint gets
+  the id `<For>-hint` and the error `<For>-error`, and the control with that id gets `aria-describedby` (error first,
+  then hint) and `aria-invalid="true"` when `Error` is set, so screen readers announce them. Applies to Input, Select,
+  Textarea, Check, Range, NumberInput, OTP and Combobox. No new props. A caller's `aria-describedby` in `Attributes`
+  is kept and ours appended; a caller's `aria-invalid` wins. Without `For` nothing changes. Input and OTP no longer
+  render `aria-invalid` twice. Valid feedback is not linked. Markup that matched the old feedback elements exactly
+  (tests, CSS on ids) sees the new ids.
+- **New, `blocks/assistant`, attachments (#213):** `ConversationProps.Attach` (`*AttachOptions`: `Accept`, `MaxSize`,
+  `MaxFiles`, `Upload`) adds a file button, drop zone and paste to the composer, with removable chips; sending with
+  files only is allowed. `Attachment`, `Attachments(files)`, `TurnWithFiles(msg, files)`, `FileSize`. Without `Upload`,
+  a run with files is posted as `multipart/form-data` (part `payload` is the previous JSON plus `attachments`, parts
+  `files` are the files); with `Upload`, each file goes to that URL first and its JSON answer lands in `attachments`
+  of the (still JSON) run. Runs without files stay JSON, so existing handlers keep working.
+- **New, `blocks/assistant`, reasoning time (#213):** `ThinkingProps.Took` and `.Elapsed` (a running duration while
+  the model thinks), `FormatDuration`.
+- **New, `blocks/assistant`, task progress (#213):** `TaskList.ShowProgress` (block payload `progress: true`) shows
+  "3 of 5" and a bar; `TaskList.Finished()` and `Percent()`; status text for screen readers.
+- **New, `blocks/assistant`, streamed answers (#213):** `StreamingAnswer`, `StreamingProps`, `Stream.Delta(id, text)`
+  and `Stream.StreamText(ctx, slot, id, iter.Seq[string])`. The new SSE event `delta` appends text as a text node
+  (never HTML) with a cursor in an `aria-live="polite"` region; the final `Answer` (Markdown) then replaces it. The
+  transcript keeps only the final result. New `kit.AssistantTexts` fields (English, German): `Attach`, `RemoveFile`,
+  `DropFiles`, `FileTooLarge`, `TooManyFiles`, `Attached`, `TasksDone`, `TaskPending`, `TaskRunning`, `TaskDone`,
+  `TaskFailed`, `StreamingNow`. Demo page `/assistant/live`; new icons in the reference static files.
+- **Changed behaviour, `blocks/assistant` (#213):** the German `ThoughtFor` reads "Nachgedacht für %s" (was
+  "Nachgedacht: %s"). Attachments are not stored in the transcript, and are removed from the composer when a run
+  fails.
+- **New, `blocks/apikeys`, API keys (#215):** `Key` (`ID`, `Name`, `Prefix`, `Last4`, `Scopes`, `CreatedAt`,
+  `LastUsedAt`, `ExpiresAt`; `Masked()` gives `sk_live_…a1b2`), `List(ListProps, []Key)` with name, masked key, scope
+  badges, created, last used and expiry (expired badge, soon-to-expire in orange under 7 days) and an empty state,
+  `CreateDialog(CreateProps)` (fields `name`, `scopes`, `expires`; `apikeys.Expires30` and others, `Expiries`
+  replaceable), `Created(CreatedProps)` shows the full key once with a warning and `clipboard.Button` (the only place a
+  full key is rendered), and a confirmation modal per key that posts to `RevokeURL(Key)` (`RevokeAttributes`,
+  `Fields` for CSRF). Rows stack on phones. New `kit.Messages.APIKeys` (English, German). Demo page `/apikeys`.
+- **New, `layout.WorkspaceSwitcher` (#215):** `layout.WorkspaceSwitcher(props, []Workspace)`, a button with logo or
+  initials, name and plan and a menu of workspaces (check mark and `aria-current` on the active one), a search from
+  `SearchFrom` entries (default 8, negative never) and a "create workspace" entry (`CreateHref`, `CreateAttributes`).
+  `Navbar: true` for the top bar, otherwise full width (sidebar). A switch is a link (`Workspace.Href`) or a POST
+  (`Action`, field `workspace`). New `kit.Messages.Layout` texts (English, German). Demo page `/workspace-switcher`.
+- **New, `llms.txt` and `AGENTS.md` (#212):** `llms.txt` is a compact reference for agents building apps with
+  tabler-templ (install, minimal app, assets, conventions, locale, htmx, themes, CSP, MCP apps, plugins, `cmd/new`).
+  Its package lists are generated by `go run ./internal/catalog/llms`; `TestLLMsUpToDate` fails when it is stale.
+  `AGENTS.md` guides agents contributing here (`CLAUDE.md` links to it); the README points to both.
+
 ## v0.34.0
 
 A searchable combobox, `form.Combobox`, and `chat.ScrollAnchor`, which keeps a chat at its end and offers a

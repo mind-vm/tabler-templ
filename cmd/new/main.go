@@ -76,9 +76,13 @@ func main() {
 	}
 	d.Theme = t.Label
 	d.SelfHost = *selfHost
+	// The page links only the active theme's fonts, but the theme picker adds another's on demand, so the
+	// app carries them all (they are not requested until a theme is picked).
 	groups := []string{"chart"}
-	if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
-		groups = append(groups, g)
+	for _, t := range themes.All {
+		if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
+			groups = append(groups, g)
+		}
 	}
 	d.VendorGroups = strings.Join(groups, " ")
 	if err := create(dir, d); err != nil {
@@ -197,8 +201,9 @@ func setup(dir string, d data, version, replace string) error {
 		}
 		steps = append(steps,
 			[]string{"go", "get", "-tool", module + "/cmd/static"},
-			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes,tabler-vendors"},
-			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...))
+			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes"},
+			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...),
+			[]string{"go", "tool", "static", "-compress"}) // after cmd/vendor: its files get .br/.gz too
 	}
 	steps = append(steps, []string{"go", "mod", "tidy"})
 	for _, s := range steps {

@@ -10,7 +10,7 @@
 
 //
 
-//	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Vendors: true, Charts: true}), Scripts: assets.Scripts()})
+//	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Charts: true}), Scripts: assets.Scripts()})
 
 package assets
 
@@ -66,9 +66,9 @@ type Props struct {
 	Marketing bool // tabler-marketing (marketing pages)
 	// Themes styles the theme settings: accent colors, gray bases, fonts and radii (package theme).
 	Themes bool
-	// Vendors styles third-party plugins the Tabler way: chart tooltips, maps, editors …
+	// Vendors styles third-party plugins the Tabler way: maps, date pickers, editors … (no ECharts rules: Charts does not imply it)
 	Vendors bool
-	Charts  bool // loads ECharts (chart.Library); implies Vendors
+	Charts  bool // loads ECharts (chart.Library, 1.1 MB): set it only on pages with a chart; it does not load the Vendors CSS
 }
 
 func css(p Props, name string) string {
@@ -213,7 +213,7 @@ func Head(props ...Props) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if p.Vendors || p.Charts {
+		if p.Vendors {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<link rel=\"stylesheet\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
