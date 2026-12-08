@@ -84,7 +84,7 @@ whole [llms.txt](../../llms.txt). Regenerate with `go run ./internal/catalog/com
 | [`sound`](sound.md) | sound plays short interface sounds: a new message, a notification, success, a warning, an error |
 | [`sparkline`](sparkline.md) | sparkline renders Tabler's sparkline: a tiny inline chart (line, bar, tristate, circle) that Tabler's own script draws from data attributes — no chart library needed |
 | [`spinner`](spinner.md) | spinner renders Tabler (Bootstrap) spinners and the animated dots |
-| [`static`](static.md) | static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and compressed once in memory (brotli, gzip) |
+| [`static`](static.md) | static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and sent precompressed (brotli, gzip files written by cmd/static) |
 | [`status`](status.md) | status renders Tabler status labels (colored text with an optional dot, lite style), bare status dots and the pulsing status indicator |
 | [`steps`](steps.md) | steps renders Tabler steps: the stages of a process with the current one highlighted, with titles, numbers (counter), descriptions (vertical) or only dots with read-out labels |
 | [`switchicon`](switchicon.md) | switchicon renders Tabler's switch icon: a toggle that swaps between two icons with an animation, e.g |

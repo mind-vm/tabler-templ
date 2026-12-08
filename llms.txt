@@ -61,7 +61,7 @@ http.ListenAndServe("localhost:8080", compress.Handler(mux)) // compress: option
 
 - Default, CDN (jsDelivr, versions pinned in [versions/versions.go](versions/versions.go)): `assets.Head(assets.Props{...})` in `<head>`, `assets.Scripts()` at the end of `<body>`. `assets.Props` flags: `RTL`, `Flags`, `Payments`, `Socials`, `Marketing`, `Themes` (accent/base/font/radius CSS), `Vendors` (plugin styles), `Charts` (ECharts). `assets.Theme()` in the head applies the user's saved theme before paint.
 - Icons are the Tabler icons webfont (`ti-home`, `ti-pencil`, ... passed as `Icon: "ti-pencil"`); `icon.Styles()` for filled/animated icons ([icon](icon)).
-- Own server, no CDN: package [static](static): `//go:embed all:static`, `files := static.New("/static/", fsys)`, `mux.Handle("GET /static/", files)`, then `static.Head(files, props)`, `static.Scripts(files)`, `static.Theme(files)`. Versioned URLs, one year cache, brotli/gzip once in memory. `go tool static` ([cmd/static](cmd/static)) writes Tabler's CSS/JS and an icon subset; [cmd/vendor](cmd/vendor) downloads plugin libraries, ECharts and fonts into `static/npm`; set `cdn.Base = files.Dir("npm/")` ([cdn](cdn)) so every package loads from there. `static.WithKitCSS()` serves the kit's own CSS as a file.
+- Own server, no CDN: package [static](static): `//go:embed all:static`, `files := static.New("/static/", fsys)`, `mux.Handle("GET /static/", files)`, then `static.Head(files, props)`, `static.Scripts(files)`, `static.Theme(files)`. Versioned URLs, one year cache, precompressed `.br`/`.gz` files sent as they are. `go tool static` ([cmd/static](cmd/static)) writes Tabler's CSS/JS, an icon subset and the `.br`/`.gz` files (`-compress` writes only those, `-check` fails on missing or stale ones); [cmd/vendor](cmd/vendor) downloads plugin libraries, ECharts and fonts into `static/npm`; set `cdn.Base = files.Dir("npm/")` ([cdn](cdn)) so every package loads from there. `static.WithKitCSS()` serves the kit's own CSS as a file.
 - Updating Tabler itself: `scripts/tabler-update.sh` (see AGENTS.md); apps only get a new Tabler with a new module release.
 
 ## API conventions
@@ -242,7 +242,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`sound`](sound) ([page](docs/components/sound.md)): sound plays short interface sounds: a new message, a notification, success, a warning, an error. templ: Play, Script, Styles, Toggle. Go: Attrs.
 - [`sparkline`](sparkline) ([page](docs/components/sparkline.md)) templ: Sparkline.
 - [`spinner`](spinner) ([page](docs/components/spinner.md)) templ: Dots, Spinner.
-- [`static`](static) ([page](docs/components/static.md)): static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and compressed once in …. templ: Head, Kit, Scripts, Theme. Go: New, Stylesheets, WithFilledIcons, WithKitCSS.
+- [`static`](static) ([page](docs/components/static.md)): static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and sent precompressed …. templ: Head, Kit, Scripts, Theme. Go: New, Stylesheets, WithFilledIcons, WithKitCSS.
 - [`status`](status) ([page](docs/components/status.md)) templ: Dot, Indicator, Status.
 - [`steps`](steps) ([page](docs/components/steps.md)) templ: Steps.
 - [`switchicon`](switchicon) ([page](docs/components/switchicon.md)) templ: SwitchIcon.

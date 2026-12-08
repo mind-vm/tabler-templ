@@ -4,11 +4,11 @@
 
 Import: `github.com/mind-vm/tabler-templ/static` (package `static`)
 
-static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and compressed once in memory (brotli, gzip).
+static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and sent precompressed (brotli, gzip files written by cmd/static).
 
 ## Package documentation
 
-Package static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and compressed once in memory (brotli, gzip). It is the alternative to loading Tabler from jsDelivr (package assets) for apps that serve Tabler themselves: Tabler's CSS and JS, a subset of the icon webfont with only the icons the app uses (cmd/static), and the app's own files.
+Package static serves an app's own static files fast: with a version in the path and a year of cache, with an ETag for revalidation, and sent precompressed (brotli, gzip files written by cmd/static). It is the alternative to loading Tabler from jsDelivr (package assets) for apps that serve Tabler themselves: Tabler's CSS and JS, a subset of the icon webfont with only the icons the app uses (cmd/static), and the app's own files.
 
 	//go:embed all:web
 	var web embed.FS
@@ -24,7 +24,7 @@ Addresses:
   - \<prefix>v\<other>/\<name>: another version (an old page after a deploy, the other instance during a rolling deploy). The current file is sent, but with [CacheOtherVersion](#CacheOtherVersion), so the browser does not keep it for a year under the wrong address.
   - \<prefix>\<name>: an address without version (bookmarks, service workers, hand-written links): ETag and a short cache ([CacheUnversioned](#CacheUnversioned)). With ?v=\<hash of the file> (at least 12 hex digits of the SHA-256 of its content) it is immutable like a versioned address.
 
-Text files (CSS, JS, SVG, JSON …) are compressed once on first use: gzip at once, brotli in the background (gzip is sent until brotli is ready). Fonts (woff2) and images are compressed already and are sent as they are. Responses already compressed here pass through compress.Handler unchanged.
+Compression: "go tool static" writes a .br and a .gz file next to each compressible file (CSS, JS, SVG, JSON, text) of the bundle at build time; they are embedded with the bundle, never served under their own address, and sent to clients that accept them (brotli first, then gzip) with Content-Encoding and Vary. The program links no brotli encoder, and the first response after the start is already brotli. A text file without siblings is compressed with gzip from the standard library on first use (brotli is not available then); kit.css (WithKitCSS) is generated at run time and always compressed that way, once. Fonts (woff2) and images are compressed already and are sent as they are. Responses already compressed here pass through compress.Handler unchanged. "go tool static -check" fails when a sibling is missing or does not match its file: a stale sibling would be sent as the file.
 
 Measured in an app with Tabler, the icon subset and one font (phone at 4 Mbit/s, 100 ms RTT): the first visit of a page went from 1.9 MB in 4.3 s (served uncompressed, without cache headers, the whole icon webfont) to 185 KB in 0.7 s, a repeat visit to 12–17 KB (only the HTML) in 0.2 s.
 
