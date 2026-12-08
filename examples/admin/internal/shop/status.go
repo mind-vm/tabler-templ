@@ -6,6 +6,7 @@ package shop
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 // OrderStatus is where an order stands. The values are what the database stores (CHECK constraint).
@@ -79,6 +80,12 @@ type Store interface {
 	OpenOrders(ctx context.Context) (int, error)
 	// UserByEmail finds a staff account, ErrNotFound when there is none.
 	UserByEmail(ctx context.Context, email string) (User, error)
+
+	// ListOrders returns one page of the order list and the number of all orders that match (A-3).
+	ListOrders(ctx context.Context, q OrderQuery) (rows []OrderRow, total int, err error)
+	// MoveOrders moves the orders ids to status to for user, in one transaction, each with an event row. Only
+	// orders whose status may become to (and that user's role may move) change; the rest are counted as skipped (A-3).
+	MoveOrders(ctx context.Context, user User, to OrderStatus, ids []int64, at time.Time) (BulkMoveResult, error)
 }
 
 // User is a staff account of the shop.

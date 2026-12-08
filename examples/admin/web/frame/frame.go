@@ -110,7 +110,7 @@ func (f *Frame) Render(w http.ResponseWriter, r *http.Request, status int, p Pag
 		AppName:        t.AppName,
 		Title:          p.Title,
 		Head:           head(f),
-		Scripts:        static.Scripts(f.Files),
+		Scripts:        scripts(f),
 		Sidebar:        sidebarOf(f, p.Area, open, user, signedIn),
 		Brand:          brand(),
 		Breadcrumbs:    crumbs,

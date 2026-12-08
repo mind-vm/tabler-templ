@@ -12,7 +12,8 @@ built in small pull requests; this is what exists so far.
 |---|---|
 | A-1 | Module, schema, domain rules, seed, frame, error pages (this README) |
 | A-2 | Sign-in (authit, sessions in SQLite), roles, read-only notice, language menu |
-| later | A-3 order list, A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
+| A-3 | Order list: search, status and period filters, sorting, pages, bulk status changes |
+| later | A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
 
 It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
 SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
@@ -72,7 +73,12 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `web/frame/frame.templ` | the frame: head, sidebar with the areas, the empty state of an area |
 | `web/frame/frame.go` | `Frame.Render` (user menu, flash, read-only notice, language menu), `Allow`/`Require` (role check), the 404, 403 and 500 pages, panic recovery |
 | `web/dashboard/routes.go` | the start page (A-7) |
-| `web/orders/routes.go` | orders (A-3, A-4) |
+| `web/orders/routes.go` | orders: the routes, and the hook where A-4 mounts `/orders/{id}` |
+| `web/orders/list.go` | the order list: state in the URL, `Store.ListOrders`, the bulk status change (`POST /orders/bulk`, role check, flash, `listpage.Return`) |
+| `web/orders/list.templ` | the list card: filters, bulk bar, table, status badge, empty and no-results states |
+| `web/orders/texts.go` | the texts of the order pages in English and German, with their completeness test |
+| `internal/store/orders.go` | the hand-written list query (`FoldSQL`/`LikePattern`, `OrderSQL` allow-list, `Window`) and `MoveOrders` (status + event in one transaction) |
+| `orders_list_test.go` | the list against a model in Go, search escaping, bulk rules and roles |
 | `web/products/routes.go` | products (A-5) |
 | `web/customers/routes.go` | customers (A-6) |
 | `static/` | Tabler, the icon subset and `kontor.css`, served by the app itself |

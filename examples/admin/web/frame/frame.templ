@@ -11,7 +11,9 @@ import (
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
 )
@@ -21,8 +23,17 @@ import (
 templ head(f *Frame) {
 	@static.Head(f.Files, assets.Props{})
 	@static.Theme(f.Files)
+	// htmx from the bundle (npm/, written by cmd/vendor), without the inline indicator styles a CSP blocks.
+	@templ.Raw(`<meta name="htmx-config" content='{"includeIndicatorStyles":false}'/>`)
+	@plugin.Script(f.Files.URL("npm/htmx.org@" + htmx.Version + "/dist/htmx.min.js"))
 	<link rel="icon" href="data:,"/>
 	<link rel="stylesheet" href={ f.Files.URL("kontor.css") }/>
+}
+
+// scripts are Tabler's script and the client of htmx (toasts, the 422 swap, no history cache) at the end of the page.
+templ scripts(f *Frame) {
+	@static.Scripts(f.Files)
+	@htmx.Setup()
 }
 
 templ brand() {
