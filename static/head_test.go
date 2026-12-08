@@ -51,7 +51,7 @@ func TestHead(t *testing.T) {
 	if got := render(t, Head(f)); strings.Count(got, "<link") != 2 {
 		t.Errorf("default: %s", got)
 	}
-	for _, n := range Stylesheets(assets.Props{Flags: true, Charts: true}) {
+	for _, n := range Stylesheets(assets.Props{Flags: true, Vendors: true, Charts: true}) {
 		if !f.Has(n) {
 			t.Errorf("missing %s", n)
 		}

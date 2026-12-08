@@ -58,6 +58,7 @@ func statusLabels() []string {
 // Dashboard is the start page: key numbers, two charts and the newest projects.
 templ Dashboard(p Page, ps []projects.Project) {
 	{{ s := statsOf(ps) }}
+	{{ p.Charts = true }}
 	@Frame(p, nil) {
 		<div class="row row-deck row-cards">
 			<div class="col-sm-6 col-lg-3">
