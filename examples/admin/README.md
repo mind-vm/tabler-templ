@@ -62,6 +62,7 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `internal/store/migrations/` | the schema, forward-only SQL files, applied at start |
 | `internal/store/migrate.go` | the migration runner (`schema_migrations`) |
 | `internal/store/queries/` | the fixed queries, one file per area; sqlc turns them into Go |
+| `internal/store/products.go` | the product queries: sqlc for one product, hand-written for the list (search, stock level, sort) |
 | `internal/store/db/` | the generated sqlc code: do not edit, run `go tool sqlc generate` |
 | `internal/accounts/` | sign-in with authit: password check, server-side sessions (cookie `kontor_session`), `From(ctx)` for the signed-in user, the auth middleware; binds the demo accounts |
 | `web/signin/` | the sign-in page with the demo accounts, `POST /signin`, `POST /signout` |
@@ -73,7 +74,9 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `web/frame/frame.go` | `Frame.Render` (user menu, flash, read-only notice, language menu), `Allow`/`Require` (role check), the 404, 403 and 500 pages, panic recovery |
 | `web/dashboard/routes.go` | the start page (A-7) |
 | `web/orders/routes.go` | orders (A-3, A-4) |
-| `web/products/routes.go` | products (A-5) |
+| `web/products/routes.go` | products: the list, the edit and create forms, 422 with errors and 303 with flash (A-5) |
+| `web/products/products.templ` | the product list card and the form (`form.Field` with `For`, `create.Form`) |
+| `web/products/texts.go` | the texts of the product pages in English and German, with their completeness test |
 | `web/customers/routes.go` | customers (A-6) |
 | `static/` | Tabler, the icon subset and `kontor.css`, served by the app itself |
 | `../../scripts/admin.sh` | the browser check: both widths, no sideways scroll, no console errors, nothing from outside |

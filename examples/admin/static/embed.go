@@ -7,7 +7,7 @@ import (
 	"io/fs"
 )
 
-//go:embed all:core all:icons kontor.css
+//go:embed all:core all:icons all:npm kontor.css
 var embedded embed.FS
 
 // FS is the bundle, rooted at the files themselves (core/, icons/, kontor.css), for static.New.

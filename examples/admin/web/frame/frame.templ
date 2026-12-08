@@ -11,6 +11,7 @@ import (
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
@@ -21,6 +22,7 @@ import (
 templ head(f *Frame) {
 	@static.Head(f.Files, assets.Props{})
 	@static.Theme(f.Files)
+	@htmx.Library()
 	<link rel="icon" href="data:,"/>
 	<link rel="stylesheet" href={ f.Files.URL("kontor.css") }/>
 }
@@ -51,6 +53,12 @@ func areaIcon(a Area) string {
 templ headerActions(r *http.Request) {
 	@language.Menu(language.Props{Action: PathLanguage, Return: r.URL.RequestURI(), End: true}, i18n.Locales...)
 	@layout.ThemeToggle(layout.ThemeToggleProps{URL: r.URL})
+}
+
+// scripts end the body: Tabler's script, then the page's htmx client (toasts, 422 answers swapped in).
+templ scripts(f *Frame) {
+	@static.Scripts(f.Files)
+	@htmx.Setup()
 }
 
 // centered is the page of sign-in: a card in the middle, no navigation.

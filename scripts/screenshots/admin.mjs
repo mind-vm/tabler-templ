@@ -22,7 +22,9 @@ const pages = [
   ["frame", "/orders", 200],
   ["dashboard", "/", 200],
   ["error-404", "/gibt-es-nicht", 404],
+  ["products-low", "/products?stock=low", 200], // A-5
 ];
+let created = 0; // A-5: the SKUs of the products the walk creates; the database lives for the whole run
 
 const sizes = [
   ["desktop", { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }],
@@ -147,6 +149,39 @@ for (const lang of ["de-DE", "en-US"]) {
       console.log(label);
       await page.close();
     }
+
+    // A-5, products: the form posts with htmx. Errors: 422, swapped in place (the address stays), every wrong
+    // field linked to its message, the typed text kept. Then a valid one: sent on to the list with the flash.
+    label = `${short} ${size} products form`;
+    page = await open();
+    await page.goto(base + "/products/new", { waitUntil: "networkidle" });
+    await page.fill("#product-name", "Teekanne");
+    await page.fill("#product-sku", "kanne");
+    await page.fill("#product-price", "zwölf");
+    await page.fill("#product-stock", "-3");
+    const [bad] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/products") && r.request().method() === "POST"),
+      page.click(".kit-create-footer button"),
+    ]);
+    expect(bad.status() === 422, `invalid product answered ${bad.status()}, want 422`);
+    await page.waitForSelector("#product-form .alert-danger");
+    expect(new URL(page.url()).pathname === "/products/new", `the form was replaced by a page: ${page.url()}`);
+    expect(await page.inputValue("#product-price") === "zwölf", "the typed price was not kept");
+    for (const id of ["sku", "price", "stock"]) {
+      const d = await page.getAttribute(`#product-${id}`, "aria-describedby");
+      expect(d && await page.getAttribute(`#product-${id}`, "aria-invalid") === "true" && (await page.locator("#" + d.split(" ")[0]).innerText()).trim() !== "", `product ${id}: the error is not linked`);
+    }
+    expect(await page.getAttribute("#product-name", "aria-invalid") === null, "the name was fine but is marked");
+    await settle(page, short);
+    await shot(page, "products-errors");
+    await page.fill("#product-sku", `WLK-${100 + created++}`);
+    await page.fill("#product-price", short === "de" ? "12,50" : "12.50");
+    await page.fill("#product-stock", "50");
+    await Promise.all([page.waitForURL("**/products"), page.click(".kit-create-footer button")]);
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator(".alert-success").count() === 1, "no flash after saving a product");
+    console.log(label);
+    await page.close();
 
     // Signing out ends the session for good: the page is a sign-in again, with a message.
     label = `${short} ${size} signed out again`;
