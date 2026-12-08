@@ -76,9 +76,13 @@ func main() {
 	}
 	d.Theme = t.Label
 	d.SelfHost = *selfHost
+	// The page links only the active theme's fonts, but the theme picker adds another's on demand, so the
+	// app carries them all (they are not requested until a theme is picked).
 	groups := []string{"chart"}
-	if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
-		groups = append(groups, g)
+	for _, t := range themes.All {
+		if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
+			groups = append(groups, g)
+		}
 	}
 	d.VendorGroups = strings.Join(groups, " ")
 	if err := create(dir, d); err != nil {

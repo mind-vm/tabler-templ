@@ -102,7 +102,7 @@ func TestCreateSelfHost(t *testing.T) {
 }
 
 // TestCreateAssetsPerPage checks what the scaffold loads: ECharts only on the page that has a chart, and
-// only the fonts of the app's own theme (the fonts of all themes would not be in the app's copy).
+// the theme picker kept (it loads a theme's fonts on demand).
 func TestCreateAssetsPerPage(t *testing.T) {
 	for _, selfHost := range []bool{false, true} {
 		dir := filepath.Join(t.TempDir(), "app")
@@ -124,8 +124,8 @@ func TestCreateAssetsPerPage(t *testing.T) {
 		if !strings.Contains(dash, "p.Charts = true") {
 			t.Errorf("selfHost=%v: the dashboard does not ask for ECharts", selfHost)
 		}
-		if !strings.Contains(layout, "themes.Rose.Fixed()") || strings.Contains(layout, "themes.Section()") {
-			t.Errorf("selfHost=%v: views/layout.templ links the fonts of all themes", selfHost)
+		if strings.Contains(layout, "Fixed()") || !strings.Contains(layout, "themes.Section()") {
+			t.Errorf("selfHost=%v: views/layout.templ lost the theme picker", selfHost)
 		}
 	}
 }

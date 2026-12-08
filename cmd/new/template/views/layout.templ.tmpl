@@ -26,12 +26,10 @@ const AppName = "[[.Name]]"
 // themes.Theme. Appearance adjusts it: accent color, gray base, font and corner radius. Users can change
 // both for themselves under Appearance in the user menu; their choice is saved in the browser.
 //
-// Fixed links only this theme's fonts. Without it the page links the fonts of all themes (so the panel can
-// switch between them) and the app would have to serve them all; to let users pick a theme, drop Fixed,
-// add the themes section (Section in package themes) to the sections in scripts() and run cmd/vendor with the groups theme:<name> of all
-// themes.
+// The page links the fonts of the theme in use only; when a user picks another theme, its font stylesheet
+// is added then (package themes). With -self-host main.go embeds the fonts of all themes for that.
 var (
-	Theme      = themes.[[.Theme]].Fixed()
+	Theme      = themes.[[.Theme]]
 	Appearance = theme.Settings{}
 )
 
@@ -67,7 +65,7 @@ templ head(p Page) {
 templ scripts() {
 	@layout.ThemeSettings(layout.ThemeSettingsProps{NoButton: true, Title: "Appearance",
 		Text: "Pick colors, font and corners. Your choice is saved in this browser.",
-		Sections: []layout.ThemeSection{layout.AppearanceSection()}})
+		Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}})
 [[- if .SelfHost]]
 	@static.Scripts(Files)
 [[- else]]
