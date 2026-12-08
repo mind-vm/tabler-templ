@@ -18,7 +18,9 @@ import (
 // datepicker.Input and a TimeInput side by side.
 templ TimeInput(p TimeInputProps) {
 	<input
-		type="time"
+		if !kit.Has(p.Attributes, "type") {
+			type="time"
+		}
 		class={ kit.Classes("form-control", sized("form-control", p.Size), stateClass(p.State, false, false), p.Class) }
 		if v := timeValue(p); v != "" {
 			value={ v }

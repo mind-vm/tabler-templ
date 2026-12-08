@@ -204,12 +204,13 @@ type TimeRangeProps struct {
 	Attributes templ.Attributes
 }
 
-func (p TimeRangeProps) fromName() string { return kit.Or(p.FromName, nameOr(p.Name, ".from")) }
-func (p TimeRangeProps) toName() string   { return kit.Or(p.ToName, nameOr(p.Name, ".to")) }
+func (p TimeRangeProps) fromName() string { return rangeName(p.FromName, p.Name, ".from") }
+func (p TimeRangeProps) toName() string   { return rangeName(p.ToName, p.Name, ".to") }
 
-func nameOr(prefix, suffix string) string {
-	if prefix == "" {
-		return ""
+// rangeName is the explicit name, else the prefix with its suffix; "" with neither.
+func rangeName(explicit, prefix, suffix string) string {
+	if explicit != "" || prefix == "" {
+		return explicit
 	}
 	return prefix + suffix
 }
