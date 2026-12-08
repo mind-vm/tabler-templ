@@ -33,6 +33,8 @@ type Messages struct {
 	Breadcrumbs string
 	// Page shell: the link that skips to the content, first on the page.
 	SkipToContent string
+	// Language menu (blocks/language): the aria-label of its button.
+	Language string
 	// Page shell with partial navigation (shell.Boost): announced to screen readers when a page was swapped
 	// in; fmt with the new title: "Page loaded: Customers".
 	PageLoaded string
@@ -215,7 +217,7 @@ var (
 	English = Messages{Close: "Close", Pages: "Pages", PrevPage: "Previous page", NextPage: "Next page",
 		Previous: "Previous", Next: "Next", First: "First", Last: "Last", FirstPage: "First page", LastPage: "Last page", Page: "Page",
 		ToggleSidebar: "Collapse or expand the sidebar", OpenMenu: "Open menu",
-		Search: "Search", SearchLabel: "Search", Reset: "Reset", Of: "of", NoResults: "No results.", Breadcrumbs: "Breadcrumbs", SkipToContent: "Skip to content", PageLoaded: "Page loaded: %s",
+		Search: "Search", SearchLabel: "Search", Reset: "Reset", Of: "of", NoResults: "No results.", Breadcrumbs: "Breadcrumbs", SkipToContent: "Skip to content", Language: "Language", PageLoaded: "Page loaded: %s",
 		Edit: "Edit", Cancel: "Cancel", SectionHint: "Only this section is saved.",
 		RowsHint: "Each row is saved on its own.", SaveRow: "Save row", DeleteRow: "Delete row", AddRow: "Add",
 		MarkExternal: "from outside", MarkInternal: "internal, never sent",
@@ -246,7 +248,7 @@ var (
 	German = Messages{Close: "Schließen", Pages: "Seiten", PrevPage: "Vorige Seite", NextPage: "Nächste Seite",
 		Previous: "Zurück", Next: "Weiter", First: "Erste", Last: "Letzte", FirstPage: "Erste Seite", LastPage: "Letzte Seite", Page: "Seite",
 		ToggleSidebar: "Seitenleiste ein- oder ausklappen", OpenMenu: "Menü öffnen",
-		Search: "Suchen", SearchLabel: "Suchen", Reset: "Zurücksetzen", Of: "von", NoResults: "Keine Treffer.", Breadcrumbs: "Brotkrumen", SkipToContent: "Zum Inhalt", PageLoaded: "Seite geladen: %s",
+		Search: "Suchen", SearchLabel: "Suchen", Reset: "Zurücksetzen", Of: "von", NoResults: "Keine Treffer.", Breadcrumbs: "Brotkrumen", SkipToContent: "Zum Inhalt", Language: "Sprache", PageLoaded: "Seite geladen: %s",
 		Edit: "Bearbeiten", Cancel: "Abbrechen", SectionHint: "Gespeichert wird nur dieser Abschnitt.",
 		RowsHint: "Jede Zeile wird für sich gespeichert.", SaveRow: "Zeile speichern", DeleteRow: "Zeile löschen", AddRow: "Hinzufügen",
 		MarkExternal: "von außen", MarkInternal: "intern, nie gesendet",

@@ -34,6 +34,8 @@ type Locale struct {
 	// Tag is the BCP 47 language tag, "en" or "de-DE". It is the default <html lang> and what a client
 	// script passes to Intl.
 	Tag string
+	// Name is the language's own name, "English", "Deutsch", as a language menu lists it. Empty: Tag.
+	Name string
 	// Messages are the kit's texts. Empty fields show English.
 	Messages kit.Messages
 
@@ -75,7 +77,7 @@ type CurrencyFormat struct {
 var (
 	// English is the default locale; its output is the kit's original one.
 	English = Locale{
-		Tag: "en", Messages: kit.English,
+		Tag: "en", Name: "English", Messages: kit.English,
 		Number: NumberOf(2, ".", ","), Percent: "%s%%",
 		Dates: DateFormats{Date: "2006-01-02", DateTime: "2006-01-02 15:04", Time: "15:04", MonthYear: "Jan 2006"},
 		Months: [12]string{"January", "February", "March", "April", "May", "June", "July", "August", "September",
@@ -89,7 +91,7 @@ var (
 	// German writes 1.234,5, "12,5 %", "1.234,56 €", 02.01.2006 and CLDR's short months ("Jan.", "März",
 	// "Sept."); its texts say "Sie".
 	German = Locale{
-		Tag: "de-DE", Messages: kit.German,
+		Tag: "de-DE", Name: "Deutsch", Messages: kit.German,
 		Number: NumberOf(2, ",", "."), Percent: "%s\u00a0%%",
 		Currency: CurrencyFormat{After: true, Space: "\u00a0"},
 		Dates:    DateFormats{Date: "02.01.2006", DateTime: "02.01.2006, 15:04 Uhr", Time: "15:04", MonthYear: "Jan 2006"},

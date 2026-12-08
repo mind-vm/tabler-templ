@@ -306,7 +306,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 
 | Package | Block |
 |---|---|
-| `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content; `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
+| `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content (`SetFlash` before a redirect, `TakeFlash` on the next page: a one-time message in a cookie); `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
 | `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers). Sorting: `Config.Columns`/`DefaultSort` give `?sort=name` or `?sort=-name`; `SortLink`, `SizeLink`, `ResetLink` and `Link` keep the sort and every other query parameter; `OrderSQL` (only from your own allow-list map), `SortValue` (the `?sort=` value, e.g. for sqlc, see "Lists from a database") and `SortRows` apply it. `Table(l, TableProps{Rows: Rows(items, f)})` renders the header from `Config.Columns` (sortable headers are links with `aria-sort`, `Num` right-aligned with tabular digits, `Hide` per breakpoint), `data-label` on every cell for `Mobile` cards, a caption, an empty row with Reset,, a "Sort by" select for phones, and (with `Config.PageSizes`) a "Rows per page" select that works as a GET form and submits on change; `TableProps{Sticky: true}` (opt-in) scrolls the table in a box of its own with the header kept at its top, from the `Mobile` breakpoint up, `StickyHeight` "sm" or "lg" sizes the box. Selection: `TableProps.BulkForm` adds a checkbox column (rows need `Row.ID`, `Row.Label`) tied to the `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` form by the `form` attribute, so rows may hold forms of their own; select-all, "2 of 25 selected" and Clear apply to the current page only, a destructive `BulkAction{Confirm}` asks first, and it works without JavaScript; the handler calls `Selected(r)` and `Return(w, r, fallback)` (local paths only). htmx (opt-in): `Config{HTMX: true}` swaps only the card (id `Config.ID`, default `list`) for the list's own sort, page, size and search links and forms, pushes the URL, dims the rows with a progress bar and sets `aria-busy`, and moves focus back to the sorted header, the search field or the table; `l.Partial(r)` tells the handler to answer with the card alone (`htmx.Respond`), and without htmx everything stays plain links and forms. `Live` searches while typing, `Lazy` with `Loading(l, props, n)` fetches the card after the page is shown, and the bulk form posts with htmx. Row links are not boosted. `Config.Attributes` go on the card (e.g. `hx-trigger="sse:notes"`) and win over its htmx attributes, but never over its id (`Config.ID`); `class` is added |
 | `blocks/detail` | `Section` (card with title, extra and at most one action), `Actions`, `EditButton`, `Fields`/`Field`; `Dialog` (a section's edit dialog: context line, error, `Section` hint, `Large` for lists) and `Script(ScriptConfig)`: hidden fields in its forms, footer with Cancel, focus, reopening with error and values after a failed save, reopening a large dialog after saving a row, values from the opening button; `window.kitDialog.open/matchForm`. `TypedConfirm` (a typed confirmation before an action that cannot be undone: the dialog's submit buttons stay disabled until the word matches) with `TypedMatches` and `TypedError` for the server |
 | `blocks/create` | `Form` (post form of a create page) and `Footer` (hint, Cancel back to the list, primary Create button): creating is a page of its own, not a dialog |
@@ -907,7 +907,22 @@ mux := locale.Middleware(func(r *http.Request) locale.Locale {
 formatting methods for your own code: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`,
 `Time`, `MonthYear` and `N(plural, n)` for texts with a count. `cmd/demo` is a working example: `?lang=de` (or
 the switch in the navbar) shows every page with German kit texts, formats and `<html lang>`; it keeps the
-choice in a cookie.
+choice in a cookie (`/enterprise` has the language menu).
+
+### Remembering the choice, the language menu
+
+```go
+ls := []locale.Locale{locale.English, locale.German} // the first one is the fallback
+mux.Handle("POST /language", locale.Switch("lang", ls...))
+handler := locale.Middleware(locale.Pick("lang", ls...))(mux)
+```
+
+`locale.Pick` chooses per request: the cookie `lang` if its value is the tag of one of the languages, else
+`Accept-Language`, else the first one. `locale.SetCookie(w, r, "lang", l)` writes the cookie (Path `/`,
+SameSite Lax, one year, `HttpOnly`, `Secure` over TLS); `locale.Lookup(tag, ls...)` checks a tag against the
+known ones. `blocks/language` is the menu: `language.Menu(language.Props{Return: r.URL.RequestURI()}, ls...)`
+in `shell.Props.HeaderActions` or a navbar. It is a Tabler dropdown of POST buttons (no JavaScript of its own);
+`locale.Switch` sets the cookie and redirects back to `Return` (local paths only).
 
 ### What wins
 
@@ -1026,6 +1041,14 @@ whole webfont. The filled webfont (`static.WithFilledIcons`) is cut down the sam
 that have a filled variant (73 KB whole, the reference's 51 icons 5 KB). Run it again after using a new
 icon; `go tool static -check` fails when a used icon is missing (CI), and needs no network.
 
+The tool also writes a `.br` and a `.gz` file next to every CSS, JS, SVG, JSON, text and map file in `static/`
+(Tabler's, the app's own and what `cmd/vendor` wrote; not fonts or images), where compression pays. They
+are embedded with the bundle and sent as they are, so the program links no brotli encoder (the probe app's
+stripped binary is 0.55 MB smaller) and the first response after the start is already brotli. Commit them
+with the rest. After editing your own CSS or JS, or running `cmd/vendor`, run `go tool static -compress`
+(nothing is fetched); `go tool static -check` fails when a file lacks its siblings or they are stale (a
+stale one would be sent as the file).
+
 ```go
 //go:embed all:static
 var embedded embed.FS
@@ -1050,8 +1073,11 @@ mux.Handle("/static/", files)
 - Another version (an old page after a deploy) gets the current file with `no-cache`; an address without
   version (`/static/app.css`) a short cache (5 minutes), or a year with `?v=<hash of the file>`.
 - ETag and 304, HEAD, 404 for directories.
-- Text is compressed once in memory, gzip at once and brotli in the background: Tabler's CSS goes out as
-  60 KB, its JS as 37 KB. Fonts (woff2) are sent as they are. `compress.Handler` leaves the files alone.
+- Text goes out precompressed: the `.br` file for clients that accept brotli, else the `.gz` file, else the
+  file (`Content-Encoding`, `Vary: Accept-Encoding`, an ETag per encoding). Tabler's CSS goes out as 64 KB,
+  its JS as 51 KB. The `.br` and `.gz` files have no address of their own and are not part of the version.
+  A text file without siblings (the tool was not run) is compressed with gzip from the standard library on
+  first use, never with brotli. Fonts (woff2) are sent as they are. `compress.Handler` leaves the files alone.
 
 Measured in an app with Tabler, the icon subset and one font (phone at 4 Mbit/s, 100 ms RTT): the first
 visit went from 1.9 MB in 4.3 s (served without compression or cache headers, the whole webfont) to 185 KB
@@ -1065,7 +1091,9 @@ carries about 8.6 KB, 2 KB gzipped). `static.WithKitCSS()` puts all of it into t
 CSS of the packages linked into the program, and only those. `kit.css` is built when it is first needed
 (its address or the first request), not by `Dir`, `Version` or the URLs of other files, so `cdn.Base =
 files.Dir("npm/")` is safe in an `init()`. `files.URL(static.KitCSS)` in an `init()` is not: CSS registered
-by packages initialised later is then missing (the kit logs a warning once).
+by packages initialised later is then missing (the kit logs a warning once). `kit.css` is generated at run
+time, so it is compressed there, once, with gzip from the standard library (about 54 KB, 9.5 KB gzipped):
+the brotli encoder would add 0.5 MB to every program that links `static`, for 1 KB less on one file.
 
 ```go
 var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.WithKitCSS())

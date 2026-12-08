@@ -7,6 +7,7 @@ import (
 	"github.com/mind-vm/tabler-templ/alert"
 	"github.com/mind-vm/tabler-templ/badge"
 	"github.com/mind-vm/tabler-templ/blocks/actionbar"
+	"github.com/mind-vm/tabler-templ/blocks/language"
 	"github.com/mind-vm/tabler-templ/blocks/shell"
 	"github.com/mind-vm/tabler-templ/blocks/split"
 	"github.com/mind-vm/tabler-templ/card"
@@ -15,6 +16,7 @@ import (
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/locale"
 	"github.com/mind-vm/tabler-templ/sidebar"
 )
 
@@ -23,6 +25,7 @@ import (
 // action bar (blocks/actionbar) and a compact mode (?compact=1).
 
 func enterpriseRoutes(mux *http.ServeMux) {
+	mux.Handle("POST /language", locale.Switch(langCookie, demoLocales...))
 	mux.HandleFunc("GET /enterprise", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/enterprise/tickets"+entQuery(r), http.StatusFound)
 	})
@@ -200,6 +203,7 @@ templ entFavoriteActions() {
 }
 
 templ entHeaderActions(r *http.Request) {
+	@language.Menu(language.Props{Return: r.URL.RequestURI(), End: true}, demoLocales...)
 	if compact(r) {
 		<a href={ templ.URL(r.URL.Path) } class="btn btn-sm">
 			@icon.Icon("ti-arrows-maximize")
