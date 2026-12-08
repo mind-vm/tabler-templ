@@ -198,7 +198,8 @@ func setup(dir string, d data, version, replace string) error {
 		steps = append(steps,
 			[]string{"go", "get", "-tool", module + "/cmd/static"},
 			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes"},
-			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...))
+			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...),
+			[]string{"go", "tool", "static", "-compress"}) // after cmd/vendor: its files get .br/.gz too
 	}
 	steps = append(steps, []string{"go", "mod", "tidy"})
 	for _, s := range steps {
