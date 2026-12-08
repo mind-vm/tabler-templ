@@ -94,12 +94,12 @@ func (a *App) externalSignUp(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) externalLogin(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: guestCookie, Value: "1", Path: Home, HttpOnly: true, SameSite: http.SameSiteLaxMode})
-	done(w, r, pathExternal, flashData{Text: "Angemeldet als " + demoGuest.Name + "."})
+	done(w, r, pathExternal, shell.Flash{Text: "Angemeldet als " + demoGuest.Name + "."})
 }
 
 func (a *App) externalLogout(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: guestCookie, Value: "", Path: Home, MaxAge: -1})
-	done(w, r, pathExternal, flashData{Text: "Abgemeldet."})
+	done(w, r, pathExternal, shell.Flash{Text: "Abgemeldet."})
 }
 
 // externalSidebar: the short sidebar of the area for externals, one to three entries.
