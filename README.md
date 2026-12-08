@@ -1026,6 +1026,14 @@ whole webfont. The filled webfont (`static.WithFilledIcons`) is cut down the sam
 that have a filled variant (73 KB whole, the reference's 51 icons 5 KB). Run it again after using a new
 icon; `go tool static -check` fails when a used icon is missing (CI), and needs no network.
 
+The tool also writes a `.br` and a `.gz` file next to every CSS, JS, SVG, JSON, text and map file in `static/`
+(Tabler's, the app's own and what `cmd/vendor` wrote; not fonts or images), where compression pays. They
+are embedded with the bundle and sent as they are, so the program links no brotli encoder (the probe app's
+stripped binary is 0.55 MB smaller) and the first response after the start is already brotli. Commit them
+with the rest. After editing your own CSS or JS, or running `cmd/vendor`, run `go tool static -compress`
+(nothing is fetched); `go tool static -check` fails when a file lacks its siblings or they are stale (a
+stale one would be sent as the file).
+
 ```go
 //go:embed all:static
 var embedded embed.FS
@@ -1050,8 +1058,11 @@ mux.Handle("/static/", files)
 - Another version (an old page after a deploy) gets the current file with `no-cache`; an address without
   version (`/static/app.css`) a short cache (5 minutes), or a year with `?v=<hash of the file>`.
 - ETag and 304, HEAD, 404 for directories.
-- Text is compressed once in memory, gzip at once and brotli in the background: Tabler's CSS goes out as
-  60 KB, its JS as 37 KB. Fonts (woff2) are sent as they are. `compress.Handler` leaves the files alone.
+- Text goes out precompressed: the `.br` file for clients that accept brotli, else the `.gz` file, else the
+  file (`Content-Encoding`, `Vary: Accept-Encoding`, an ETag per encoding). Tabler's CSS goes out as 64 KB,
+  its JS as 51 KB. The `.br` and `.gz` files have no address of their own and are not part of the version.
+  A text file without siblings (the tool was not run) is compressed with gzip from the standard library on
+  first use, never with brotli. Fonts (woff2) are sent as they are. `compress.Handler` leaves the files alone.
 
 Measured in an app with Tabler, the icon subset and one font (phone at 4 Mbit/s, 100 ms RTT): the first
 visit went from 1.9 MB in 4.3 s (served without compression or cache headers, the whole webfont) to 185 KB
@@ -1065,7 +1076,9 @@ carries about 8.6 KB, 2 KB gzipped). `static.WithKitCSS()` puts all of it into t
 CSS of the packages linked into the program, and only those. `kit.css` is built when it is first needed
 (its address or the first request), not by `Dir`, `Version` or the URLs of other files, so `cdn.Base =
 files.Dir("npm/")` is safe in an `init()`. `files.URL(static.KitCSS)` in an `init()` is not: CSS registered
-by packages initialised later is then missing (the kit logs a warning once).
+by packages initialised later is then missing (the kit logs a warning once). `kit.css` is generated at run
+time, so it is compressed there, once, with gzip from the standard library (about 54 KB, 9.5 KB gzipped):
+the brotli encoder would add 0.5 MB to every program that links `static`, for 1 KB less on one file.
 
 ```go
 var files = static.New("/static/", must(fs.Sub(embedded, "static")), static.WithKitCSS())

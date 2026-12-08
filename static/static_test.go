@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"github.com/andybalholm/brotli"
 	"github.com/mind-vm/tabler-templ/compress"
@@ -80,7 +79,7 @@ func TestVersionFollowsContent(t *testing.T) {
 }
 
 // Text is sent gzipped for Accept-Encoding gzip (with Vary and its own ETag), fonts never, without
-// Accept-Encoding as it is; brotli once it is ready in the background.
+// Accept-Encoding as it is. Without siblings in the bundle only gzip (stdlib) is available.
 func TestCompression(t *testing.T) {
 	d := bundle()
 	w := get(t, d, d.URL("a.css"), "Accept-Encoding", "gzip")
@@ -113,20 +112,6 @@ func TestCompression(t *testing.T) {
 	w = get(t, d, d.URL("small.txt"), "Accept-Encoding", "gzip")
 	if w.Header().Get("Content-Encoding") != "" || w.Body.String() != "x" {
 		t.Errorf("too small to compress: %v", w.Header())
-	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		w = get(t, d, d.URL("a.css"), "Accept-Encoding", "gzip, deflate, br")
-		if w.Header().Get("Content-Encoding") == "br" || time.Now().After(deadline) {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if w.Header().Get("Content-Encoding") != "br" || !strings.HasSuffix(w.Header().Get("ETag"), `-br"`) {
-		t.Fatalf("brotli: %v", w.Header())
-	}
-	if b, _ := io.ReadAll(brotli.NewReader(bytes.NewReader(w.Body.Bytes()))); string(b) != styles {
-		t.Error("brotli content wrong")
 	}
 }
 
@@ -173,5 +158,116 @@ func TestBehindCompress(t *testing.T) {
 	w = get(t, h, d.URL("fonts/f.woff2"), "Accept-Encoding", "gzip")
 	if w.Header().Get("Content-Encoding") != "" || w.Header().Get("Cache-Control") != CacheVersioned {
 		t.Errorf("woff2: %v", w.Header())
+	}
+}
+
+func br(b string) []byte {
+	var buf bytes.Buffer
+	w := brotli.NewWriterLevel(&buf, brotli.BestCompression)
+	_, _ = w.Write([]byte(b))
+	_ = w.Close()
+	return buf.Bytes()
+}
+
+func gz(b string) []byte {
+	var buf bytes.Buffer
+	w := gzip.NewWriter(&buf)
+	_, _ = w.Write([]byte(b))
+	_ = w.Close()
+	return buf.Bytes()
+}
+
+var jsText = strings.Repeat("var b=1;\n", 300)
+
+func precompressed() *Files {
+	return New("/x/", fstest.MapFS{
+		"a.css":         {Data: []byte(styles)},
+		"a.css.br":      {Data: br(styles)},
+		"a.css.gz":      {Data: gz(styles)},
+		"fonts/f.woff2": {Data: []byte("wOF2" + strings.Repeat("\x00", 500))},
+		"only.js":       {Data: []byte(jsText)},
+		"only.js.gz":    {Data: gz(jsText)},
+	})
+}
+
+// Siblings are sent as they are: brotli first, then gzip, else the file; siblings have no address of
+// their own and do not change the bundle's version.
+func TestPrecompressedSiblings(t *testing.T) {
+	d := precompressed()
+	url := d.URL("a.css")
+	w := get(t, d, url, "Accept-Encoding", "gzip, deflate, br")
+	if w.Header().Get("Content-Encoding") != "br" || w.Header().Get("Vary") != "Accept-Encoding" ||
+		!strings.HasSuffix(w.Header().Get("ETag"), `-br"`) || w.Header().Get("Cache-Control") != CacheVersioned ||
+		w.Header().Get("Content-Type") != "text/css; charset=utf-8" {
+		t.Fatalf("br: %v", w.Header())
+	}
+	if b, _ := io.ReadAll(brotli.NewReader(w.Body)); string(b) != styles {
+		t.Error("brotli content wrong")
+	}
+	etagBr := w.Header().Get("ETag")
+
+	w = get(t, d, url, "Accept-Encoding", "gzip")
+	if w.Header().Get("Content-Encoding") != "gzip" || !strings.HasSuffix(w.Header().Get("ETag"), `-gz"`) || w.Header().Get("ETag") == etagBr {
+		t.Fatalf("gzip: %v", w.Header())
+	}
+	zr, err := gzip.NewReader(w.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := io.ReadAll(zr); string(b) != styles {
+		t.Error("gzip content wrong")
+	}
+	w = get(t, d, url, "Accept-Encoding", "br;q=0, gzip")
+	if w.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("br;q=0: %v", w.Header())
+	}
+	w = get(t, d, url)
+	if w.Header().Get("Content-Encoding") != "" || w.Body.String() != styles || w.Header().Get("Vary") != "Accept-Encoding" ||
+		strings.Contains(w.Header().Get("ETag"), "-") {
+		t.Errorf("identity: %v", w.Header())
+	}
+	for _, enc := range []string{"br", "gzip", ""} {
+		w := get(t, d, url, "Accept-Encoding", enc)
+		w = get(t, d, url, "Accept-Encoding", enc, "If-None-Match", w.Header().Get("ETag"))
+		if w.Code != http.StatusNotModified {
+			t.Errorf("%q: %d", enc, w.Code)
+		}
+	}
+	// A file with only a gzip sibling is never sent with brotli.
+	w = get(t, d, d.URL("only.js"), "Accept-Encoding", "br, gzip")
+	if w.Header().Get("Content-Encoding") != "gzip" {
+		t.Errorf("only gzip sibling: %v", w.Header())
+	}
+	w = get(t, d, d.URL("fonts/f.woff2"), "Accept-Encoding", "br, gzip")
+	if w.Header().Get("Content-Encoding") != "" || w.Header().Get("Vary") != "" {
+		t.Errorf("woff2: %v", w.Header())
+	}
+	for _, p := range []string{"/x/a.css.br", "/x/a.css.gz", d.URL("a.css") + ".br"} {
+		if w := get(t, d, p); w.Code != http.StatusNotFound {
+			t.Errorf("%s: %d instead of 404", p, w.Code)
+		}
+	}
+	plain := New("/x/", fstest.MapFS{
+		"a.css":         {Data: []byte(styles)},
+		"fonts/f.woff2": {Data: []byte("wOF2" + strings.Repeat("\x00", 500))},
+		"only.js":       {Data: []byte(jsText)},
+	})
+	if d.Has("a.css.br") || d.Version() != plain.Version() {
+		t.Error("siblings are part of the bundle")
+	}
+}
+
+// A bundle without siblings works: gzip from the standard library, never brotli, at once after the start.
+func TestWithoutSiblingsNoBrotli(t *testing.T) {
+	d := bundle()
+	for i := 0; i < 3; i++ {
+		w := get(t, d, d.URL("a.css"), "Accept-Encoding", "br, gzip")
+		if w.Header().Get("Content-Encoding") != "gzip" {
+			t.Fatalf("%v", w.Header())
+		}
+	}
+	w := get(t, d, d.URL("a.css"), "Accept-Encoding", "br")
+	if w.Header().Get("Content-Encoding") != "" || w.Body.String() != styles {
+		t.Errorf("br only: %v", w.Header())
 	}
 }
