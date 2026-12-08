@@ -25,8 +25,13 @@ const AppName = "[[.Name]]"
 // Theme is the app's look, one of tabler-templ's ready-made themes (themes.All) or your own
 // themes.Theme. Appearance adjusts it: accent color, gray base, font and corner radius. Users can change
 // both for themselves under Appearance in the user menu; their choice is saved in the browser.
+//
+// Fixed links only this theme's fonts. Without it the page links the fonts of all themes (so the panel can
+// switch between them) and the app would have to serve them all; to let users pick a theme, drop Fixed,
+// add the themes section (Section in package themes) to the sections in scripts() and run cmd/vendor with the groups theme:<name> of all
+// themes.
 var (
-	Theme      = themes.[[.Theme]]
+	Theme      = themes.[[.Theme]].Fixed()
 	Appearance = theme.Settings{}
 )
 
@@ -42,15 +47,16 @@ type Page struct {
 	Active string // the menu entry of the page: "dashboard", "projects"
 	User   string // the signed-in user's email
 	Flash  string // a message from the last action, e.g. "Changes saved."
+	Charts bool   // the page has a chart: loads ECharts (1.1 MB), so only the dashboard sets it
 }
 
-// head loads Tabler (with ECharts for the dashboard) and the CSS of the app blocks in use.
-templ head() {
+// head loads Tabler (with ECharts on pages with a chart) and the CSS of the app blocks in use.
+templ head(p Page) {
 [[- if .SelfHost]]
-	@static.Head(Files, assets.Props{Charts: true, Themes: true})
+	@static.Head(Files, assets.Props{Charts: p.Charts, Themes: true})
 	@static.Theme(Files)
 [[- else]]
-	@assets.Head(assets.Props{Charts: true, Themes: true})
+	@assets.Head(assets.Props{Charts: p.Charts, Themes: true})
 	@assets.Theme()
 [[- end]]
 	@listpage.Styles()
@@ -61,7 +67,7 @@ templ head() {
 templ scripts() {
 	@layout.ThemeSettings(layout.ThemeSettingsProps{NoButton: true, Title: "Appearance",
 		Text: "Pick colors, font and corners. Your choice is saved in this browser.",
-		Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}})
+		Sections: []layout.ThemeSection{layout.AppearanceSection()}})
 [[- if .SelfHost]]
 	@static.Scripts(Files)
 [[- else]]
@@ -120,7 +126,7 @@ func frame(p Page, headerActions templ.Component) layout.PageProps {
 	props := layout.PageProps{
 		Title:      p.Title + " · " + AppName,
 		Appearance: Appearance,
-		Head:       head(),
+		Head:       head(p),
 		Scripts:    scripts(),
 		Navbar: layout.Navbar(layout.NavbarProps{
 			Brand:   brand(),

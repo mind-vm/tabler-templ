@@ -92,8 +92,40 @@ func TestCreateSelfHost(t *testing.T) {
 	if strings.Contains(main, "FileServerFS") || strings.Contains(main, `cdn.Base = "/static/npm/"`) {
 		t.Error("main.go with -self-host still uses cmd/vendor's layout and a plain file server")
 	}
+	if strings.Contains(main, "tabler-vendors") {
+		t.Error("main.go with -self-host bundles tabler-vendors, which the app does not use")
+	}
 	layout := read(d, "views/layout.templ")
 	if !strings.Contains(layout, "static.Head(Files") || strings.Contains(layout, "assets.Head(") {
 		t.Error("views/layout.templ with -self-host does not use static.Head")
+	}
+}
+
+// TestCreateAssetsPerPage checks what the scaffold loads: ECharts only on the page that has a chart, and
+// only the fonts of the app's own theme (the fonts of all themes would not be in the app's copy).
+func TestCreateAssetsPerPage(t *testing.T) {
+	for _, selfHost := range []bool{false, true} {
+		dir := filepath.Join(t.TempDir(), "app")
+		d := data{Module: "example.com/app", Name: "App", Binary: "app", Theme: "Rose", VendorGroups: "chart theme:rose", SelfHost: selfHost}
+		if err := create(dir, d); err != nil {
+			t.Fatal(err)
+		}
+		read := func(f string) string {
+			b, err := os.ReadFile(filepath.Join(dir, f))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return string(b)
+		}
+		layout, dash := read("views/layout.templ"), read("views/dashboard.templ")
+		if strings.Contains(layout, "Charts: true") || !strings.Contains(layout, "Charts: p.Charts") {
+			t.Errorf("selfHost=%v: views/layout.templ loads ECharts on every page", selfHost)
+		}
+		if !strings.Contains(dash, "p.Charts = true") {
+			t.Errorf("selfHost=%v: the dashboard does not ask for ECharts", selfHost)
+		}
+		if !strings.Contains(layout, "themes.Rose.Fixed()") || strings.Contains(layout, "themes.Section()") {
+			t.Errorf("selfHost=%v: views/layout.templ links the fonts of all themes", selfHost)
+		}
 	}
 }

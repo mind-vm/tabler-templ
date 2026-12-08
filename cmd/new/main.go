@@ -197,7 +197,7 @@ func setup(dir string, d data, version, replace string) error {
 		}
 		steps = append(steps,
 			[]string{"go", "get", "-tool", module + "/cmd/static"},
-			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes,tabler-vendors"},
+			[]string{"go", "tool", "static", "-css", "tabler,tabler-themes"},
 			append([]string{"go", "run", module + "/cmd/vendor", "-out", "static/npm"}, strings.Fields(d.VendorGroups)...))
 	}
 	steps = append(steps, []string{"go", "mod", "tidy"})
