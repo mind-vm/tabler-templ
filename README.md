@@ -907,7 +907,22 @@ mux := locale.Middleware(func(r *http.Request) locale.Locale {
 formatting methods for your own code: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`,
 `Time`, `MonthYear` and `N(plural, n)` for texts with a count. `cmd/demo` is a working example: `?lang=de` (or
 the switch in the navbar) shows every page with German kit texts, formats and `<html lang>`; it keeps the
-choice in a cookie.
+choice in a cookie (`/enterprise` has the language menu).
+
+### Remembering the choice, the language menu
+
+```go
+ls := []locale.Locale{locale.English, locale.German} // the first one is the fallback
+mux.Handle("POST /language", locale.Switch("lang", ls...))
+handler := locale.Middleware(locale.Pick("lang", ls...))(mux)
+```
+
+`locale.Pick` chooses per request: the cookie `lang` if its value is the tag of one of the languages, else
+`Accept-Language`, else the first one. `locale.SetCookie(w, r, "lang", l)` writes the cookie (Path `/`,
+SameSite Lax, one year, `HttpOnly`, `Secure` over TLS); `locale.Lookup(tag, ls...)` checks a tag against the
+known ones. `blocks/language` is the menu: `language.Menu(language.Props{Return: r.URL.RequestURI()}, ls...)`
+in `shell.Props.HeaderActions` or a navbar. It is a Tabler dropdown of POST buttons (no JavaScript of its own);
+`locale.Switch` sets the cookie and redirects back to `Return` (local paths only).
 
 ### What wins
 

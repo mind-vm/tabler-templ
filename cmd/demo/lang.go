@@ -11,22 +11,21 @@ const langCookie = "demo-lang"
 // demoLocales are the languages the demo can show every page in.
 var demoLocales = []locale.Locale{locale.English, locale.German}
 
-// pickLocale chooses the language of a request: ?lang=de (remembered in a cookie so the next page
-// follows), then the cookie, else English. Only the demo's own pages use it; the reference app is German
-// by design and sets its own locale.
+// pickLocale chooses the language of a request: ?lang=de (remembered in the cookie so the next page
+// follows; the links in the docs use it), else locale.Pick: the cookie, the Accept-Language header,
+// English. Only the demo's own pages use it; the reference app is German by design and sets its own
+// locale.
 func pickLocale(w http.ResponseWriter) func(*http.Request) locale.Locale {
+	pick := locale.Pick(langCookie, demoLocales...)
 	return func(r *http.Request) locale.Locale {
 		if q := r.URL.Query().Get("lang"); q != "" {
 			l := locale.Match(q, demoLocales...)
 			if w != nil {
-				http.SetCookie(w, &http.Cookie{Name: langCookie, Value: l.Tag[:2], Path: "/", MaxAge: 31536000, SameSite: http.SameSiteLaxMode})
+				locale.SetCookie(w, r, langCookie, l)
 			}
 			return l
 		}
-		if c, err := r.Cookie(langCookie); err == nil {
-			return locale.Match(c.Value, demoLocales...)
-		}
-		return locale.English
+		return pick(r)
 	}
 }
 
