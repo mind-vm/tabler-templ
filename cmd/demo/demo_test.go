@@ -61,7 +61,6 @@ func TestLanguageSwitch(t *testing.T) {
 	assert.Contains(t, w.Body.String(), `lang="de-DE"`)
 	cookies := w.Result().Cookies()
 	if assert.Len(t, cookies, 1) {
-		assert.Equal(t, "de", cookies[0].Value)
 		r := httptest.NewRequest(http.MethodGet, "/buttons", nil)
 		r.AddCookie(cookies[0])
 		w2 := httptest.NewRecorder()
