@@ -110,16 +110,18 @@ go tool static -out static -css tabler ./...     # fetches Tabler, cuts the icon
 go tool static -check -out static ./...          # fails when a used icon is missing, no network
 ```
 
-**Generated code.** `go tool templ generate` (same templ version as the root module) and
-`go tool sqlc generate`; both must leave no diff.
+**Generated code.** Run `go tool templ generate` at the **repository root** (CI does; the generated files name their
+source relative to the root, so running it inside `examples/admin` rewrites those names) and `go tool sqlc generate`
+in `examples/admin`; both must leave no diff.
 
 ## Checks
 
 ```sh
 # repository root
+go tool templ generate && git diff --exit-code -- '*_templ.go'
 go vet ./... && go test ./...
 # examples/admin
-go tool templ generate && go tool sqlc generate && git diff --exit-code .
+go tool sqlc generate && go tool sqlc diff
 go vet ./... && go test ./...
 scripts/admin.sh                                  # browser check from the root; Node and Chromium (CHROMIUM=/path)
 ```
