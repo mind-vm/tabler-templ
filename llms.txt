@@ -195,7 +195,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`dropzone`](dropzone) templ: Dropzone, Library, Script. Go: LibraryURL, StylesheetURL.
 - [`empty`](empty) templ: Empty.
 - [`flag`](flag) templ: Flag.
-- [`form`](form) templ: Addon, AddonButton, AddonLink, Check, CheckInput, ColorCheck, Combobox, ComboboxGroup, ComboboxOption, ComboboxScript, Datalist, Feedback, … (+20).
+- [`form`](form) templ: Addon, AddonButton, AddonLink, Check, CheckInput, ColorCheck, Combobox, ComboboxGroup, ComboboxOption, ComboboxScript, Datalist, Feedback, … (+25). Go: FormatTime, ParseRepeater, ParseTime, ParseTimeRange, RowBlank.
 - [`hovergallery`](hovergallery) templ: Gallery.
 - [`htmx`](htmx): htmx is the kit's support for htmx (https://htmx.org): it loads htmx (Library), sets up the page's client (Setup: toasts, a dialog, …. templ: DialogBody, DialogClose, DialogFooter, DialogHeader, Library, SSE, Setup. Go: CheckRoutes, CheckSelectors, CloseDialog, Error, ErrorLog, Fail, FullPage, ID, Is, IsHTMX, LibraryURL, LocalPath, … (+19).
 - [`icon`](icon) templ: Icon, Styles. Go: Classes, FilledCSS, FilledCSSAt, FilledGlyph.

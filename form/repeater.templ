@@ -1,0 +1,98 @@
+package form
+
+import (
+	"fmt"
+
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+var repeaterStyles = csp.Sheet("repeater", repeaterCSS)
+
+// Repeater is a list of rows of the same fields, such as the lines of an invoice, with a button to add a row,
+// a button to remove each row, optionally buttons and a handle to reorder them, and a minimum and maximum
+// number of rows. Tabler has no markup of its own for it: the rows are plain Tabler form markup in a list.
+//
+//	@form.Repeater(form.RepeaterProps{Name: "items", Min: 1, Max: 20, Rows: rows, Row: func(r form.RepeaterRow) templ.Component {
+//		return itemRow(r)
+//	}})
+//
+//	templ itemRow(r form.RepeaterRow) {
+//		<input class="form-control" name={ r.Name("name") } id={ r.ID("name") } value={ r.Value("name") } aria-label="Description"/>
+//		<input class="form-control" name={ r.Name("qty") } id={ r.ID("qty") } value={ r.Value("qty") } aria-label="Quantity"/>
+//	}
+//
+// The fields post as items[0].name, items[0].qty, items[1].name … Read them with ParseRepeater. The server
+// stays the source of truth: it renders the rows it has, and the new row the browser adds is a copy of the
+// <template> the server rendered next to them. Without JavaScript the add and remove buttons are submit
+// buttons (RepeaterAddField, RepeaterRemoveField): ParseRepeater applies them and the server renders the
+// form again (RepeaterState.Acted). With JavaScript a row is added and removed in the browser, the focus
+// goes to the first field of a new row (after a removal to the next row, or the add button), and a polite
+// live region says what happened. It works in forms sent by htmx as well: the names are renumbered before
+// the request, and the script starts again on swapped content.
+//
+// Enter in a field submits the form with its first submit button, which would be a row's remove button. So
+// the Repeater starts with an invisible submit button that stands in as that default (the script removes it:
+// then the form's own default button counts). It posts no name: give the form's own save button no name
+// that the server depends on, or use the script.
+//
+// Reordering by drag needs SortableJS: put sortable.Library() in the head.
+templ Repeater(p RepeaterProps) {
+	{{ t := kit.T(ctx).Repeater }}
+	{{ n := p.count() }}
+	<div { repeaterAttrs(ctx, p)... }>
+		<button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" data-repeater-default></button>
+		<div { repeaterListAttrs(p)... }>
+			for i := 0; i < n; i++ {
+				@repeaterRow(p, p.row(i), n)
+			}
+		</div>
+		<template data-repeater-template>
+			@repeaterRow(p, p.templateRow(), n)
+		</template>
+		<div class="kit-repeater-footer">
+			@button.Button(button.Props{Type: "submit", Icon: "ti-plus", Disabled: p.Max > 0 && n >= p.Max,
+				Attributes: templ.Attributes{"name": RepeaterAddField, "value": p.Name, "formnovalidate": true, "data-repeater-add": true}}) {
+				{ kit.Or(p.AddLabel, t.Add) }
+			}
+			<span class="form-text" data-repeater-full hidden?={ p.Max == 0 || n < p.Max }>{ t.MaxReached }</span>
+		</div>
+		<div class="visually-hidden" role="status" aria-live="polite" data-repeater-status></div>
+	</div>
+	@repeaterStyles
+	@RepeaterScript()
+}
+
+templ repeaterRow(p RepeaterProps, r RepeaterRow, n int) {
+	{{ t := kit.T(ctx).Repeater }}
+	<div class="kit-repeater-row" role="listitem" data-repeater-row data-repeater-key={ r.Key }>
+		<div class="kit-repeater-body">
+			if p.Row != nil {
+				@p.Row(r)
+			}
+		</div>
+		<div class="kit-repeater-actions">
+			if p.Sortable {
+				<span class="kit-repeater-handle btn btn-icon btn-ghost-secondary" data-repeater-handle hidden aria-label={ fmt.Sprintf(t.Drag, r.Number) } title={ fmt.Sprintf(t.Drag, r.Number) }>
+					<i class="icon ti ti-grip-vertical" aria-hidden="true"></i>
+				</span>
+				@button.Button(button.Props{Type: "button", Icon: "ti-arrow-up", IconOnly: true, Ghost: true, Variant: button.VariantSecondary,
+					Label: fmt.Sprintf(t.MoveUp, r.Number), Attributes: templ.Attributes{"data-repeater-up": true, "hidden": true}})
+				@button.Button(button.Props{Type: "button", Icon: "ti-arrow-down", IconOnly: true, Ghost: true, Variant: button.VariantSecondary,
+					Label: fmt.Sprintf(t.MoveDown, r.Number), Attributes: templ.Attributes{"data-repeater-down": true, "hidden": true}})
+			}
+			@button.Button(button.Props{Type: "submit", Icon: "ti-trash", IconOnly: true, Ghost: true, Variant: button.VariantDanger,
+				Disabled: !r.Template && n <= p.Min, Label: fmt.Sprintf(t.Remove, r.Number),
+				Attributes: templ.Attributes{"name": RepeaterRemoveField, "value": p.Name + ":" + r.Index, "formnovalidate": true, "data-repeater-remove": true}})
+		</div>
+	</div>
+}
+
+// RepeaterScript starts the Repeaters of the page and of content swapped in by htmx. Repeater renders it; it
+// runs once per page.
+templ RepeaterScript() {
+	@plugin.Start("repeater", repeaterSetup)
+}
+
