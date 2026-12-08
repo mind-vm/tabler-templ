@@ -12,7 +12,8 @@ built in small pull requests; this is what exists so far.
 |---|---|
 | A-1 | Module, schema, domain rules, seed, frame, error pages (this README) |
 | A-2 | Sign-in (authit, sessions in SQLite), roles, read-only notice, language menu |
-| later | A-3 order list, A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
+| A-6 | Customers: list with totals, detail with order history |
+| later | A-3 order list, A-4 order detail, A-5 products, A-7 dashboard |
 
 It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
 SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
@@ -74,7 +75,10 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `web/dashboard/routes.go` | the start page (A-7) |
 | `web/orders/routes.go` | orders (A-3, A-4) |
 | `web/products/routes.go` | products (A-5) |
-| `web/customers/routes.go` | customers (A-6) |
+| `web/customers/routes.go` | customers (A-6): the list with search, sort and totals, the detail page with the order history; the history has URL parameters of its own |
+| `web/customers/texts.go` | the texts of the customer pages in English and German, with their own completeness test |
+| `internal/store/customers.go` | the hand-written customer list (search with `FoldSQL`/`LikePattern`, sort from an allow-list, totals in one `LEFT JOIN`) |
+| `internal/shop/customer.go` | the customer types and `CustomerStore`, the interface the customer pages use |
 | `static/` | Tabler, the icon subset and `kontor.css`, served by the app itself |
 | `../../scripts/admin.sh` | the browser check: both widths, no sideways scroll, no console errors, nothing from outside |
 

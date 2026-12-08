@@ -21,6 +21,10 @@ const password = "kontor-demo-2026"; // examples/admin/internal/store DemoPasswo
 const pages = [
   ["frame", "/orders", 200],
   ["dashboard", "/", 200],
+  // A-6: customers by revenue, one customer with the history of their orders, an unknown customer
+  ["customers", "/customers?sort=-spent", 200],
+  ["customer", "/customers/1", 200],
+  ["customer-missing", "/customers/99999", 404],
   ["error-404", "/gibt-es-nicht", 404],
 ];
 

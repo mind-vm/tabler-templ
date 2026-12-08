@@ -108,7 +108,9 @@ func TestFrameAreas(t *testing.T) {
 		require.Equal(t, 200, w.Code, path)
 		assert.Contains(t, w.Header().Get("Content-Type"), "text/html")
 		assert.Contains(t, body, `data-area="`+area+`"`, path)
-		assert.Contains(t, body, `data-empty="soon"`, "%s: an area without a page shows its empty state", path)
+		if path != "/customers" { // built in A-6, see customers_test.go
+			assert.Contains(t, body, `data-empty="soon"`, "%s: an area without a page shows its empty state", path)
+		}
 		for other := range areas {
 			href := regexp.MustCompile(`<a[^>]*href="` + regexp.QuoteMeta(other) + `"[^>]*>`)
 			links := href.FindAllString(body, -1)

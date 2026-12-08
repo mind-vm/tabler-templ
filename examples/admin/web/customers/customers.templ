@@ -1,0 +1,173 @@
+package customers
+
+import (
+	"strings"
+	"time"
+
+	"github.com/mind-vm/tabler-templ/avatar"
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/detail"
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/blocks/metric"
+	"github.com/mind-vm/tabler-templ/empty"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/table"
+)
+
+const currency = "EUR"
+
+// initials are the first letters of the first and last word of a name.
+func initials(name string) string {
+	w := strings.Fields(name)
+	first := func(s string) string { return strings.ToUpper(string([]rune(s)[:1])) }
+	switch len(w) {
+	case 0:
+		return "?"
+	case 1:
+		return first(w[0])
+	}
+	return first(w[0]) + first(w[len(w)-1])
+}
+
+// listView is the card of the customer list: search, the table, the range and the pages.
+templ listView(l *listpage.List, rows []shop.CustomerRow) {
+	{{ t := tx(ctx) }}
+	@listpage.Card(l) {
+		@listpage.Table(l, listpage.TableProps{
+			Props:   table.Props{Card: true, VCenter: true, Hover: true, Mobile: "md"},
+			Caption: t.ListCaption,
+			Rows: listpage.Rows(rows, func(c shop.CustomerRow) listpage.Row {
+				return listpage.Row{
+					Label: c.Name,
+					Cells: []templ.Component{
+						person(c.Customer),
+						plain(c.City),
+						count(c.Orders),
+						money(c.SpentCents),
+						date(c.CreatedAt),
+					},
+				}
+			}),
+		})
+	}
+}
+
+// person is the customer's cell: avatar, name as the link to the page, e-mail address below.
+templ person(c shop.Customer) {
+	<div class="d-flex align-items-center gap-2">
+		@avatar.Avatar(avatar.Props{Initials: initials(c.Name), Size: avatar.SizeSmall})
+		<div class="min-w-0">
+			<a href={ templ.URL(customerHref(c.ID)) } class="fw-medium text-reset text-truncate d-block">{ c.Name }</a>
+			<div class="text-secondary small text-truncate">{ c.Email }</div>
+		</div>
+	</div>
+}
+
+templ count(n int) {
+	{ locale.From(ctx).Int(int64(n)) }
+}
+
+templ money(cents int64) {
+	{ locale.From(ctx).Cents(cents, currency) }
+}
+
+templ date(at time.Time) {
+	{ locale.From(ctx).Date(at) }
+}
+
+// detailView is the page of one customer: three figures, the customer's data and the history of their orders.
+templ detailView(c shop.Customer, totals shop.CustomerTotals, l *listpage.List, orders []shop.CustomerOrder) {
+	{{ t := tx(ctx) }}
+	{{ loc := locale.From(ctx) }}
+	<div class="row row-cards mb-1">
+		<div class="col-sm-6 col-xl-4" data-metric="orders">
+			@metric.Small(metric.SmallProps{Icon: "ti-shopping-cart", Color: "primary", Title: loc.Int(int64(totals.Orders)), Text: t.Cols.Orders})
+		</div>
+		<div class="col-sm-6 col-xl-4" data-metric="spent">
+			@metric.Small(metric.SmallProps{Icon: "ti-star", Color: "green", Title: loc.Cents(totals.SpentCents, currency), Text: t.Metrics.Spent})
+		</div>
+		<div class="col-sm-6 col-xl-4" data-metric="average">
+			if totals.Orders > 0 {
+				@metric.Small(metric.SmallProps{Icon: "ti-package", Color: "azure", Title: loc.Cents(totals.Average(), currency), Text: t.Metrics.Average})
+			} else {
+				@metric.Small(metric.SmallProps{Icon: "ti-package", Color: "azure", Title: "–", Text: t.Metrics.Average})
+			}
+		</div>
+	</div>
+	<p class="text-secondary small mb-3">{ t.Metrics.Note }</p>
+	<div class="row row-cards">
+		<div class="col-lg-5">
+			@detail.Section(detail.SectionProps{Title: t.Section.Customer, Class: "h-100"}) {
+				<div class="card-body">
+					@detail.Fields() {
+						@detail.Field(t.Fields.Email, c.Email, "–")
+						@detail.Field(t.Fields.City, c.City, "–")
+						@detail.Field(t.Fields.Country, c.Country, "–")
+						@detail.Field(t.Fields.Since, loc.Date(c.CreatedAt), "–")
+					}
+				</div>
+			}
+		</div>
+		<div class="col-lg-7">
+			@detail.Section(detail.SectionProps{Title: t.Section.Orders, Extra: loc.Int(int64(l.Total)), Attributes: templ.Attributes{"data-history": true}}) {
+				if l.Total == 0 {
+					<div class="card-body">
+						@empty.Empty(empty.Props{Icon: "ti-shopping-cart", Title: t.History.Empty.Title, Subtitle: t.History.Empty.Text, Attributes: templ.Attributes{"data-empty": "orders"}})
+					</div>
+				} else {
+					@listpage.Table(l, listpage.TableProps{
+						Props:   table.Props{Card: true, VCenter: true, Hover: true, Mobile: "md"},
+						Caption: t.History.Caption,
+						Rows: listpage.Rows(orders, func(o shop.CustomerOrder) listpage.Row {
+							return listpage.Row{
+								Label: orderNo(o.ID),
+								Cells: []templ.Component{
+									orderLink(o.ID),
+									date(o.PlacedAt),
+									statusBadge(o.Status),
+									money(o.TotalCents),
+								},
+							}
+						}),
+					})
+					@listpage.Footer(l)
+				}
+			}
+		</div>
+	</div>
+}
+
+// orderLink is the order's number as the link to its page (A-4).
+templ orderLink(id int64) {
+	<a href={ templ.URL(orderHref(id)) } class="fw-medium">{ orderNo(id) }</a>
+}
+
+// statusColor is the Tabler color of a status badge.
+func statusColor(s shop.OrderStatus) string {
+	switch s {
+	case shop.StatusOpen:
+		return "yellow"
+	case shop.StatusPaid:
+		return "blue"
+	case shop.StatusShipped:
+		return "cyan"
+	case shop.StatusDelivered:
+		return "green"
+	case shop.StatusRefunded:
+		return "orange"
+	}
+	return "secondary" // cancelled
+}
+
+// statusBadge shows a status with the label the whole app uses (internal/i18n).
+templ statusBadge(s shop.OrderStatus) {
+	@badge.Badge(badge.Props{Color: statusColor(s), Light: true, Attributes: templ.Attributes{"data-status": string(s)}}) {
+		{ i18n.T(ctx).StatusLabel(s) }
+	}
+}
+
+templ plain(s string) {
+	{ s }
+}
