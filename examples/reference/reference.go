@@ -32,7 +32,6 @@ import (
 	"crypto/rand"
 	"embed"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"io/fs"
 	"net/http"
@@ -238,7 +237,7 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p page,
 	p.withHTMX = p.withHTMX || p.boost // partial navigation needs htmx and its client on every page
 	p.session = a.session(w, r)
 	if p.Flash == nil {
-		p.Flash = takeFlash(w, r)
+		p.Flash = shell.TakeFlash(w, r)
 	}
 	open, tab := sidepanel.Read(r, tabNotes, tabAssistant)
 	p.panel = a.panel(p, open, tab)
@@ -248,43 +247,6 @@ func (a *App) render(w http.ResponseWriter, r *http.Request, status int, p page,
 		w.WriteHeader(status)
 	}
 	_ = a.page(p).Render(templ.WithChildren(ctx, body), w)
-}
-
-// --- messages after an action (GS-60): a cookie read once by the next page -----------------------
-
-const flashCookie = "reference-meldung"
-
-type flashData struct {
-	Variant  string `json:"v"`
-	Text     string `json:"t"`
-	Next     string `json:"n,omitempty"`
-	NextHref string `json:"h,omitempty"`
-}
-
-func setFlash(w http.ResponseWriter, f flashData) {
-	b, _ := json.Marshal(f)
-	http.SetCookie(w, &http.Cookie{Name: flashCookie, Value: base64.RawURLEncoding.EncodeToString(b), Path: Home, HttpOnly: true, SameSite: http.SameSiteLaxMode})
-}
-
-func takeFlash(w http.ResponseWriter, r *http.Request) *shell.Flash {
-	c, err := r.Cookie(flashCookie)
-	if err != nil {
-		return nil
-	}
-	http.SetCookie(w, &http.Cookie{Name: flashCookie, Value: "", Path: Home, MaxAge: -1})
-	b, err := base64.RawURLEncoding.DecodeString(c.Value)
-	var f flashData
-	if err != nil || json.Unmarshal(b, &f) != nil || f.Text == "" {
-		return nil
-	}
-	if !strings.HasPrefix(f.NextHref, Home) {
-		f.Next, f.NextHref = "", ""
-	}
-	v := alert.VariantSuccess
-	if f.Variant == "danger" {
-		v = alert.VariantDanger
-	}
-	return &shell.Flash{Variant: v, Text: f.Text, Next: f.Next, NextHref: f.NextHref}
 }
 
 // back is where a dialog returns to: the page it was opened on (the dialog script's _return) when that is
@@ -298,11 +260,11 @@ func back(r *http.Request, fallback string) string {
 	return fallback
 }
 
-func done(w http.ResponseWriter, r *http.Request, to string, f flashData) {
+func done(w http.ResponseWriter, r *http.Request, to string, f shell.Flash) {
 	if f.Variant == "" {
-		f.Variant = "success"
+		f.Variant = alert.VariantSuccess
 	}
-	setFlash(w, f)
+	shell.SetFlash(w, r, f)
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
@@ -468,7 +430,7 @@ func (a *App) createCustomer(w http.ResponseWriter, r *http.Request) {
 		a.newCustomerWith(w, r, http.StatusUnprocessableEntity, in, errs)
 		return
 	}
-	done(w, r, customerURL(c.No), flashData{Text: "Kunde " + c.Name + " angelegt.", Next: "Ansprechpartner eintragen", NextHref: customerURL(c.No) + "#ansprechpartner"})
+	done(w, r, customerURL(c.No), shell.Flash{Text: "Kunde " + c.Name + " angelegt.", Next: "Ansprechpartner eintragen", NextHref: customerURL(c.No) + "#ansprechpartner"})
 }
 
 // dialogState is a failed save: which dialog, the message, the values entered and the errors per field
@@ -528,7 +490,7 @@ func (a *App) saveMaster(w http.ResponseWriter, r *http.Request) {
 		a.customerFailed(w, r, err, dialogMaster)
 		return
 	}
-	done(w, r, back(r, customerURL(no)), flashData{Text: "Stammdaten gespeichert."})
+	done(w, r, back(r, customerURL(no)), shell.Flash{Text: "Stammdaten gespeichert."})
 }
 
 func (a *App) customerFailed(w http.ResponseWriter, r *http.Request, err error, dialog string) {
@@ -545,7 +507,7 @@ func (a *App) saveContact(w http.ResponseWriter, r *http.Request) {
 		a.customerFailed(w, r, err, dialogContact)
 		return
 	}
-	done(w, r, back(r, customerURL(no)), flashData{Text: "Ansprechpartner gespeichert."})
+	done(w, r, back(r, customerURL(no)), shell.Flash{Text: "Ansprechpartner gespeichert."})
 }
 
 func (a *App) addNote(w http.ResponseWriter, r *http.Request) {
@@ -554,7 +516,7 @@ func (a *App) addNote(w http.ResponseWriter, r *http.Request) {
 		a.customerFailed(w, r, err, dialogNote)
 		return
 	}
-	done(w, r, back(r, customerURL(no)), flashData{Text: "Vermerk hinzugefügt."})
+	done(w, r, back(r, customerURL(no)), shell.Flash{Text: "Vermerk hinzugefügt."})
 }
 
 func (a *App) addFile(w http.ResponseWriter, r *http.Request) {
@@ -581,7 +543,7 @@ func (a *App) addFile(w http.ResponseWriter, r *http.Request) {
 		a.customerFailedWith(w, r, err, st)
 		return
 	}
-	done(w, r, back(r, customerURL(no)), flashData{Text: "Datei „" + f.Name + "“ hinzugefügt."})
+	done(w, r, back(r, customerURL(no)), shell.Flash{Text: "Datei „" + f.Name + "“ hinzugefügt."})
 }
 
 func (a *App) removeFile(w http.ResponseWriter, r *http.Request) {
@@ -591,7 +553,7 @@ func (a *App) removeFile(w http.ResponseWriter, r *http.Request) {
 		a.errorPage(w, r, http.StatusNotFound)
 		return
 	}
-	done(w, r, customerURL(no), flashData{Text: "Datei „" + f.Name + "“ entfernt."})
+	done(w, r, customerURL(no), shell.Flash{Text: "Datei „" + f.Name + "“ entfernt."})
 }
 
 func (a *App) customerFailedWith(w http.ResponseWriter, r *http.Request, err error, st dialogState) {
@@ -634,7 +596,7 @@ func (a *App) saveOffer(w http.ResponseWriter, r *http.Request) {
 		a.offerFailed(w, r, err, failed(dialogOffer, r, err))
 		return
 	}
-	done(w, r, back(r, offerURL(no)), flashData{Text: "Angebot gespeichert."})
+	done(w, r, back(r, offerURL(no)), shell.Flash{Text: "Angebot gespeichert."})
 }
 
 func (a *App) submitOffer(w http.ResponseWriter, r *http.Request) {
@@ -645,10 +607,10 @@ func (a *App) submitOffer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		done(w, r, offerURL(no), flashData{Variant: "danger", Text: err.Error()})
+		done(w, r, offerURL(no), shell.Flash{Variant: alert.VariantDanger, Text: err.Error()})
 		return
 	}
-	done(w, r, offerURL(no), flashData{Text: "Angebot " + o.No + " abgegeben.", Next: "Zu den Angeboten", NextHref: pathOffers})
+	done(w, r, offerURL(no), shell.Flash{Text: "Angebot " + o.No + " abgegeben.", Next: "Zu den Angeboten", NextHref: pathOffers})
 }
 
 func positionInput(r *http.Request) PositionInput {
@@ -662,7 +624,7 @@ func (a *App) addPosition(w http.ResponseWriter, r *http.Request) {
 		a.offerFailed(w, r, err, rowFailed(r, err, kindNewPosition, "", ""))
 		return
 	}
-	done(w, r, back(r, offerURL(no)), flashData{Text: "Position " + p.No + " hinzugefügt."})
+	done(w, r, back(r, offerURL(no)), shell.Flash{Text: "Position " + p.No + " hinzugefügt."})
 }
 
 func (a *App) savePosition(w http.ResponseWriter, r *http.Request) {
@@ -672,7 +634,7 @@ func (a *App) savePosition(w http.ResponseWriter, r *http.Request) {
 		a.offerFailed(w, r, err, rowFailed(r, err, kindPosition, id, a.positionNo(no, id)))
 		return
 	}
-	done(w, r, back(r, offerURL(no)), flashData{Text: "Position " + p.No + " gespeichert."})
+	done(w, r, back(r, offerURL(no)), shell.Flash{Text: "Position " + p.No + " gespeichert."})
 }
 
 // positionNo is the stored number of a position, for messages.
@@ -693,7 +655,7 @@ func (a *App) deletePosition(w http.ResponseWriter, r *http.Request) {
 		a.offerFailed(w, r, err, failed(dialogPositions, r, err))
 		return
 	}
-	done(w, r, back(r, offerURL(no)), flashData{Text: "Position " + p.No + " gelöscht."})
+	done(w, r, back(r, offerURL(no)), shell.Flash{Text: "Position " + p.No + " gelöscht."})
 }
 
 func (a *App) states(w http.ResponseWriter, r *http.Request) { a.statesWith(w, r, 0, dialogState{}) }
@@ -721,9 +683,9 @@ func (a *App) withdraw(w http.ResponseWriter, r *http.Request) {
 	case errors.As(err, &errs):
 		a.statesWith(w, r, http.StatusUnprocessableEntity, failed(dialogWithdraw, r, err))
 	case err != nil:
-		done(w, r, pathStates, flashData{Variant: "danger", Text: err.Error()})
+		done(w, r, pathStates, shell.Flash{Variant: alert.VariantDanger, Text: err.Error()})
 	default:
-		done(w, r, pathStates, flashData{Text: "Abgabe von " + o.No + " zurückgenommen; der Grund steht in den Vermerken des Kunden.", Next: "Zum Angebot", NextHref: offerURL(o.No)})
+		done(w, r, pathStates, shell.Flash{Text: "Abgabe von " + o.No + " zurückgenommen; der Grund steht in den Vermerken des Kunden.", Next: "Zum Angebot", NextHref: offerURL(o.No)})
 	}
 }
 
@@ -734,9 +696,9 @@ func (a *App) deleteCustomer(w http.ResponseWriter, r *http.Request) {
 	case errors.As(err, &errs):
 		a.statesWith(w, r, http.StatusUnprocessableEntity, failed(dialogDelete, r, err))
 	case errors.Is(err, ErrNotFound):
-		done(w, r, pathStates, flashData{Variant: "danger", Text: "Diesen Kunden gibt es nicht mehr. „Beispieldaten zurücksetzen“ legt ihn wieder an."})
+		done(w, r, pathStates, shell.Flash{Variant: alert.VariantDanger, Text: "Diesen Kunden gibt es nicht mehr. „Beispieldaten zurücksetzen“ legt ihn wieder an."})
 	default:
-		done(w, r, pathStates, flashData{Text: "Kunde " + c.Name + " endgültig gelöscht.", Next: "Zu den Kunden", NextHref: pathCustomers})
+		done(w, r, pathStates, shell.Flash{Text: "Kunde " + c.Name + " endgültig gelöscht.", Next: "Zu den Kunden", NextHref: pathCustomers})
 	}
 }
 
@@ -747,7 +709,7 @@ func (a *App) toggleDemo(w http.ResponseWriter, r *http.Request) {
 	if on {
 		text = "Der Hinweis „Demo-Instanz“ ist an und steht jetzt auf jeder Seite."
 	}
-	done(w, r, pathStates, flashData{Text: text})
+	done(w, r, pathStates, shell.Flash{Text: text})
 }
 
 // lateFigures is the part of B-07 that comes after the page (GS-64).
@@ -763,12 +725,12 @@ func (a *App) toggleReadOnly(w http.ResponseWriter, r *http.Request) {
 	if on {
 		text = "Nur lesen ist an: Alle Knöpfe zum Bearbeiten sind ausgeblendet."
 	}
-	done(w, r, pathStates, flashData{Text: text})
+	done(w, r, pathStates, shell.Flash{Text: text})
 }
 
 func (a *App) reset(w http.ResponseWriter, r *http.Request) {
 	a.store.Reset()
-	done(w, r, back(r, Home), flashData{Text: "Beispieldaten zurückgesetzt."})
+	done(w, r, back(r, Home), shell.Flash{Text: "Beispieldaten zurückgesetzt."})
 }
 
 func (a *App) brand(w http.ResponseWriter, r *http.Request) {
@@ -811,20 +773,20 @@ func (a *App) requests(w http.ResponseWriter, r *http.Request) {
 // search and page (listpage.Return).
 func (a *App) discardMany(w http.ResponseWriter, r *http.Request) {
 	nos := listpage.Selected(r)
-	back := func(f flashData) {
+	back := func(f shell.Flash) {
 		if f.Variant == "" {
-			f.Variant = "success"
+			f.Variant = alert.VariantSuccess
 		}
-		setFlash(w, f)
+		shell.SetFlash(w, r, f)
 		listpage.Return(w, r, pathRequests)
 	}
 	if len(nos) == 0 {
-		back(flashData{Variant: "danger", Text: "Es ist keine Anfrage ausgewählt."})
+		back(shell.Flash{Variant: alert.VariantDanger, Text: "Es ist keine Anfrage ausgewählt."})
 		return
 	}
 	done, skipped, err := a.store.DiscardMany(nos, r.PostFormValue("reason"))
 	if err != nil {
-		back(flashData{Variant: "danger", Text: reasonError(err)})
+		back(shell.Flash{Variant: alert.VariantDanger, Text: reasonError(err)})
 		return
 	}
 	text := itoa(done) + " Vorschläge verworfen; nichts wurde gesendet."
@@ -834,7 +796,7 @@ func (a *App) discardMany(w http.ResponseWriter, r *http.Request) {
 	if skipped > 0 {
 		text += " Schon entschieden: " + itoa(skipped) + "."
 	}
-	back(flashData{Text: text})
+	back(shell.Flash{Text: text})
 }
 
 func (a *App) request(w http.ResponseWriter, r *http.Request) { a.requestWith(w, r, 0, dialogState{}) }
@@ -866,9 +828,9 @@ func (a *App) sendReply(w http.ResponseWriter, r *http.Request) {
 	case errors.As(err, &errs):
 		a.requestWith(w, r, http.StatusUnprocessableEntity, failed("antwort", r, err))
 	case err != nil:
-		done(w, r, requestURL(no), flashData{Variant: "danger", Text: err.Error()})
+		done(w, r, requestURL(no), shell.Flash{Variant: alert.VariantDanger, Text: err.Error()})
 	default:
-		done(w, r, requestURL(no), flashData{Text: "Antwort an " + a.customerNames()[q.Customer] + " gesendet.", Next: "Zur nächsten Anfrage", NextHref: pathRequests + "?stand=" + string(RequestOpen)})
+		done(w, r, requestURL(no), shell.Flash{Text: "Antwort an " + a.customerNames()[q.Customer] + " gesendet.", Next: "Zur nächsten Anfrage", NextHref: pathRequests + "?stand=" + string(RequestOpen)})
 	}
 }
 
@@ -882,9 +844,9 @@ func (a *App) discard(w http.ResponseWriter, r *http.Request) {
 	case errors.As(err, &errs):
 		a.requestWith(w, r, http.StatusUnprocessableEntity, failed(dialogDiscard, r, err))
 	case err != nil:
-		done(w, r, requestURL(no), flashData{Variant: "danger", Text: err.Error()})
+		done(w, r, requestURL(no), shell.Flash{Variant: alert.VariantDanger, Text: err.Error()})
 	default:
-		done(w, r, requestURL(no), flashData{Text: "Vorschlag verworfen; nichts wurde gesendet.", Next: "Zur nächsten Anfrage", NextHref: pathRequests + "?stand=" + string(RequestOpen)})
+		done(w, r, requestURL(no), shell.Flash{Text: "Vorschlag verworfen; nichts wurde gesendet.", Next: "Zur nächsten Anfrage", NextHref: pathRequests + "?stand=" + string(RequestOpen)})
 	}
 }
 
