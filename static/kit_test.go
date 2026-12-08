@@ -1,7 +1,9 @@
 package static
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -19,6 +21,15 @@ func TestWithKitCSS(t *testing.T) {
 	w := get(t, d, d.URL(KitCSS), "Accept-Encoding", "gzip")
 	if w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/css") || w.Header().Get("Content-Encoding") != "gzip" {
 		t.Fatalf("kit.css: %d %v", w.Code, w.Header())
+	}
+	if zr, err := gzip.NewReader(w.Body); err != nil {
+		t.Error(err)
+	} else if b, _ := io.ReadAll(zr); string(b) != csp.All() {
+		t.Error("kit.css gzip content wrong")
+	}
+	if w := get(t, d, d.URL(KitCSS), "Accept-Encoding", "br, gzip"); w.Header().Get("Content-Encoding") != "gzip" ||
+		!strings.HasSuffix(w.Header().Get("ETag"), `-gz"`) || w.Header().Get("Vary") != "Accept-Encoding" {
+		t.Errorf("kit.css with br accepted: %v", w.Header())
 	}
 	css := csp.All()
 	for _, name := range []string{"/* sidebar */", "/* blocks/shell */", "/* icon */"} {

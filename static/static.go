@@ -1,5 +1,5 @@
 // Package static serves an app's own static files fast: with a version in the path and a year of cache,
-// with an ETag for revalidation, and compressed once in memory (brotli, gzip). It is the alternative to
+// with an ETag for revalidation, and sent precompressed (brotli, gzip files written by cmd/static). It is the alternative to
 // loading Tabler from jsDelivr (package assets) for apps that serve Tabler themselves: Tabler's CSS and JS,
 // a subset of the icon webfont with only the icons the app uses (cmd/static), and the app's own files.
 //
@@ -24,9 +24,15 @@
 //     and a short cache ([CacheUnversioned]). With ?v=<hash of the file> (at least 12 hex digits of the
 //     SHA-256 of its content) it is immutable like a versioned address.
 //
-// Text files (CSS, JS, SVG, JSON …) are compressed once on first use: gzip at once, brotli in the
-// background (gzip is sent until brotli is ready). Fonts (woff2) and images are compressed already and
-// are sent as they are. Responses already compressed here pass through compress.Handler unchanged.
+// Compression: "go tool static" writes a .br and a .gz file next to each compressible file (CSS, JS, SVG,
+// JSON, text) of the bundle at build time; they are embedded with the bundle, never served under their own
+// address, and sent to clients that accept them (brotli first, then gzip) with Content-Encoding and Vary.
+// The program links no brotli encoder, and the first response after the start is already brotli. A text
+// file without siblings is compressed with gzip from the standard library on first use (brotli is not
+// available then); kit.css (WithKitCSS) is generated at run time and always compressed that way, once.
+// Fonts (woff2) and images are compressed already and are sent as they are. Responses already compressed
+// here pass through compress.Handler unchanged. "go tool static -check" fails when a sibling is missing
+// or does not match its file: a stale sibling would be sent as the file.
 //
 // Measured in an app with Tabler, the icon subset and one font (phone at 4 Mbit/s, 100 ms RTT): the
 // first visit of a page went from 1.9 MB in 4.3 s (served uncompressed, without cache headers, the whole
@@ -46,10 +52,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
-
-	"github.com/andybalholm/brotli"
 
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/internal/csp"
@@ -94,8 +97,8 @@ type Files struct {
 
 type file struct {
 	raw  []byte
-	gz   []byte                 // nil: not compressed
-	br   atomic.Pointer[[]byte] // nil until brotli is ready (or never, when not compressed)
+	gz   []byte // nil: not sent compressed with gzip
+	br   []byte // nil: no brotli sibling
 	typ  string
 	etag string // without quotes: hash of the content
 }
@@ -172,6 +175,9 @@ func (d *Files) load() {
 			if err != nil || e.IsDir() {
 				return err
 			}
+			if isSibling(d.fsys, p) {
+				return nil // read with its file below
+			}
 			b, err := fs.ReadFile(d.fsys, p)
 			if err != nil {
 				return err
@@ -179,8 +185,12 @@ func (d *Files) load() {
 			h := sha256.Sum256(b)
 			f := &file{raw: b, typ: contentType(p), etag: hex.EncodeToString(h[:8])}
 			if compressible[path.Ext(p)] {
-				if gz := gzipped(b); len(gz) < len(b)*9/10 {
-					f.gz = gz
+				f.br, _ = fs.ReadFile(d.fsys, p+".br")
+				f.gz, _ = fs.ReadFile(d.fsys, p+".gz")
+				if f.br == nil && f.gz == nil { // no siblings (the tool was not run): gzip once
+					if gz := gzipped(b); len(gz) < len(b)*9/10 {
+						f.gz = gz
+					}
 				}
 			}
 			d.files[p] = f
@@ -200,17 +210,20 @@ func (d *Files) load() {
 			h.Write([]byte(n + "\x00" + d.files[n].etag + "\x00"))
 		}
 		d.version = hex.EncodeToString(h.Sum(nil))[:12]
-		go func() { // brotli takes about a second for Tabler; until then gzip is sent
-			for _, n := range names {
-				if f := d.files[n]; f.gz != nil {
-					br := brotlied(f.raw)
-					if len(br) < len(f.gz) {
-						f.br.Store(&br)
-					}
-				}
-			}
-		}()
 	})
+}
+
+// isSibling reports whether p is the .br or .gz file of a compressible file of the bundle.
+func isSibling(fsys fs.FS, p string) bool {
+	base, ok := strings.CutSuffix(p, ".br")
+	if !ok {
+		base, ok = strings.CutSuffix(p, ".gz")
+	}
+	if !ok || !compressible[path.Ext(base)] {
+		return false
+	}
+	_, err := fs.Stat(fsys, base)
+	return err == nil
 }
 
 func without(names []string, n string) []string {
@@ -231,13 +244,9 @@ func (d *Files) loadKit() {
 		csp.Freeze(true)
 		b := []byte(csp.All())
 		h := sha256.Sum256(b)
-		f := &file{raw: b, gz: gzipped(b), typ: contentType(KitCSS), etag: hex.EncodeToString(h[:8])}
-		d.kitFile = f
-		go func() {
-			if br := brotlied(f.raw); len(br) < len(f.gz) {
-				f.br.Store(&br)
-			}
-		}()
+		// Generated at run time: gzip from the standard library, once (about 54 KB). The brotli encoder
+		// would add 0.8 MB to every program that links this package.
+		d.kitFile = &file{raw: b, gz: gzipped(b), typ: contentType(KitCSS), etag: hex.EncodeToString(h[:8])}
 	})
 }
 
@@ -264,14 +273,6 @@ func contentType(p string) string {
 func gzipped(b []byte) []byte {
 	var buf bytes.Buffer
 	w, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
-	_, _ = w.Write(b)
-	_ = w.Close()
-	return buf.Bytes()
-}
-
-func brotlied(b []byte) []byte {
-	var buf bytes.Buffer
-	w := brotli.NewWriterLevel(&buf, brotli.BestCompression)
 	_, _ = w.Write(b)
 	_ = w.Close()
 	return buf.Bytes()
@@ -371,14 +372,13 @@ func (d *Files) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", f.typ)
 	h.Set("X-Content-Type-Options", "nosniff")
 	body, etag := f.raw, f.etag
-	if f.gz != nil {
+	if f.gz != nil || f.br != nil {
 		h.Add("Vary", "Accept-Encoding")
-		br := f.br.Load()
 		switch {
-		case br != nil && accepts(r, "br"):
-			body, etag = *br, etag+"-br"
+		case f.br != nil && accepts(r, "br"):
+			body, etag = f.br, etag+"-br"
 			h.Set("Content-Encoding", "br")
-		case accepts(r, "gzip"):
+		case f.gz != nil && accepts(r, "gzip"):
 			body, etag = f.gz, etag+"-gz"
 			h.Set("Content-Encoding", "gzip")
 		}

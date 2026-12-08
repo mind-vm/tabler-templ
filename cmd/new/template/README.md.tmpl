@@ -25,6 +25,6 @@ and reloads the browser on every change.
 | `views/dashboard.templ` | metric cards (`blocks/metric`) and charts (`chart`) |
 | `views/projects.templ` | list with search, filter and pages (`blocks/listpage`), create page (`blocks/create`), detail page with an edit dialog that reopens after a failed save (`blocks/detail`) |
 
-Tabler is loaded from jsDelivr (`assets.Head`, `assets.Scripts`); created with `-self-host`, it is served from the app instead (`static.Head`, `static.Scripts`; `go tool static` and `cmd/vendor` fill `static/`). The components and blocks are listed in
+Tabler is loaded from jsDelivr (`assets.Head`, `assets.Scripts`); created with `-self-host`, it is served from the app instead (`static.Head`, `static.Scripts`; `go tool static` and `cmd/vendor` fill `static/`; `go tool static` also writes the `.br`/`.gz` files that are served, `go tool static -compress` after changing a file there). The components and blocks are listed in
 tabler-templ's README; its demo (`go run github.com/mind-vm/tabler-templ/cmd/demo@latest`) rebuilds every
 page of the Tabler preview.
