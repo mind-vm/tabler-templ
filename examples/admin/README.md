@@ -11,7 +11,8 @@ built in small pull requests; this is what exists so far.
 | Done | Part |
 |---|---|
 | A-1 | Module, schema, domain rules, seed, frame, error pages (this README) |
-| later | A-2 sign-in and roles, A-3 order list, A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
+| A-2 | Sign-in (authit, sessions in SQLite), roles, read-only notice, language menu |
+| later | A-3 order list, A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
 
 It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
 SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
@@ -39,7 +40,7 @@ go run . -seed=false -reset               # an empty shop: shows the empty state
 The seed is deterministic: the same `-today` gives the same customers, products and orders. Without the flag the
 orders end on the real day, so the dashboard looks alive; tests and screenshots always set it.
 
-Demo accounts (they sign in from A-2 on; the password is `kontor`):
+Demo accounts (also listed on the sign-in page; the password is `kontor-demo-2026`, authit wants 12 characters at least):
 
 | Account | Role | May |
 |---|---|---|
@@ -62,12 +63,14 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `internal/store/migrate.go` | the migration runner (`schema_migrations`) |
 | `internal/store/queries/` | the fixed queries, one file per area; sqlc turns them into Go |
 | `internal/store/db/` | the generated sqlc code: do not edit, run `go tool sqlc generate` |
+| `internal/accounts/` | sign-in with authit: password check, server-side sessions (cookie `kontor_session`), `From(ctx)` for the signed-in user, the auth middleware; binds the demo accounts |
+| `web/signin/` | the sign-in page with the demo accounts, `POST /signin`, `POST /signout` |
 | `internal/store/seed.go` | the deterministic demo data and the demo accounts |
 | `internal/store/store.go` | opening SQLite (WAL, foreign keys), `Store` implements `shop.Store` |
 | `internal/i18n/i18n.go` | all texts of the app in English and German, and the test that none is missing |
 | `sqlc.yaml` | the sqlc configuration (engine `sqlite`, no shared interface) |
 | `web/frame/frame.templ` | the frame: head, sidebar with the areas, the empty state of an area |
-| `web/frame/frame.go` | `Frame.Render`, the 404, 403 and 500 pages, panic recovery |
+| `web/frame/frame.go` | `Frame.Render` (user menu, flash, read-only notice, language menu), `Allow`/`Require` (role check), the 404, 403 and 500 pages, panic recovery |
 | `web/dashboard/routes.go` | the start page (A-7) |
 | `web/orders/routes.go` | orders (A-3, A-4) |
 | `web/products/routes.go` | products (A-5) |
@@ -88,7 +91,7 @@ static/                    self-hosted Tabler and icons
 ```
 
 Every request goes through: compress, cross-origin protection (CSRF), Content-Security-Policy with a nonce,
-language (`Accept-Language`; a language menu follows in A-2), page metadata, panic recovery, and (A-2) sign-in.
+language (the menu's cookie, else `Accept-Language`), page metadata, panic recovery and sign-in (the auth layer).
 
 ## Work on it
 

@@ -59,7 +59,18 @@ type Texts struct {
 	Problem struct {
 		Required, TooLong, SKUFormat, Price, Stock string
 	}
-	ReadOnly string // the notice for the viewer role (A-2)
+	ReadOnly string // the notice for the viewer role
+
+	// Auth are the texts of sign-in, sign-out and the user menu.
+	Auth struct {
+		Title                             string // heading of the sign-in page
+		Invalid, Locked                   string // the field error after a failed attempt
+		EmailRequired, PasswordRequired   string
+		SignedIn                          string // flash, takes the person's name (%s)
+		SignedOut                         string // flash on the sign-in page
+		SignOut, UserMenu                 string // the menu item, and the aria-label of the user button
+		DemoTitle, DemoText, DemoPassword string // the card with the demo accounts
+	}
 }
 
 // AreaTexts is what the placeholder page of an area says.
@@ -79,9 +90,9 @@ func For(l locale.Locale) *Texts {
 // T returns the texts for the locale in ctx (locale.With).
 func T(ctx context.Context) *Texts { return For(locale.From(ctx)) }
 
-// Pick returns the locale of a request's Accept-Language header: English or German, English as fallback.
-// TODO(A-2): replace by locale.Pick(cookie, Locales...) once K-2 has landed, so a language menu's choice wins.
-func Pick(acceptLanguage string) locale.Locale { return locale.Match(acceptLanguage, Locales...) }
+// LangCookie is the cookie that remembers the language menu's choice (locale.Pick reads it, locale.Switch
+// writes it); without it the request's Accept-Language header decides.
+const LangCookie = "lang"
 
 var en = Texts{
 	AppName:     "Kontor",
@@ -139,4 +150,18 @@ func init() {
 	de.Problem.Required, de.Problem.TooLong = "Bitte füllen Sie dieses Feld aus.", "Das ist zu lang."
 	de.Problem.SKUFormat, de.Problem.Price = "Buchstaben und Ziffern, ein Bindestrich und eine Nummer, z. B. KAF-100.", "Geben Sie einen Betrag wie 12,50 ein."
 	de.Problem.Stock = "Geben Sie eine ganze Zahl ein, null oder mehr."
+
+	en.Auth.Title = "Sign in to Kontor"
+	en.Auth.Invalid, en.Auth.Locked = "The e-mail address or the password is wrong.", "Too many attempts. Please wait a moment and try again."
+	en.Auth.EmailRequired, en.Auth.PasswordRequired = "Please enter your e-mail address.", "Please enter your password."
+	en.Auth.SignedIn, en.Auth.SignedOut = "Signed in as %s.", "You are signed out."
+	en.Auth.SignOut, en.Auth.UserMenu = "Sign out", "Account menu"
+	en.Auth.DemoTitle, en.Auth.DemoText, en.Auth.DemoPassword = "Demo accounts", "Every account has its own role. All of them use the password", "Password"
+
+	de.Auth.Title = "Bei Kontor anmelden"
+	de.Auth.Invalid, de.Auth.Locked = "E-Mail-Adresse oder Passwort ist falsch.", "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut."
+	de.Auth.EmailRequired, de.Auth.PasswordRequired = "Bitte geben Sie Ihre E-Mail-Adresse ein.", "Bitte geben Sie Ihr Passwort ein."
+	de.Auth.SignedIn, de.Auth.SignedOut = "Angemeldet als %s.", "Sie sind abgemeldet."
+	de.Auth.SignOut, de.Auth.UserMenu = "Abmelden", "Kontomenü"
+	de.Auth.DemoTitle, de.Auth.DemoText, de.Auth.DemoPassword = "Demo-Konten", "Jedes Konto hat eine andere Rolle. Alle haben das Passwort", "Passwort"
 }

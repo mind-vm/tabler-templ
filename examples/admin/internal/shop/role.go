@@ -72,3 +72,14 @@ func (r Role) CanMove(from, to OrderStatus) bool {
 	a, ok := ActionFor(to)
 	return ok && r.Can(a)
 }
+
+// ReadOnly reports whether r may change nothing at all, so the app tells the person so (a notice above every
+// page) instead of letting them find out button by button.
+func (r Role) ReadOnly() bool {
+	for _, a := range Actions {
+		if r.Can(a) {
+			return false
+		}
+	}
+	return true
+}
