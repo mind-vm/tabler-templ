@@ -1,0 +1,82 @@
+package frame
+
+import (
+	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/empty"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/sidebar"
+	"github.com/mind-vm/tabler-templ/static"
+	"net/http"
+)
+
+// head is Tabler and the icon subset from the bundle (nothing from a CDN, AD-15), Tabler's theme script that
+// keeps the chosen color mode, and the app's own stylesheet.
+templ head(f *Frame) {
+	@static.Head(f.Files, assets.Props{})
+	@static.Theme(f.Files)
+	<link rel="icon" href="data:,"/>
+	<link rel="stylesheet" href={ f.Files.URL("kontor.css") }/>
+}
+
+templ brand() {
+	<a href={ templ.URL(PathDashboard) } class="kontor-brand" aria-label={ i18n.T(ctx).AppName }>
+		<span class="avatar avatar-sm kontor-logo">K</span>
+		<span class="kontor-brand-name">{ i18n.T(ctx).AppName }</span>
+	</a>
+}
+
+func areaIcon(a Area) string {
+	switch a {
+	case AreaOrders:
+		return "ti-shopping-cart"
+	case AreaProducts:
+		return "ti-package"
+	case AreaCustomers:
+		return "ti-users"
+	}
+	return "ti-layout-dashboard"
+}
+
+// headerActions is the right side of the header: the color mode toggle. TODO(K-2): the language menu;
+// TODO(A-2): the signed-in user stays in the sidebar's foot (sidebar.User), not here.
+templ headerActions(r *http.Request) {
+	@layout.ThemeToggle(layout.ThemeToggleProps{URL: r.URL})
+}
+
+// sidebarOf is the navigation (TODO(A-2): a sidebar.Footer with sidebar.User, the signed-in person, their role
+// and the sign-out form): the dashboard, the shop (orders, customers) and the catalog (products). The open
+// orders count on the orders entry, the one number a clerk looks for first.
+templ sidebarOf(f *Frame, active Area, open int) {
+	{{ t := i18n.T(ctx) }}
+	@sidebar.Sidebar(sidebar.Props{ID: "sidebar", Label: t.MainNav}) {
+		@sidebar.Header() {
+			@sidebar.Brand(sidebar.BrandProps{Href: PathDashboard, Title: t.AppName, Subtitle: t.Tagline, Logo: logo()})
+		}
+		@sidebar.Content() {
+			@sidebar.Group(sidebar.GroupProps{}) {
+				@sidebar.Item(sidebar.ItemProps{Href: PathDashboard, Icon: areaIcon(AreaDashboard), Label: t.Nav.Dashboard, Active: active == AreaDashboard})
+			}
+			@sidebar.Group(sidebar.GroupProps{Label: t.Nav.Shop}) {
+				@sidebar.Item(sidebar.ItemProps{Href: PathOrders, Icon: areaIcon(AreaOrders), Label: t.Nav.Orders, Active: active == AreaOrders, Count: open})
+				@sidebar.Item(sidebar.ItemProps{Href: PathCustomers, Icon: areaIcon(AreaCustomers), Label: t.Nav.Customers, Active: active == AreaCustomers})
+			}
+			@sidebar.Group(sidebar.GroupProps{Label: t.Nav.Catalog}) {
+				@sidebar.Item(sidebar.ItemProps{Href: PathProducts, Icon: areaIcon(AreaProducts), Label: t.Nav.Products, Active: active == AreaProducts})
+			}
+		}
+	}
+}
+
+templ logo() {
+	<span class="avatar avatar-sm kontor-logo">K</span>
+}
+
+// soon is the empty state of an area whose page is not built yet.
+templ soon(icon, text string) {
+	<div class="card">
+		<div class="card-body">
+			@empty.Empty(empty.Props{Icon: icon, Title: i18n.T(ctx).Soon.Title, Subtitle: text, Attributes: templ.Attributes{"data-empty": "soon"}})
+		</div>
+	</div>
+}

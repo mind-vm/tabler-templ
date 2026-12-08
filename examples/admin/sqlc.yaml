@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: internal/store/migrations
+    queries: internal/store/queries
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        # No emit_interface: parallel PRs add their own query files without touching a shared querier.go (AD-6).
+        emit_empty_slices: true

@@ -8,7 +8,7 @@ Guide for agents that change this repository (`github.com/mind-vm/tabler-templ`:
 - `blocks/*`: composed parts of the Tabler preview and the module's own blocks (`shell`, `listpage`, `detail`, ...).
 - `htmx`, `locale`, `kit`, `assets`, `static`, `cdn`, `compress`, `theme`, `themes`, `mcpapp`: support packages. Plugin packages (`datepicker`, `selectbox`, ...) wrap JavaScript libraries; their pinned versions live in `versions/versions.go`.
 - `cmd/demo` rebuilds the Tabler preview page by page; `cmd/new` is the starter kit (templates in `cmd/new/template`); `cmd/static` and `cmd/vendor` prepare self-hosted assets.
-- `examples/*`: `crud`, `reference`, `copilot`, `mcpapp` are packages of the root module; `examples/mcpserver` is a nested module (own `go.mod`, official MCP Go SDK), so `go test ./...` at the root does not build it.
+- `examples/*`: `crud`, `reference`, `copilot`, `mcpapp` are packages of the root module; `examples/mcpserver` (official MCP Go SDK) and `examples/admin` (Kontor, a back office on SQLite, plan in #214) are nested modules (own `go.mod`), so `go test ./...` at the root does not build them.
 - `internal/catalog`: the checklist of the port (every Tabler component, block and preview page with its status). `internal/csp` and `internal/plugin` render nonced scripts and styles; `internal/tools/*` regenerate data from Tabler's sources.
 - `docs/`: guides (`mcp-apps.md`) and `docs/screenshots` (README images, list in `docs/screenshots/pages.txt`). `scripts/`: screenshots, Tabler update.
 - Root: `README.md` (human docs), `llms.txt` (agent docs for app builders), `ROADMAP.md` (generated), `CHANGELOG.md`.
@@ -31,7 +31,7 @@ go vet ./...
 go test ./...                          # full suite, includes the slow examples/reference tests
 ```
 
-CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite.
+CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver` and `examples/admin`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite. For `examples/admin` also run locally: `go tool templ generate && go tool sqlc generate && git diff --exit-code .` and `scripts/admin.sh` (browser check; its README is the guide).
 
 Browser checks need Node and a Chromium for Playwright (`CHROMIUM=/path/to/chrome`; the only place that uses Node):
 

@@ -1,0 +1,128 @@
+# Kontor: a back office built with tabler-templ
+
+Kontor is the back office of an online shop, seen from the inside: staff sign in, work through orders, edit
+products, look at customers and watch a dashboard. It is the example that shows how the blocks of this
+module work **together** on a real database: `shell`, `sidebar`, `listpage`, `detail`, `form`, `locale`,
+`meta`, a strict Content-Security-Policy, German and English.
+
+The plan and the decisions are in [issue #214](https://github.com/mind-vm/tabler-templ/issues/214). The app is
+built in small pull requests; this is what exists so far.
+
+| Done | Part |
+|---|---|
+| A-1 | Module, schema, domain rules, seed, frame, error pages (this README) |
+| later | A-2 sign-in and roles, A-3 order list, A-4 order detail, A-5 products, A-6 customers, A-7 dashboard |
+
+It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
+SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
+build it, and `go run github.com/mind-vm/tabler-templ/examples/admin@latest` does not work (the `replace`): clone
+the repository.
+
+## Run it
+
+```sh
+cd examples/admin
+go run .                                  # http://127.0.0.1:8390, data/kontor.db with 120 days of demo data
+go run . -today 2026-11-15 -reset         # a fixed "today": the same figures and screenshots every day
+go run . -addr 0.0.0.0:8390               # reachable from other machines
+go run . -seed=false -reset               # an empty shop: shows the empty states
+```
+
+| Flag | Meaning |
+|---|---|
+| `-addr` | address to listen on, default `127.0.0.1:8390` |
+| `-db` | SQLite file, default `data/kontor.db` (`data/` is not in git) |
+| `-reset` | delete the database first |
+| `-seed` | fill an **empty** database with the demo data, default on |
+| `-today` | the day to treat as today (`YYYY-MM-DD`). The seed ends on that day, and so will the dashboard |
+
+The seed is deterministic: the same `-today` gives the same customers, products and orders. Without the flag the
+orders end on the real day, so the dashboard looks alive; tests and screenshots always set it.
+
+Demo accounts (they sign in from A-2 on; the password is `kontor`):
+
+| Account | Role | May |
+|---|---|---|
+| `ada@kontor.test` | admin | everything, including refunds |
+| `grace@kontor.test` | staff | move orders forward, cancel, edit and create products |
+| `alan@kontor.test` | viewer | look, change nothing |
+
+## Where to look (Wo nachsehen)
+
+A test (`readme_test.go`) checks that every path in the first column exists.
+
+| Path | What is there |
+|---|---|
+| `main.go` | flags (`-addr`, `-db`, `-reset`, `-seed`, `-today`), start and shutdown |
+| `app.go` | `Config`, `New`, the routes and the middleware chain, the Content-Security-Policy |
+| `internal/shop/status.go` | the order status machine (`OrderStatus.Next`, `CanMoveTo`) and `shop.Store`, the interface the handlers use |
+| `internal/shop/role.go` | roles and what each may do (`Role.Can`, `Role.CanMove`) |
+| `internal/shop/product.go` | product validation and reading prices (`ProductInput.Validate`, `ParseCents`) |
+| `internal/store/migrations/` | the schema, forward-only SQL files, applied at start |
+| `internal/store/migrate.go` | the migration runner (`schema_migrations`) |
+| `internal/store/queries/` | the fixed queries, one file per area; sqlc turns them into Go |
+| `internal/store/db/` | the generated sqlc code: do not edit, run `go tool sqlc generate` |
+| `internal/store/seed.go` | the deterministic demo data and the demo accounts |
+| `internal/store/store.go` | opening SQLite (WAL, foreign keys), `Store` implements `shop.Store` |
+| `internal/i18n/i18n.go` | all texts of the app in English and German, and the test that none is missing |
+| `sqlc.yaml` | the sqlc configuration (engine `sqlite`, no shared interface) |
+| `web/frame/frame.templ` | the frame: head, sidebar with the areas, the empty state of an area |
+| `web/frame/frame.go` | `Frame.Render`, the 404, 403 and 500 pages, panic recovery |
+| `web/dashboard/routes.go` | the start page (A-7) |
+| `web/orders/routes.go` | orders (A-3, A-4) |
+| `web/products/routes.go` | products (A-5) |
+| `web/customers/routes.go` | customers (A-6) |
+| `static/` | Tabler, the icon subset and `kontor.css`, served by the app itself |
+| `../../scripts/admin.sh` | the browser check: both widths, no sideways scroll, no console errors, nothing from outside |
+
+## Layout
+
+```
+main.go, app.go            flags, routes, middleware
+internal/shop/             the rules, no SQL, no HTTP (tested without a database)
+internal/store/            SQLite: migrations, sqlc queries, seed
+internal/i18n/             the texts, en and de
+web/frame/                 the shell around every page, error pages
+web/<area>/                one package per area, each with Register(mux, frame)
+static/                    self-hosted Tabler and icons
+```
+
+Every request goes through: compress, cross-origin protection (CSRF), Content-Security-Policy with a nonce,
+language (`Accept-Language`; a language menu follows in A-2), page metadata, panic recovery, and (A-2) sign-in.
+
+## Work on it
+
+**Change the schema.** Add `internal/store/migrations/0002_<what>.sql`; never edit an applied file. The runner
+applies new files at start and records them in `schema_migrations`. Then add or change a query in
+`internal/store/queries/` and run `go tool sqlc generate`.
+
+**Dynamic lists** (filters, sort) are written by hand over `Store.DB` in the PRs that need them, because sqlc cannot
+express a `WHERE` and `ORDER BY` that change per request. `listpage.OrderSQL` takes an allow-list, which is
+the protection against SQL injection.
+
+**Texts.** Add the field to `i18n.Texts` and set it in both languages; `TestComplete` fails when one is empty
+and `TestGermanIsTranslated` when German is a copy of English.
+
+**Self-hosted files.** After using an icon that the bundle does not have yet:
+
+```sh
+go tool static -out static -css tabler ./...     # fetches Tabler, cuts the icon font to the icons used
+go tool static -check -out static ./...          # fails when a used icon is missing, no network
+```
+
+**Generated code.** `go tool templ generate` (same templ version as the root module) and
+`go tool sqlc generate`; both must leave no diff.
+
+## Checks
+
+```sh
+# repository root
+go vet ./... && go test ./...
+# examples/admin
+go tool templ generate && go tool sqlc generate && git diff --exit-code .
+go vet ./... && go test ./...
+scripts/admin.sh                                  # browser check from the root; Node and Chromium (CHROMIUM=/path)
+```
+
+CI builds, vets and tests the module (`cd examples/admin && go vet ./... && go test ./...`); the generated-code
+and browser checks run locally.
