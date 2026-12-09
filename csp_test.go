@@ -132,7 +132,7 @@ func TestNonceSource(t *testing.T) {
 
 var inlineHandler = regexp.MustCompile(`\son[a-z]+\s*=\s*["'{]`)
 
-// TestNoInlineHandlers checks the packages and examples (not the demo): no onclick=, onsubmit= …, which a
+// TestNoInlineHandlers checks the packages, examples and the starter kit's templates (not the demo): no onclick=, onsubmit= …, which a
 // Content-Security-Policy blocks and hx-boost skips. A question before a form is sent is data-kit-confirm
 // (rowedit.Script), a typed confirmation detail.TypedConfirm (found by Buchhalter: return confirm(…) in
 // onsubmit was passed over).
@@ -148,7 +148,9 @@ func TestNoInlineHandlers(t *testing.T) {
 			}
 			return nil
 		}
-		if !(strings.HasSuffix(path, ".templ") || strings.HasSuffix(path, ".html")) {
+		// The starter kit's templates (cmd/new/template) end in .tmpl; they become an app's own code.
+		name := strings.TrimSuffix(path, ".tmpl")
+		if !(strings.HasSuffix(name, ".templ") || strings.HasSuffix(name, ".html")) {
 			return nil
 		}
 		b, err := os.ReadFile(path)

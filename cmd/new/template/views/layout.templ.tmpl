@@ -12,6 +12,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 [[- if .SelfHost]]
 	"github.com/mind-vm/tabler-templ/static"
 [[- end]]
@@ -72,6 +73,7 @@ templ scripts() {
 	@assets.Scripts()
 [[- end]]
 	@detail.Script(detail.ScriptConfig{})
+	@rowedit.Script() // data-kit-confirm: the question before deleting, without an inline handler (CSP)
 }
 
 // logo is the app's mark and name; replace it with your logo (an <img class="navbar-brand-image">).
