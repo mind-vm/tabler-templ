@@ -1,0 +1,114 @@
+package orders
+
+import (
+	"github.com/mind-vm/tabler-templ/blocks/detail"
+	"github.com/mind-vm/tabler-templ/blocks/history"
+	"github.com/mind-vm/tabler-templ/blocks/rowedit"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/examples/admin/web/frame"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/table"
+	"strconv"
+)
+
+// moveButtons are the status changes the role may make, one small form each. Without JavaScript the form posts
+// and the page is reloaded; the destructive ones ask first (data-kit-confirm, rowedit.Script).
+templ moveButtons(v *detailView) {
+	if len(v.moves) > 0 {
+		<div class="d-flex flex-wrap gap-2" data-moves>
+			for _, m := range v.moves {
+				<form method="post" action={ templ.URL(StatusPath(v.o.ID)) } class="d-inline">
+					<input type="hidden" name="from" value={ string(v.o.Status) }/>
+					<input type="hidden" name="to" value={ string(m.to) }/>
+					@button.Button(button.Props{Variant: moveVariant(m), Attributes: moveAttrs(m)}) {
+						{ m.label }
+					}
+				</form>
+			}
+		</div>
+	}
+}
+
+func moveVariant(m move) button.Variant {
+	if m.danger {
+		return button.VariantDanger
+	}
+	return button.VariantPrimary
+}
+
+func moveAttrs(m move) templ.Attributes {
+	a := templ.Attributes{"data-move": string(m.to)}
+	if m.confirm != "" {
+		a[rowedit.ConfirmAttribute] = m.confirm
+	}
+	return a
+}
+
+// detailBody is the page: customer and address, the lines with the total, the history.
+templ detailBody(v *detailView) {
+	@rowedit.Script()
+	<div class="row row-cards">
+		<div class="col-lg-4">
+			@detail.Section(detail.SectionProps{Title: v.t.SecCustomer, Class: "h-100"}) {
+				@card.Body() {
+					@detail.Fields() {
+						<dt>{ v.t.FieldName }</dt>
+						<dd><a href={ templ.URL(frame.PathCustomers + "/" + strconv.FormatInt(v.o.CustomerID, 10)) } data-customer>{ v.o.CustomerName }</a></dd>
+						@detail.Field(v.t.FieldEmail, v.o.CustomerEmail, "–")
+						@detail.Field(v.t.FieldPlaced, locale.From(ctx).DateTime(v.o.PlacedAt), "–")
+						@detail.Field(v.t.FieldShipTo, v.o.ShipTo, "–")
+					}
+				}
+			}
+		</div>
+		<div class="col-lg-8">
+			@detail.Section(detail.SectionProps{Title: v.t.SecItems, Extra: strconv.Itoa(len(v.o.Items)), Class: "h-100"}) {
+				@itemsTable(v)
+			}
+		</div>
+		<div class="col-12">
+			@detail.Section(detail.SectionProps{Title: v.t.SecHistory}) {
+				<div data-history>
+					@history.Timeline(v.history)
+				</div>
+			}
+		</div>
+		if len(v.moves) == 0 && v.o.Status.Final() {
+			<div class="col-12 text-secondary small" data-final>{ v.t.Final }</div>
+		}
+	</div>
+}
+
+// itemsTable is the lines and a total row. The total is the order's stored total; it is the sum of the lines.
+templ itemsTable(v *detailView) {
+	{{ loc := locale.From(ctx) }}
+	@table.Table(table.Props{Card: true, VCenter: true, Mobile: "md", Class: "kit-order-items", Attributes: templ.Attributes{"data-items": ""}}) {
+		<thead>
+			<tr>
+				<th>{ v.t.ColProduct }</th>
+				<th>{ v.t.ColSKU }</th>
+				<th class="text-end">{ v.t.ColQty }</th>
+				<th class="text-end">{ v.t.ColUnit }</th>
+				<th class="text-end">{ v.t.ColLine }</th>
+			</tr>
+		</thead>
+		<tbody>
+			for _, i := range v.o.Items {
+				<tr>
+					<td data-label={ v.t.ColProduct }>{ i.Name }</td>
+					<td data-label={ v.t.ColSKU } class="text-secondary">{ i.SKU }</td>
+					<td data-label={ v.t.ColQty } class="text-end">{ strconv.FormatInt(i.Quantity, 10) }</td>
+					<td data-label={ v.t.ColUnit } class="text-end">{ loc.Cents(i.UnitPriceCents, "EUR") }</td>
+					<td data-label={ v.t.ColLine } class="text-end">{ loc.Cents(i.LineCents(), "EUR") }</td>
+				</tr>
+			}
+		</tbody>
+		<tfoot>
+			<tr>
+				<th colspan="4" class="text-end">{ v.t.TotalRow }</th>
+				<th class="text-end" data-total>{ loc.Cents(v.o.TotalCents, "EUR") }</th>
+			</tr>
+		</tfoot>
+	}
+}

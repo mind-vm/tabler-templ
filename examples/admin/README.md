@@ -13,8 +13,10 @@ built in small pull requests; this is what exists so far.
 | A-1 | Module, schema, domain rules, seed, frame, error pages (this README) |
 | A-2 | Sign-in (authit, sessions in SQLite), roles, read-only notice, language menu |
 | A-3 | Order list: search, status and period filters, sorting, pages, bulk status changes |
+| A-4 | Order page: lines, history, status changes with optimistic concurrency (409) |
 | A-6 | Customers: list with totals, detail with order history |
-| later | A-4 order detail, A-5 products, A-7 dashboard |
+| A-5 | Products: list, edit and create forms |
+| later | A-7 dashboard |
 
 It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
 SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
@@ -75,8 +77,10 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `web/frame/frame.templ` | the frame: head, sidebar with the areas, the empty state of an area |
 | `web/frame/frame.go` | `Frame.Render` (user menu, flash, read-only notice, language menu), `Allow`/`Require` (role check), the 404, 403 and 500 pages, panic recovery |
 | `web/dashboard/routes.go` | the start page (A-7) |
-| `web/orders/routes.go` | orders: the routes, and the hook where A-4 mounts `/orders/{id}` |
+| `web/orders/routes.go` | orders: the routes (list, bulk, order page, status change) |
 | `web/orders/list.go` | the order list: state in the URL, `Store.ListOrders`, the bulk status change (`POST /orders/bulk`, role check, flash, `listpage.Return`) |
+| `web/orders/detail.go`, `detail.templ` | the order page `/orders/{id}`: `Store.GetOrder`, buttons per role (`Role.CanMove`), `POST /orders/{id}/status` (403, 422, 404, 409, flash + 303), the history from `order_events` (`blocks/history`) |
+| `internal/store/order_detail.go` | `GetOrder` and `MoveOrder`: one transaction, `UPDATE ... WHERE id = ? AND status = ?`, 0 rows is `ErrConflict` |
 | `web/orders/list.templ` | the list card: filters, bulk bar, table, status badge, empty and no-results states |
 | `web/orders/texts.go` | the texts of the order pages in English and German, with their completeness test |
 | `internal/store/orders.go` | the hand-written list query (`FoldSQL`/`LikePattern`, `OrderSQL` allow-list, `Window`) and `MoveOrders` (status + event in one transaction) |

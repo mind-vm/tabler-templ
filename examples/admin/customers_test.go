@@ -424,3 +424,17 @@ func TestCustomerPagesLanguageAndRole(t *testing.T) {
 	w, _ := do(t, app.Handler(), "GET", "/customers/1")
 	assert.Equal(t, http.StatusSeeOther, w.Code)
 }
+
+// A row of the history leads to a real order page, and that page links back to the customer.
+func TestCustomerHistoryLinksResolve(t *testing.T) {
+	app := newApp(t, true)
+	h := asAdmin(t, app)
+	_, body := custGet(t, h, "/customers/1")
+	links := custIDs(custOrderHref, body)
+	require.NotEmpty(t, links)
+	for _, id := range links {
+		code, page := custGet(t, h, fmt.Sprintf("/orders/%d", id))
+		assert.Equal(t, 200, code, "order %d", id)
+		assert.Contains(t, page, `href="/customers/1"`, "order %d links back to its customer", id)
+	}
+}
