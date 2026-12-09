@@ -40,6 +40,20 @@ type texts struct {
 	SkippedMany  string // %d
 	NoneMoved    string // %s: nothing changed, none of the orders could become it
 	BadAction    string // a status that is not an action
+
+	// The detail page (A-4).
+	OrderTitle                                      string // %d: the number, the page's heading and <title>
+	SecCustomer, SecItems, SecHistory               string // the cards' titles
+	FieldName, FieldEmail, FieldPlaced, FieldShipTo string
+	ColProduct, ColSKU, ColQty, ColUnit, ColLine    string // the lines' table
+	TotalRow                                        string
+	Final                                           string // under the head: no move is left
+	ConfirmCancelOne, ConfirmRefundOne              string // asked before the destructive moves
+	EventPlaced                                     string // the order was placed (nobody's action)
+	EventMoved                                      string // %s from, %s to
+	MovedTo                                         string // flash after a move: %d number, %s new status
+	Conflict                                        string // 409: %d number, %s the status it is in now
+	BadMove                                         string // 422: the form named no valid move
 }
 
 var en = texts{
@@ -70,6 +84,19 @@ var en = texts{
 	SkippedMany:  " %d orders were skipped: their status does not allow this.",
 	NoneMoved:    "No order was changed: the selected orders cannot become “%s”.",
 	BadAction:    "This action does not exist.",
+
+	OrderTitle:  "Order #%d",
+	SecCustomer: "Customer", SecItems: "Items", SecHistory: "History",
+	FieldName: "Full name", FieldEmail: "E-mail", FieldPlaced: "Placed on", FieldShipTo: "Ship to",
+	ColProduct: "Product", ColSKU: "SKU", ColQty: "Qty", ColUnit: "Unit price", ColLine: "Amount",
+	TotalRow:         "Total",
+	Final:            "This order is closed: no further status change is possible.",
+	ConfirmCancelOne: "Cancel this order?", ConfirmRefundOne: "Refund this order?",
+	EventPlaced: "Order placed",
+	EventMoved:  "changed the status: %s → %s",
+	MovedTo:     "Order #%d set to “%s”.",
+	Conflict:    "Order #%d was changed by someone else in the meantime. It is now “%s”; your change was not made. Check the order, then try again if it still applies.",
+	BadMove:     "That status change does not exist, nothing was changed.",
 }
 
 var de = texts{
@@ -100,6 +127,19 @@ var de = texts{
 	SkippedMany:  " %d Bestellungen wurden übersprungen: Der Status erlaubt das nicht.",
 	NoneMoved:    "Keine Bestellung wurde geändert: Die ausgewählten Bestellungen können nicht „%s“ werden.",
 	BadAction:    "Diese Aktion gibt es nicht.",
+
+	OrderTitle:  "Bestellung #%d",
+	SecCustomer: "Kunde", SecItems: "Positionen", SecHistory: "Verlauf",
+	FieldName: "Name", FieldEmail: "E-Mail", FieldPlaced: "Bestellt am", FieldShipTo: "Lieferadresse",
+	ColProduct: "Produkt", ColSKU: "Artikelnr.", ColQty: "Menge", ColUnit: "Einzelpreis", ColLine: "Betrag",
+	TotalRow:         "Summe",
+	Final:            "Diese Bestellung ist abgeschlossen: Ein weiterer Statuswechsel ist nicht möglich.",
+	ConfirmCancelOne: "Diese Bestellung stornieren?", ConfirmRefundOne: "Diese Bestellung erstatten?",
+	EventPlaced: "Bestellung aufgegeben",
+	EventMoved:  "hat den Status geändert: %s → %s",
+	MovedTo:     "Bestellung #%d auf „%s“ gesetzt.",
+	Conflict:    "Die Bestellung #%d wurde inzwischen von jemand anderem geändert. Sie ist jetzt „%s“; Ihre Änderung wurde nicht übernommen. Prüfen Sie die Bestellung und versuchen Sie es bei Bedarf erneut.",
+	BadMove:     "Diesen Statuswechsel gibt es nicht, es wurde nichts geändert.",
 }
 
 // textsOf returns the texts for the request's language: German for "de" and "de-DE", English for the rest (like i18n.For).

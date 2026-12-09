@@ -43,7 +43,7 @@ for (const lang of ["de-DE", "en-US"]) {
     const fail = (msg) => problems.push(`${label}: ${msg}`);
     const open = async () => {
       const page = await context.newPage();
-      page.on("console", (m) => { if (m.type() === "error" && !/status of (404|403|422)/.test(m.text())) fail(`console: ${m.text()}`); });
+      page.on("console", (m) => { if (m.type() === "error" && !/status of (404|403|409|422)/.test(m.text())) fail(`console: ${m.text()}`); });
       page.on("pageerror", (e) => fail(e.message));
       page.on("request", (r) => { if (!r.url().startsWith(origin) && !r.url().startsWith("data:")) fail(`loads from outside: ${r.url()}`); });
       await page.exposeFunction("kontorCSPViolation", (d) => fail(`CSP violation: ${d}`));
@@ -197,6 +197,50 @@ for (const lang of ["de-DE", "en-US"]) {
     console.log(label);
     await page.close();
 
+    // The order page (A-4): header, lines, history and the buttons of the admin; somebody else moves the order first,
+    // so the move the admin presses is refused with 409 and the page shows the order as it is now.
+    label = `${short} ${size} order detail`;
+    page = await open();
+    await page.goto(base + "/orders?status=paid&sort=-date", { waitUntil: "networkidle" });
+    const orderHref = await page.getAttribute("#orders tbody a[href^='/orders/']", "href");
+    expect(/^\/orders\/\d+$/.test(orderHref || ""), `no order link in the list: ${orderHref}`);
+    await page.goto(base + orderHref, { waitUntil: "networkidle" });
+    expect(await page.locator("[data-items] tbody tr").count() > 0, "the order has no lines");
+    expect(await page.locator("[data-history] li").count() >= 2, "the history has fewer than two entries");
+    expect(await page.locator("[data-moves] [data-move]").count() === 2, "a paid order should offer ship and refund to the admin");
+    expect(await page.locator("a[data-customer]").getAttribute("href") !== null, "the customer is not a link");
+    await settle(page, short);
+    await shot(page, "order-detail");
+    // Somebody else ships it first (same session, outside the page).
+    const moved = await context.request.post(base + orderHref + "/status", { form: { from: "paid", to: "shipped" }, maxRedirects: 0 });
+    expect(moved.status() === 303, `the other move answered ${moved.status()}`);
+    // The admin presses "refund" on the stale page and confirms the question.
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.accept(); });
+    const [conflict] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/status") && r.request().method() === "POST"),
+      page.click('[data-moves] [data-move="refunded"]'),
+    ]);
+    expect(asked !== "", "refunding did not ask first");
+    expect(conflict.status() === 409, `the stale move answered ${conflict.status()}, want 409`);
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator(".alert-warning").count() === 1, "no conflict message");
+    expect(await page.locator("h1 [data-status=shipped], .page-header [data-status=shipped]").count() > 0, "the page does not show the current status");
+    expect(await page.locator('[data-moves] [data-move="delivered"]').count() === 1, "the buttons do not fit the current status");
+    await settle(page, short);
+    await shot(page, "order-conflict");
+    // The next step goes through and ends in a flash on the page.
+    await Promise.all([page.waitForURL("**" + orderHref), page.click('[data-moves] [data-move="delivered"]')]);
+    await page.waitForLoadState("networkidle");
+    expect(await page.locator(".alert-success").count() === 1, "no flash after the move");
+    expect(await page.locator("[data-moves]").count() === 0 && await page.locator("[data-final]").count() === 1, "a delivered order still offers moves");
+    await settle(page, short);
+    // Unknown number: the 404 page.
+    const missing = await page.goto(base + "/orders/9999999", { waitUntil: "networkidle" });
+    expect(missing.status() === 404, `/orders/9999999 answered ${missing.status()}`);
+    console.log(label);
+    await page.close();
+
     // Signing out ends the session for good: the page is a sign-in again, with a message.
     label = `${short} ${size} signed out again`;
     page = await open();
@@ -215,6 +259,11 @@ for (const lang of ["de-DE", "en-US"]) {
     await shot(page, "read-only");
     await page.goto(base + "/orders", { waitUntil: "networkidle" });
     expect(await page.locator("form[data-kit-bulk]").count() === 0 && await page.locator("input[data-kit-select-row]").count() === 0, "the viewer has a selection column or bulk actions");
+    await page.goto(base + "/orders?status=shipped", { waitUntil: "networkidle" });
+    await page.goto(base + (await page.getAttribute("#orders tbody a[href^='/orders/']", "href")), { waitUntil: "networkidle" });
+    expect(await page.locator("[data-moves]").count() === 0 && await page.locator('[data-notice="read-only"]').count() === 1, "the viewer's order page offers moves");
+    await settle(page, short);
+    await shot(page, "order-read-only");
     console.log(label);
     await page.close();
     await context.close();
