@@ -241,7 +241,7 @@ func checkFont(woff2 []byte, orig *font.SFNT, cps []rune) error {
 }
 
 // usedIcons collects the ti-… classes of the packages (go list patterns) with everything they import, and
-// of the files in dirs. The output directory is skipped: its stylesheet names the icons of the last run.
+// of every text file in dirs (binary files are skipped). The output directory is skipped: its stylesheet names the icons of the last run.
 func usedIcons(pkgs, dirs []string, out string) (map[string]bool, error) {
 	used := map[string]bool{}
 	skip, _ := filepath.Abs(out)
@@ -255,6 +255,9 @@ func usedIcons(pkgs, dirs []string, out string) (map[string]bool, error) {
 		}
 		if strings.HasSuffix(name, ".go") && generated.Match(b) {
 			return nil // templ's _templ.go (the .templ is scanned) and generated data
+		}
+		if bytes.IndexByte(b[:min(len(b), 8000)], 0) >= 0 {
+			return nil // a binary file (image, font, archive): its bytes are no class names
 		}
 		for _, m := range iconClass.FindAll(b, -1) {
 			used[string(m)] = true
@@ -307,13 +310,13 @@ func usedIcons(pkgs, dirs []string, out string) (map[string]bool, error) {
 				}
 				return nil
 			}
-			switch filepath.Ext(p) {
-			case ".html", ".js", ".mjs", ".templ", ".go", ".tmpl", ".gohtml":
-				if !strings.HasSuffix(p, "_test.go") {
-					return scan(p)
-				}
+			// Every text file: templates and scripts, but also configuration that names icons (a menu in
+			// JSON, a role's symbol in HCL or YAML). An extension list skipped those without a word, and
+			// -check then passed while their icons were missing.
+			if strings.HasSuffix(p, "_test.go") {
+				return nil
 			}
-			return nil
+			return scan(p)
 		})
 		if err != nil {
 			return nil, err
