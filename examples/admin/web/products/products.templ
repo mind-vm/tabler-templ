@@ -1,0 +1,192 @@
+package products
+
+import (
+	"fmt"
+	"strconv"
+
+	"github.com/mind-vm/tabler-templ/alert"
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/create"
+	"github.com/mind-vm/tabler-templ/blocks/detail"
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/table"
+)
+
+// listCard is the list: search and filter above the table, the range and page numbers below. With htmx it
+// is the only part a search, a sort or a page swaps (listpage.Config.HTMX).
+templ listCard(l *listpage.List, rows []shop.StoredProduct) {
+	@listpage.Card(l) {
+		@listpage.Table(l, listpage.TableProps{
+			Props:   table.Props{Card: true, VCenter: true, Hover: true, Mobile: "md"},
+			Caption: textsFor(ctx).Heading,
+			Rows: listpage.Rows(rows, func(p shop.StoredProduct) listpage.Row {
+				return listpage.Row{Cells: []templ.Component{nameCell(p), templ.Raw(templ.EscapeString(p.SKU)), priceCell(p), stockCell(p)}}
+			}),
+		})
+	}
+}
+
+// newButton is the page's main action.
+templ newButton(text string) {
+	@button.Button(button.Props{Href: "/products/new", Variant: button.VariantPrimary, Icon: "ti-plus"}) {
+		{ text }
+	}
+}
+
+templ nameCell(p shop.StoredProduct) {
+	<a href={ templ.URL(productPath(p.ID)) } class="fw-medium text-reset">{ p.Name }</a>
+}
+
+templ priceCell(p shop.StoredProduct) {
+	{ locale.From(ctx).Cents(p.PriceCents, "EUR") }
+}
+
+// stockCell is the count and its level: the level is also written out, so it does not rest on the color.
+templ stockCell(p shop.StoredProduct) {
+	<span class="me-2">{ locale.From(ctx).Int(int64(p.Stock)) }</span>
+	@levelBadge(p.Level())
+}
+
+templ levelBadge(l shop.StockLevel) {
+	@badge.Badge(badge.Props{Color: levelColor(l), Light: true}) {
+		{ levelText(textsFor(ctx), l) }
+	}
+}
+
+func levelColor(l shop.StockLevel) string {
+	switch l {
+	case shop.LevelLow:
+		return "orange"
+	case shop.LevelOut:
+		return "red"
+	}
+	return "green"
+}
+
+func levelText(t *texts, l shop.StockLevel) string {
+	switch l {
+	case shop.LevelLow:
+		return t.Level.Low
+	case shop.LevelOut:
+		return t.Level.Out
+	}
+	return t.Level.OK
+}
+
+// formID is the region a form swaps: the alert, the form, and nothing else of the page.
+const formID = "product-form"
+
+// formView is what the product form shows.
+type formView struct {
+	Action   string            // where the form posts
+	In       shop.ProductInput // what is in the fields, as text
+	Errors   map[string]string // field name -> message
+	Create   bool
+	ReadOnly bool
+}
+
+// errorOf is the message of a field, "" when it is fine.
+func (v formView) errorOf(field string) string { return v.Errors[field] }
+
+// productForm is the form in its swappable region. Without JavaScript the browser posts the form and gets the
+// whole page back (422 with the errors, or 303); with htmx the same post swaps this region. The form has no
+// browser validation (novalidate): the server's messages are the ones people see, with or without scripts.
+templ productForm(v formView) {
+	{{ t := textsFor(ctx) }}
+	<div id={ formID }>
+		if len(v.Errors) > 0 {
+			@alert.Alert(alert.Props{Variant: alert.VariantDanger}) {
+				{ t.Form.Errors }
+			}
+		}
+		@create.Form(create.FormProps{Action: v.Action, Attributes: formAttrs(v)}) {
+			<div class="row row-cards">
+				<div class="col-lg-8">
+					@detail.Section(detail.SectionProps{Title: t.Form.Section}) {
+						<div class="row">
+							<div class="col-12">
+								@field(v, shop.FieldName, "product-name", t.Form.Name, "", "text", "")
+							</div>
+							<div class="col-md-4">
+								@field(v, shop.FieldSKU, "product-sku", t.Form.SKU, t.Form.SKUHint, "text", "")
+							</div>
+							<div class="col-md-4">
+								@field(v, shop.FieldPrice, "product-price", t.Form.Price, t.Form.PriceHint, "text", "decimal")
+							</div>
+							<div class="col-md-4">
+								@field(v, shop.FieldStock, "product-stock", t.Form.Stock, t.Form.StockHint, "text", "numeric")
+							</div>
+						</div>
+					}
+				</div>
+				<div class="col-12">
+					if v.ReadOnly {
+						<div class="kit-create-footer">
+							<span class="kit-create-hint">{ t.Form.ReadOnlyHint }</span>
+							@button.Button(button.Props{Href: "/products", Icon: "ti-arrow-left"}) {
+								{ t.Back }
+							}
+						</div>
+					} else if v.Create {
+						@create.Footer(create.FooterProps{Cancel: "/products", Submit: t.Form.Create})
+					} else {
+						@create.Footer(create.FooterProps{Cancel: "/products", Submit: t.Form.Save, Icon: "ti-device-floppy"})
+					}
+				</div>
+			</div>
+		}
+	</div>
+}
+
+// formAttrs make the form post with htmx and swap the region; novalidate leaves the checking to the server.
+func formAttrs(v formView) templ.Attributes {
+	a := templ.Attributes{"novalidate": true}
+	if !v.ReadOnly {
+		a["hx-post"] = v.Action
+		a["hx-target"] = "#" + formID
+		a["hx-swap"] = "outerHTML"
+	}
+	return a
+}
+
+// field is one input of the form: label linked to the input (For), hint and error linked by aria-describedby.
+templ field(v formView, name, id, label, hint, typ, mode string) {
+	@form.Field(form.FieldProps{Label: label, For: id, Hint: hint, Error: v.errorOf(name), Required: true}) {
+		@form.Input(form.InputProps{
+			ID: id, Name: name, Type: typ, Value: valueOf(v.In, name), Required: true, Readonly: v.ReadOnly, Invalid: v.errorOf(name) != "",
+			Attributes: inputMode(mode),
+		})
+	}
+}
+
+func inputMode(mode string) templ.Attributes {
+	if mode == "" {
+		return nil
+	}
+	return templ.Attributes{"inputmode": mode}
+}
+
+func valueOf(in shop.ProductInput, field string) string {
+	switch field {
+	case shop.FieldName:
+		return in.Name
+	case shop.FieldSKU:
+		return in.SKU
+	case shop.FieldPrice:
+		return in.Price
+	}
+	return in.Stock
+}
+
+func productPath(id int64) string { return "/products/" + strconv.FormatInt(id, 10) }
+
+func editHeading(t *texts, name string, readOnly bool) string {
+	if readOnly {
+		return fmt.Sprintf(t.ViewHeading, name)
+	}
+	return fmt.Sprintf(t.EditHeading, name)
+}

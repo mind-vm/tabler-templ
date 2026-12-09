@@ -1036,7 +1036,8 @@ go tool static -css tabler,tabler-vendors                # writes static/core/â€
 `cmd/static` fetches Tabler's CSS and JS in the versions the module is built against and cuts the icon
 webfont down to the `ti-â€¦` classes your packages and the tabler-templ packages they import name (in Go):
 a new app from `cmd/new` has 35 icons, a 5 KB font and 2 KB of CSS. Icons named elsewhere come in with
-`-dir templates`, icons put together at run time with `-keep ti-user,ti-star`; `-icons=all` keeps the
+`-dir templates,config` (every text file there: templates, scripts, configuration in JSON, YAML or HCL),
+icons put together at run time with `-keep ti-user,ti-star`; `-icons=all` keeps the
 whole webfont. The filled webfont (`static.WithFilledIcons`) is cut down the same way, to the used icons
 that have a filled variant (73 KB whole, the reference's 51 icons 5 KB). Run it again after using a new
 icon; `go tool static -check` fails when a used icon is missing (CI), and needs no network.

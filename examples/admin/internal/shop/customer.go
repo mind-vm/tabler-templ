@@ -58,8 +58,8 @@ type CustomerQuery struct {
 
 // Sort keys of a customer's order history.
 const (
-	OrderSortPlaced = "placed"
-	OrderSortTotal  = "total"
+	CustomerOrderSortPlaced = "placed"
+	CustomerOrderSortTotal  = "total"
 )
 
 // CustomerOrder is a line of a customer's order history.

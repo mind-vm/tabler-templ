@@ -1,0 +1,110 @@
+package orders
+
+import (
+	"context"
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/empty"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/table"
+	"strconv"
+)
+
+// ordersCard is the list: search and filters, the bulk bar (for roles that may change something), the table
+// and the footer with the pages. It is what htmx swaps (Config.HTMX, id listID).
+templ ordersCard(v *view) {
+	@listpage.Card(v.l) {
+		if v.l.Total == 0 {
+			@noOrders(v)
+		} else {
+			if len(v.actions) > 0 {
+				@listpage.BulkBar(v.l, listpage.BulkProps{ID: formBulk, Action: PathBulk, Rows: len(v.rows)}) {
+					for _, a := range v.actions {
+						@listpage.BulkAction(listpage.BulkActionProps{Value: string(a.to), Label: a.label, Danger: a.danger, Confirm: a.confirm})
+					}
+				}
+			}
+			@listpage.Table(v.l, ordersTable(ctx, v))
+		}
+	}
+}
+
+// ordersTable is the table of the page's rows. The selection column is there only when the role has an action.
+func ordersTable(ctx context.Context, v *view) listpage.TableProps {
+	loc, st := locale.From(ctx), i18n.T(ctx)
+	p := listpage.TableProps{
+		Props:   table.Props{Card: true, VCenter: true, Hover: true, Mobile: "md"},
+		Caption: v.t.Caption,
+		Rows: listpage.Rows(v.rows, func(o shop.OrderRow) listpage.Row {
+			return listpage.Row{
+				ID: strconv.FormatInt(o.ID, 10), Label: "#" + strconv.FormatInt(o.ID, 10),
+				Cells: []templ.Component{
+					orderLink(o.ID),
+					customerCell(o.CustomerName, o.CustomerEmail),
+					text(loc.Date(o.PlacedAt)),
+					text(loc.Cents(o.TotalCents, "EUR")),
+					statusBadge(o.Status, st.StatusLabel(o.Status)),
+				},
+			}
+		}),
+	}
+	if len(v.actions) > 0 {
+		p.BulkForm = formBulk
+	}
+	return p
+}
+
+templ orderLink(id int64) {
+	<a href={ templ.URL(OrderPath(id)) } class="fw-medium">#{ strconv.FormatInt(id, 10) }</a>
+}
+
+templ text(s string) {
+	{ s }
+}
+
+templ customerCell(name, email string) {
+	<div>{ name }</div>
+	<div class="text-secondary small">{ email }</div>
+}
+
+// statusBadge is the status of an order as a light badge; the color follows the order's life.
+templ statusBadge(s shop.OrderStatus, label string) {
+	@badge.Badge(badge.Props{Color: statusColor(s), Light: true, Attributes: templ.Attributes{"data-status": string(s)}}) {
+		{ label }
+	}
+}
+
+func statusColor(s shop.OrderStatus) string {
+	switch s {
+	case shop.StatusOpen:
+		return "yellow"
+	case shop.StatusPaid:
+		return "blue"
+	case shop.StatusShipped:
+		return "cyan"
+	case shop.StatusDelivered:
+		return "green"
+	case shop.StatusRefunded:
+		return "orange"
+	}
+	return "secondary" // cancelled
+}
+
+// noOrders is the card's body without rows: no orders at all, or search and filters that match none.
+templ noOrders(v *view) {
+	if v.l.Active() {
+		@empty.Empty(empty.Props{Icon: "ti-search", Title: v.t.NoResultsTitle, Subtitle: v.t.NoResultsText, Attributes: templ.Attributes{"data-empty": "search"},
+			Action: resetButton(v)})
+	} else {
+		@empty.Empty(empty.Props{Icon: "ti-shopping-cart", Title: v.t.EmptyTitle, Subtitle: v.t.EmptyText, Attributes: templ.Attributes{"data-empty": "list"}})
+	}
+}
+
+templ resetButton(v *view) {
+	@button.Button(button.Props{Href: v.l.ResetLink(), Icon: "ti-x"}) {
+		{ v.t.Reset }
+	}
+}

@@ -117,12 +117,12 @@ func (h *handler) detail(w http.ResponseWriter, r *http.Request) {
 		SortParam:   "osort",
 		QueryParam:  "oq",
 		SizeParam:   "osize",
-		DefaultSort: "-" + shop.OrderSortPlaced,
+		DefaultSort: "-" + shop.CustomerOrderSortPlaced,
 		Columns: []listpage.Column{
 			{Key: "order", Label: t.History.Cols.Order},
-			{Key: shop.OrderSortPlaced, Label: t.History.Cols.Placed, Sort: true, DescFirst: true},
+			{Key: shop.CustomerOrderSortPlaced, Label: t.History.Cols.Placed, Sort: true, DescFirst: true},
 			{Key: "status", Label: t.History.Cols.Status},
-			{Key: shop.OrderSortTotal, Label: t.History.Cols.Total, Sort: true, DescFirst: true, Num: true},
+			{Key: shop.CustomerOrderSortTotal, Label: t.History.Cols.Total, Sort: true, DescFirst: true, Num: true},
 		},
 	})
 	n, err := h.src.CountCustomerOrders(ctx, id)

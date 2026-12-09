@@ -155,3 +155,11 @@ func TestRoleReadOnly(t *testing.T) {
 	assert.True(t, RoleViewer.ReadOnly())
 	assert.True(t, Role("intern").ReadOnly())
 }
+
+// The stock levels at their borders: zero is out, the limit itself is still low, one more is fine. A
+// negative count (the CHECK forbids it in the database) is out as well, not "in stock".
+func TestLevelOf(t *testing.T) {
+	for stock, want := range map[int]StockLevel{-1: LevelOut, 0: LevelOut, 1: LevelLow, LowStock: LevelLow, LowStock + 1: LevelOK, 500: LevelOK} {
+		assert.Equal(t, want, LevelOf(stock), "stock %d", stock)
+	}
+}
