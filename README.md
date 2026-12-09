@@ -306,7 +306,7 @@ props; what differs per app goes into slots (`templ.Component` props) or the chi
 
 | Package | Block |
 |---|---|
-| `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content; `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
+| `blocks/shell` | `Page`: the HTML document with sidebar, sticky header (sidebar buttons, breadcrumbs, actions), page header (heading, extra, subtitle, actions, `Tabs`), flash message and content (`SetFlash` before a redirect, `TakeFlash` on the next page: a one-time message in a cookie); `Compact` tightens the spacing for pages dense with data; `Header`, `Breadcrumbs`, `PageHeader`, `Styles` for own frames |
 | `blocks/listpage` | `New(r, Config, filters…)` reads search, filters and page from the URL; `Paginate` cuts out a page (25 rows); `Card` = `Search` (search field, filter selects, Reset) + children + `Footer` ("1–25 of 80" and page numbers). Sorting: `Config.Columns`/`DefaultSort` give `?sort=name` or `?sort=-name`; `SortLink`, `SizeLink`, `ResetLink` and `Link` keep the sort and every other query parameter; `OrderSQL` (only from your own allow-list map), `SortValue` (the `?sort=` value, e.g. for sqlc, see "Lists from a database") and `SortRows` apply it. `Table(l, TableProps{Rows: Rows(items, f)})` renders the header from `Config.Columns` (sortable headers are links with `aria-sort`, `Num` right-aligned with tabular digits, `Hide` per breakpoint), `data-label` on every cell for `Mobile` cards, a caption, an empty row with Reset,, a "Sort by" select for phones, and (with `Config.PageSizes`) a "Rows per page" select that works as a GET form and submits on change; `TableProps{Sticky: true}` (opt-in) scrolls the table in a box of its own with the header kept at its top, from the `Mobile` breakpoint up, `StickyHeight` "sm" or "lg" sizes the box. Selection: `TableProps.BulkForm` adds a checkbox column (rows need `Row.ID`, `Row.Label`) tied to the `BulkBar(l, BulkProps{ID, Action}){ BulkAction… }` form by the `form` attribute, so rows may hold forms of their own; select-all, "2 of 25 selected" and Clear apply to the current page only, a destructive `BulkAction{Confirm}` asks first, and it works without JavaScript; the handler calls `Selected(r)` and `Return(w, r, fallback)` (local paths only). htmx (opt-in): `Config{HTMX: true}` swaps only the card (id `Config.ID`, default `list`) for the list's own sort, page, size and search links and forms, pushes the URL, dims the rows with a progress bar and sets `aria-busy`, and moves focus back to the sorted header, the search field or the table; `l.Partial(r)` tells the handler to answer with the card alone (`htmx.Respond`), and without htmx everything stays plain links and forms. `Live` searches while typing, `Lazy` with `Loading(l, props, n)` fetches the card after the page is shown, and the bulk form posts with htmx. Row links are not boosted. `Config.Attributes` go on the card (e.g. `hx-trigger="sse:notes"`) and win over its htmx attributes, but never over its id (`Config.ID`); `class` is added |
 | `blocks/detail` | `Section` (card with title, extra and at most one action), `Actions`, `EditButton`, `Fields`/`Field`; `Dialog` (a section's edit dialog: context line, error, `Section` hint, `Large` for lists) and `Script(ScriptConfig)`: hidden fields in its forms, footer with Cancel, focus, reopening with error and values after a failed save, reopening a large dialog after saving a row, values from the opening button; `window.kitDialog.open/matchForm`. `TypedConfirm` (a typed confirmation before an action that cannot be undone: the dialog's submit buttons stay disabled until the word matches) with `TypedMatches` and `TypedError` for the server |
 | `blocks/create` | `Form` (post form of a create page) and `Footer` (hint, Cancel back to the list, primary Create button): creating is a page of its own, not a dialog |
@@ -907,7 +907,22 @@ mux := locale.Middleware(func(r *http.Request) locale.Locale {
 formatting methods for your own code: `Num`, `Number`, `Int`, `Pct`, `Money`, `Cents`, `Date`, `DateTime`,
 `Time`, `MonthYear` and `N(plural, n)` for texts with a count. `cmd/demo` is a working example: `?lang=de` (or
 the switch in the navbar) shows every page with German kit texts, formats and `<html lang>`; it keeps the
-choice in a cookie.
+choice in a cookie (`/enterprise` has the language menu).
+
+### Remembering the choice, the language menu
+
+```go
+ls := []locale.Locale{locale.English, locale.German} // the first one is the fallback
+mux.Handle("POST /language", locale.Switch("lang", ls...))
+handler := locale.Middleware(locale.Pick("lang", ls...))(mux)
+```
+
+`locale.Pick` chooses per request: the cookie `lang` if its value is the tag of one of the languages, else
+`Accept-Language`, else the first one. `locale.SetCookie(w, r, "lang", l)` writes the cookie (Path `/`,
+SameSite Lax, one year, `HttpOnly`, `Secure` over TLS); `locale.Lookup(tag, ls...)` checks a tag against the
+known ones. `blocks/language` is the menu: `language.Menu(language.Props{Return: r.URL.RequestURI()}, ls...)`
+in `shell.Props.HeaderActions` or a navbar. It is a Tabler dropdown of POST buttons (no JavaScript of its own);
+`locale.Switch` sets the cookie and redirects back to `Return` (local paths only).
 
 ### What wins
 
@@ -1021,7 +1036,8 @@ go tool static -css tabler,tabler-vendors                # writes static/core/�
 `cmd/static` fetches Tabler's CSS and JS in the versions the module is built against and cuts the icon
 webfont down to the `ti-…` classes your packages and the tabler-templ packages they import name (in Go):
 a new app from `cmd/new` has 35 icons, a 5 KB font and 2 KB of CSS. Icons named elsewhere come in with
-`-dir templates`, icons put together at run time with `-keep ti-user,ti-star`; `-icons=all` keeps the
+`-dir templates,config` (every text file there: templates, scripts, configuration in JSON, YAML or HCL),
+icons put together at run time with `-keep ti-user,ti-star`; `-icons=all` keeps the
 whole webfont. The filled webfont (`static.WithFilledIcons`) is cut down the same way, to the used icons
 that have a filled variant (73 KB whole, the reference's 51 icons 5 KB). Run it again after using a new
 icon; `go tool static -check` fails when a used icon is missing (CI), and needs no network.

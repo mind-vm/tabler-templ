@@ -10,7 +10,7 @@ assets loads Tabler in the versions this module is built against: the stylesheet
 
 Package assets loads Tabler in the versions this module is built against: the stylesheets for a page's Head and the scripts for its Scripts, from jsDelivr or, with cdn.Base, from the app's own copy (cmd/vendor downloads it).
 
-	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Vendors: true, Charts: true}), Scripts: assets.Scripts()})
+	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Charts: true}), Scripts: assets.Scripts()})
 
 ## Components
 
@@ -52,8 +52,8 @@ Theme is Tabler's theme script: it applies the settings saved in the browser (co
 | `Socials` | `bool` | tabler-socials (social package) |
 | `Marketing` | `bool` | tabler-marketing (marketing pages) |
 | `Themes` | `bool` | Themes styles the theme settings: accent colors, gray bases, fonts and radii (package theme). |
-| `Vendors` | `bool` | Vendors styles third-party plugins the Tabler way: chart tooltips, maps, editors … |
-| `Charts` | `bool` | loads ECharts (chart.Library); implies Vendors |
+| `Vendors` | `bool` | Vendors styles third-party plugins the Tabler way: maps, date pickers, editors … (no ECharts rules: Charts does not imply it) |
+| `Charts` | `bool` | loads ECharts (chart.Library, 1.1 MB): set it only on pages with a chart; it does not load the Vendors CSS |
 
 ## Functions
 

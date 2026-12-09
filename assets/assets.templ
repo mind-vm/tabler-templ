@@ -2,7 +2,7 @@
 // Head and the scripts for its Scripts, from jsDelivr or, with cdn.Base, from the app's own copy (cmd/vendor
 // downloads it).
 //
-//	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Vendors: true, Charts: true}), Scripts: assets.Scripts()})
+//	@layout.Page(layout.PageProps{Head: assets.Head(assets.Props{Charts: true}), Scripts: assets.Scripts()})
 package assets
 
 import (
@@ -52,9 +52,9 @@ type Props struct {
 	Marketing bool // tabler-marketing (marketing pages)
 	// Themes styles the theme settings: accent colors, gray bases, fonts and radii (package theme).
 	Themes bool
-	// Vendors styles third-party plugins the Tabler way: chart tooltips, maps, editors …
+	// Vendors styles third-party plugins the Tabler way: maps, date pickers, editors … (no ECharts rules: Charts does not imply it)
 	Vendors bool
-	Charts  bool // loads ECharts (chart.Library); implies Vendors
+	Charts  bool // loads ECharts (chart.Library, 1.1 MB): set it only on pages with a chart; it does not load the Vendors CSS
 }
 
 func css(p Props, name string) string {
@@ -89,7 +89,7 @@ templ Head(props ...Props) {
 	if p.Themes {
 		<link rel="stylesheet" href={ css(p, "tabler-themes") }/>
 	}
-	if p.Vendors || p.Charts {
+	if p.Vendors {
 		<link rel="stylesheet" href={ css(p, "tabler-vendors") }/>
 	}
 	<link rel="stylesheet" href={ IconsURL() }/>

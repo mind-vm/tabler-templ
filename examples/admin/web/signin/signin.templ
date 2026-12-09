@@ -1,0 +1,98 @@
+package signin
+
+import (
+	"net/url"
+
+	"github.com/mind-vm/tabler-templ/alert"
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/auth"
+	"github.com/mind-vm/tabler-templ/blocks/language"
+	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/store"
+	"github.com/mind-vm/tabler-templ/examples/admin/web/frame"
+)
+
+// View is what the sign-in page shows.
+type View struct {
+	Email  string            // what was typed, kept after a failed attempt (the password never is)
+	Next   string            // where to go afterwards: a local path or empty
+	Errors map[string]string // field name -> text; "email" is linked to its input by aria-describedby
+	Flash  *shell.Flash      // "You are signed out."
+}
+
+// demoLink is a link that fills in the e-mail address of a demo account (and keeps the way on).
+func demoLink(email, next string) string {
+	q := url.Values{"email": {email}}
+	if next != "" {
+		q.Set("next", next)
+	}
+	return frame.PathSignIn + "?" + q.Encode()
+}
+
+templ page(v View, returnTo string) {
+	{{ t := i18n.T(ctx) }}
+	if v.Flash != nil {
+		@alert.Alert(alert.Props{Variant: v.Flash.Variant, Dismissible: true}) {
+			{ v.Flash.Text }
+		}
+	}
+	@auth.SignInCard(auth.SignInCardProps{
+		Title: t.Auth.Title,
+		Form: auth.SignInFormProps{
+			Action:    frame.PathSignIn,
+			Hidden:    hidden(v.Next),
+			Errors:    v.Errors,
+			UserValue: v.Email,
+		},
+	})
+	@demoAccounts(v.Next)
+	@auth.Note() {
+		@language.Menu(language.Props{Action: frame.PathLanguage, Return: returnTo, Class: "list-unstyled"}, i18n.Locales...)
+	}
+}
+
+func hidden(next string) []auth.Hidden {
+	if next == "" {
+		return nil
+	}
+	return []auth.Hidden{{Name: "next", Value: next}}
+}
+
+// demoAccounts lists the three accounts of the seed with their roles and the one password; an e-mail address
+// is a link that fills the form in.
+templ demoAccounts(next string) {
+	{{ t := i18n.T(ctx) }}
+	<div class="card card-sm mt-3" data-demo-accounts>
+		<div class="card-body">
+			<h2 class="h4 mb-1">{ t.Auth.DemoTitle }</h2>
+			<p class="text-secondary mb-3">
+				{ t.Auth.DemoText }
+				<code>{ store.DemoPassword }</code>
+			</p>
+			<div class="list-group list-group-flush">
+				for _, u := range store.DemoUsers {
+					<a href={ templ.URL(demoLink(u.Email, next)) } class="list-group-item list-group-item-action d-flex align-items-center gap-2 px-0">
+						<span class="flex-fill min-w-0">
+							<span class="d-block fw-medium">{ u.Name }</span>
+							<span class="d-block text-secondary text-truncate">{ u.Email }</span>
+						</span>
+						@badge.Badge(badge.Props{Color: roleColor(string(u.Role)), Light: true}) {
+							{ t.RoleLabel(u.Role) }
+						}
+					</a>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+func roleColor(role string) string {
+	switch role {
+	case "admin":
+		return "red"
+	case "staff":
+		return "blue"
+	}
+	return "secondary"
+}

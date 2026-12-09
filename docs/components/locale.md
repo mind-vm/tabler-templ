@@ -45,6 +45,7 @@ Locale is one language with its conventions. Every field except Tag and Messages
 | Field | Type | Description |
 | --- | --- | --- |
 | `Tag` | `string` | Tag is the BCP 47 language tag, "en" or "de-DE". It is the default <html lang> and what a client script passes to Intl. |
+| `Name` | `string` | Name is the language's own name, "English", "Deutsch", as a language menu lists it. Empty: Tag. |
 | `Messages` | `kit.Messages` | Messages are the kit's texts. Empty fields show English. |
 | `Number` | `NumberFormat` | Number writes numbers (grouping, decimal separator, how many decimals a chart shows). |
 | `Percent` | `string` | Percent is the layout around a number, one %s: "%s%%" (en), "%s %%" (de, DIN 5008). |
@@ -74,9 +75,14 @@ Methods: `Format`, `IsZero`.
 ## Functions
 
 - `func From(ctx context.Context) Locale`: From returns the context's locale, English when With was never called.
+- `func LocalPath(p string) string`: LocalPath returns p when it is a path on this site ("/a?b=c"), else "/".
+- `func Lookup(tag string, ls ...Locale) (Locale, bool)`: Lookup returns the locale of ls whose Tag is tag (case-insensitive, exact: "de-DE", not "de").
 - `func Match(acceptLanguage string, ls ...Locale) Locale`: Match picks from ls the locale an Accept-Language header asks for, best first: an exact tag, else the same primary language ("de" for "de-AT").
 - `func Middleware(pick func(*http.Request) Locale) func(http.Handler) http.Handler`: Middleware puts the locale pick(r) chose into every request's context, e.g.
 - `func NumberOf(maxDecimals int, decimal, group string) NumberFormat`: NumberOf is a NumberFormat with up to maxDecimals decimals, decimal as the decimal separator (default ".") and group between groups of three digits ("" for none).
+- `func Pick(cookie string, ls ...Locale) func(*http.Request) Locale`: Pick returns the function that chooses a request's language from ls, for Middleware: locale.Middleware(locale.Pick("lang", locale.English, locale.German)) Order: the cookie of that name (set by SetCookie or Switch) if its tag is one of ls, else the Accept-Language header (Match), else the first of ls, which is the fallback.
+- `func SetCookie(w http.ResponseWriter, r *http.Request, cookie string, l Locale)`: SetCookie remembers l's language in the cookie of that name: Path "/", SameSite Lax, a year, not readable by scripts, and Secure when the request came over TLS (or a proxy says so with X-Forwarded-Proto).
+- `func Switch(cookie string, ls ...Locale) http.Handler`: Switch is the handler a language menu posts to (blocks/language): it reads the form field "lang", and when that is the tag of one of ls it remembers it with SetCookie; an unknown tag changes nothing.
 - `func With(ctx context.Context, l Locale) context.Context`: With returns a context whose components render in l: the texts through kit.WithMessages (so kit.T(ctx) follows), the rest through From.
 
 Source: [`locale`](../../locale)

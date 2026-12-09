@@ -218,7 +218,7 @@ func errorOf(f projects.Form) string {
 }
 
 templ deleteButton(x projects.Project) {
-	<form method="post" action={ templ.URL("/projects/" + strconv.Itoa(x.ID) + "/delete") } onsubmit="return confirm('Delete this project?')">
+	<form method="post" action={ templ.URL("/projects/" + strconv.Itoa(x.ID) + "/delete") } data-kit-confirm="Delete this project?">
 		@button.Button(button.Props{Variant: button.VariantDanger, Outline: true, Icon: "ti-trash"}) {
 			Delete
 		}

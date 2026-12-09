@@ -10,6 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -22,10 +23,11 @@ import (
 	"github.com/mind-vm/tabler-templ/theme"
 )
 
-// Head loads what the themes need: their fonts' stylesheets, their CSS and the script that restores the
-// theme a user picked before the page paints. Put it in the head after Tabler's stylesheets (with
-// tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can
-// switch between them.
+// Head loads what the themes need: the fonts' stylesheets of the given themes, their CSS and the script that
+// restores the theme a user picked before the page paints. Put it in the head after Tabler's stylesheets
+// (with tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can
+// switch between them: it links no font up front, the script adds a theme's font stylesheet when that theme
+// is applied (see Script), so a page requests only the fonts of the theme in use.
 func Head(ts ...Theme) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -51,7 +53,7 @@ func Head(ts ...Theme) templ.Component {
 		var css strings.Builder
 		for _, t := range ts {
 			for _, f := range t.fonts() {
-				if !seen[f.Package] {
+				if !all && !seen[f.Package] {
 					seen[f.Package] = true
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<link rel=\"stylesheet\" href=\"")
 					if templ_7745c5c3_Err != nil {
@@ -60,7 +62,7 @@ func Head(ts ...Theme) templ.Component {
 					var templ_7745c5c3_Var2 string
 					templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(f.URL()).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 33, Col: 41}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 35, Col: 41}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 					if templ_7745c5c3_Err != nil {
@@ -89,12 +91,65 @@ func Head(ts ...Theme) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = Script().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = scriptFor(ts).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		return nil
 	})
+}
+
+// fontLinks links the font stylesheets of one theme.
+func fontLinks(t Theme) templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		for _, f := range t.fonts() {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<link rel=\"stylesheet\" href=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var4 string
+			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(f.URL()).ResolveURL(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 51, Col: 39}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		return nil
+	})
+}
+
+// fontMap is the font stylesheets by theme name (the value of Attribute), for the script to add on demand.
+func fontMap(ts []Theme) string {
+	m := map[string][]string{}
+	for _, t := range ts {
+		for _, f := range t.fonts() {
+			m[t.Name] = append(m[t.Name], f.URL())
+		}
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
 }
 
 // Styles is the CSS of all themes as one of the kit's sheets: inline once per page, or in the bundle's
@@ -110,8 +165,35 @@ var allSheet = csp.SheetFunc("themes/all", func() string {
 })
 
 // Script restores the theme saved by the panel (localStorage tabler-theme-pack, or ?theme-pack=), the way
-// Tabler's theme script restores its own settings. Head includes it.
+// Tabler's theme script restores its own settings. It also adds a theme's font stylesheet (a <link>, once)
+// when the theme is applied, whether restored here or picked in the panel, which sets the attribute on
+// <html>. Head includes it.
 func Script() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = scriptFor(All).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
+
+func scriptFor(ts []Theme) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -132,11 +214,28 @@ func Script() templ.Component {
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()
 			var templ_7745c5c3_ElementScripts []templ.ComponentScript
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<script")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<script")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "script", csp.Nonce(ctx))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " data-fonts=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var7 string
+			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fontMap(ts)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 88, Col: 55}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -150,7 +249,7 @@ func Script() templ.Component {
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, ">\n\t\t(function () {\n\t\t\tvar v = null, p = new URLSearchParams(location.search).get('theme-pack');\n\t\t\ttry { if (p && /^[a-z0-9-]{1,32}$/.test(p)) localStorage.setItem('tabler-theme-pack', p); v = localStorage.getItem('tabler-theme-pack'); } catch (e) {}\n\t\t\tif (v === 'default') document.documentElement.removeAttribute('data-bs-theme-pack');\n\t\t\telse if (v) document.documentElement.setAttribute('data-bs-theme-pack', v);\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, ">\n\t\t(function () {\n\t\t\tvar root = document.documentElement, fonts = {};\n\t\t\ttry { fonts = JSON.parse(document.currentScript.dataset.fonts || '{}'); } catch (e) {}\n\t\t\tfunction load() {\n\t\t\t\t(fonts[root.getAttribute('data-bs-theme-pack')] || []).forEach(function (u) {\n\t\t\t\t\tvar ls = document.head.querySelectorAll('link[rel=stylesheet]');\n\t\t\t\t\tfor (var i = 0; i < ls.length; i++) if (ls[i].getAttribute('href') === u) return;\n\t\t\t\t\tvar l = document.createElement('link');\n\t\t\t\t\tl.rel = 'stylesheet'; l.href = u; document.head.appendChild(l);\n\t\t\t\t});\n\t\t\t}\n\t\t\tvar v = null, p = new URLSearchParams(location.search).get('theme-pack');\n\t\t\ttry { if (p && /^[a-z0-9-]{1,32}$/.test(p)) localStorage.setItem('tabler-theme-pack', p); v = localStorage.getItem('tabler-theme-pack'); } catch (e) {}\n\t\t\tif (v === 'default') root.removeAttribute('data-bs-theme-pack');\n\t\t\telse if (v) root.setAttribute('data-bs-theme-pack', v);\n\t\t\tload();\n\t\t\tnew MutationObserver(load).observe(root, { attributes: true, attributeFilter: ['data-bs-theme-pack'] });\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -168,7 +267,7 @@ func (t Theme) Fixed() Theme {
 }
 
 func (t Theme) head(prev templ.Component) templ.Component {
-	h := Head()
+	h := templ.Join(fontLinks(t), Head())
 	if t.fixed {
 		h = fixedHead(t)
 	}
@@ -196,20 +295,20 @@ func fixedHead(t Theme) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		for _, f := range t.fonts() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<link rel=\"stylesheet\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<link rel=\"stylesheet\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var5 string
-			templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(f.URL()).ResolveURL(ctx)
+			var templ_7745c5c3_Var9 string
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(f.URL()).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 93, Col: 39}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `themes/themes.templ`, Line: 132, Col: 39}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

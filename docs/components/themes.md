@@ -25,7 +25,7 @@ Use as `@themes.Name(...)`; children go in `{ children... }` where the component
 func Head(ts ...Theme) templ.Component
 ```
 
-Head loads what the themes need: their fonts' stylesheets, their CSS and the script that restores the theme a user picked before the page paints. Put it in the head after Tabler's stylesheets (with tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can switch between them.
+Head loads what the themes need: the fonts' stylesheets of the given themes, their CSS and the script that restores the theme a user picked before the page paints. Put it in the head after Tabler's stylesheets (with tabler-themes.css: assets.Props{Themes: true}); without arguments it covers All, so the panel can switch between them: it links no font up front, the script adds a theme's font stylesheet when that theme is applied (see Script), so a page requests only the fonts of the theme in use.
 
 ### Script
 
@@ -33,7 +33,7 @@ Head loads what the themes need: their fonts' stylesheets, their CSS and the scr
 func Script() templ.Component
 ```
 
-Script restores the theme saved by the panel (localStorage tabler-theme-pack, or ?theme-pack=), the way Tabler's theme script restores its own settings. Head includes it.
+Script restores the theme saved by the panel (localStorage tabler-theme-pack, or ?theme-pack=), the way Tabler's theme script restores its own settings. It also adds a theme's font stylesheet (a <link>, once) when the theme is applied, whether restored here or picked in the panel, which sets the attribute on <html>. Head includes it.
 
 ### SignalStyles
 

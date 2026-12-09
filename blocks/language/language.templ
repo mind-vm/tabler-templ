@@ -1,0 +1,49 @@
+package language
+
+import (
+	"strings"
+
+	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/kit"
+	"github.com/mind-vm/tabler-templ/locale"
+)
+
+func name(l locale.Locale) string { return kit.Or(l.Name, l.Tag) }
+
+// short is the language code on the button: "EN", "DE".
+func short(l locale.Locale) string {
+	p, _, _ := strings.Cut(l.Tag, "-")
+	return strings.ToUpper(p)
+}
+
+// Menu is the language menu for ls: a button with the current language (locale.From(ctx)) and a
+// dropdown with one submit button per language, the current one marked with aria-current and a tick.
+// The buttons send the field "lang" (the tag) and "return" (Props.Return) to Props.Action; mount
+// locale.Switch there. Put it into shell.Props.HeaderActions or layout.Navbar's Actions.
+templ Menu(p Props, ls ...locale.Locale) {
+	{{ cur := locale.From(ctx) }}
+	<div class={ kit.Classes("nav-item dropdown kit-language-menu", p.Class) } id={ orDefault(p.ID, "language-menu") } { p.Attributes... }>
+		<button type="button" class="nav-link d-flex align-items-center lh-1 gap-1 px-2 border-0 bg-transparent" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label={ kit.Or(p.Label, kit.T(ctx).Language) + ": " + name(cur) }>
+			@icon.Icon("ti-language")
+			<span class="d-none d-md-inline">{ short(cur) }</span>
+		</button>
+		<div class={ kit.Classes("dropdown-menu dropdown-menu-arrow", kit.If(p.End, "dropdown-menu-end")) }>
+			<form method="post" action={ templ.URL(orDefault(p.Action, "/language")) } class="m-0">
+				<input type="hidden" name="return" value={ orDefault(p.Return, "/") }/>
+				if p.Fields != nil {
+					@p.Fields
+				}
+				for _, l := range ls {
+					if strings.EqualFold(l.Tag, cur.Tag) {
+						<button type="submit" name="lang" value={ l.Tag } class="dropdown-item active" aria-current="true" lang={ l.Tag }>
+							<span class="flex-fill">{ name(l) }</span>
+							@icon.Icon("ti-check", icon.Props{Class: "ms-auto"})
+						</button>
+					} else {
+						<button type="submit" name="lang" value={ l.Tag } class="dropdown-item" lang={ l.Tag }>{ name(l) }</button>
+					}
+				}
+			</form>
+		</div>
+	</div>
+}

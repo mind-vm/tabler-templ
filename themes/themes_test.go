@@ -198,3 +198,19 @@ func TestArcadeContrast(t *testing.T) {
 	}
 	assert.Contains(t, Arcade.CSS(), `[data-bs-theme-pack="arcade"]:not([data-bs-theme-primary]) :is(.btn-outline-primary,.btn-ghost-primary){--tblr-btn-color:var(--tblr-link-color)`)
 }
+
+// Head without arguments links no font; the script carries the stylesheets by theme and adds one when its
+// theme is applied. A page of one theme links that theme's fonts.
+func TestFontsOnDemand(t *testing.T) {
+	var b strings.Builder
+	require.NoError(t, Head().Render(templ.InitializeContext(context.Background()), &b))
+	assert.NotContains(t, b.String(), `<link`)
+	assert.Contains(t, b.String(), `data-fonts=`)
+	assert.Contains(t, b.String(), `manrope@`)
+	assert.Contains(t, b.String(), `MutationObserver`)
+	p := layout.PageProps{}
+	Midnight.Apply(&p)
+	b.Reset()
+	require.NoError(t, p.Head.Render(templ.InitializeContext(context.Background()), &b))
+	assert.Equal(t, len(Midnight.fonts()), strings.Count(b.String(), `<link `), "only the active theme's fonts are linked")
+}

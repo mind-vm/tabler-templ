@@ -351,6 +351,7 @@ Messages are the few texts the kit renders itself (mostly aria-labels). An app s
 | `NoResults` | `string` |  |
 | `Breadcrumbs` | `string` |  |
 | `SkipToContent` | `string` | Page shell: the link that skips to the content, first on the page. |
+| `Language` | `string` | Language menu (blocks/language): the aria-label of its button. |
 | `PageLoaded` | `string` | Page shell with partial navigation (shell.Boost): announced to screen readers when a page was swapped in; fmt with the new title: "Page loaded: Customers". |
 | `Edit` | `string` | Detail block: the edit button, the dialog's cancel button and its hint for a section dialog. |
 | `Cancel` | `string` |  |

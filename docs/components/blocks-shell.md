@@ -137,5 +137,12 @@ NoticeProps is a lasting notice above the content.
 
 - `func Boost(next http.Handler) http.Handler`: Boost switches partial navigation on: wrap the app's handler with it (one line per product).
 - `func Partial(r *http.Request) bool`: Partial reports whether the request wants only the region: Boost is on, the request comes from htmx (not a history restore) and targets #kit-page.
+- `func SetFlash(w http.ResponseWriter, r *http.Request, f Flash)`: SetFlash stores f for the next page: call it before redirecting (post/redirect/get), then read it there with TakeFlash.
+- `func TakeFlash(w http.ResponseWriter, r *http.Request) *Flash`: TakeFlash returns the message SetFlash stored and removes the cookie, so the message shows once.
+
+## Screenshots
+
+- [shell-flash-desktop.png](../screenshots/shell-flash-desktop.png)
+- [shell-flash-phone.png](../screenshots/shell-flash-phone.png)
 
 Source: [`blocks/shell`](../../blocks/shell)
