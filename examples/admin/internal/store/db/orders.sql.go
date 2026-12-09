@@ -51,3 +51,33 @@ func (q *Queries) CountOrdersByStatus(ctx context.Context) ([]CountOrdersByStatu
 	}
 	return items, nil
 }
+
+const moveOrderStatus = `-- name: MoveOrderStatus :execrows
+UPDATE orders SET status = ?1 WHERE id = ?2 AND status = ?3
+`
+
+type MoveOrderStatusParams struct {
+	ToStatus   string
+	ID         int64
+	FromStatus string
+}
+
+// Moves an order only when it is still in the status the caller saw (AD-8): 0 rows means it changed meanwhile.
+func (q *Queries) MoveOrderStatus(ctx context.Context, arg MoveOrderStatusParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, moveOrderStatus, arg.ToStatus, arg.ID, arg.FromStatus)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const orderStatusByID = `-- name: OrderStatusByID :one
+SELECT status FROM orders WHERE id = ?
+`
+
+func (q *Queries) OrderStatusByID(ctx context.Context, id int64) (string, error) {
+	row := q.db.QueryRowContext(ctx, orderStatusByID, id)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
