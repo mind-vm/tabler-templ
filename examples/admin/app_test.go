@@ -103,7 +103,7 @@ var (
 func TestFrameAreas(t *testing.T) {
 	h := asAdmin(t, newApp(t, false))
 	areas := map[string]string{"/": "dashboard", "/orders": "orders", "/products": "products", "/customers": "customers"}
-	built := map[string]bool{"/orders": true} // areas with a real page (the others still show their empty state); add yours
+	built := map[string]bool{"/orders": true, "/products": true} // areas with a real page (the others still show their empty state); add yours
 	for path, area := range areas {
 		w, body := do(t, h, "GET", path)
 		require.Equal(t, 200, w.Code, path)

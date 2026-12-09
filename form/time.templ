@@ -1,0 +1,53 @@
+package form
+
+import (
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/kit"
+)
+
+// TimeInput is a field for a time of day. Without JavaScript it is the browser's own
+// <input type="time">, which posts "HH:MM" (or "HH:MM:SS"). Tabler has no markup of its own for it: the
+// field is a form-control, like Tabler's other inputs. The script (TimeScript, rendered by TimeInput) adds
+// what the browser's field lacks: for a 24-hour locale (see Clock) a text field "HH:MM" that follows the
+// page's locale instead of the browser's, with the arrow keys moving by Step, forgiving input ("930")
+// and the checks of Min, Max and Step. On a touch device the native field stays.
+//
+//	@form.TimeInput(form.TimeInputProps{ID: "start", Name: "start", Value: "09:00", Min: "08:00", Max: "18:00", Step: 15 * time.Minute})
+//
+// Read the posted value with ParseTime. Datepicker picks dates only; for a date and a time, put a
+// datepicker.Input and a TimeInput side by side.
+templ TimeInput(p TimeInputProps) {
+	<input
+		if !kit.Has(p.Attributes, "type") {
+			type="time"
+		}
+		class={ kit.Classes("form-control", sized("form-control", p.Size), stateClass(p.State, false, false), p.Class) }
+		if v := timeValue(p); v != "" {
+			value={ v }
+		}
+		required?={ p.Required }
+		disabled?={ p.Disabled }
+		readonly?={ p.Readonly }
+		{ timeAttrs(ctx, p)... }
+	/>
+	@TimeScript()
+}
+
+// TimeRange is a start and an end time as two TimeInputs in an input group, separated by a dash. The
+// fields post as Name.from and Name.to (read both with ParseTimeRange); the end's lower bound follows the
+// start, and an end before the start is invalid.
+//
+//	@form.TimeRange(form.TimeRangeProps{ID: "open", Name: "open", From: "09:00", To: "17:30", Step: 30 * time.Minute, Label: "Opening hours"})
+templ TimeRange(p TimeRangeProps) {
+	<div { timeRangeAttrs(p)... }>
+		@TimeInput(p.input(false, ctx))
+		<span class="input-group-text" aria-hidden="true">–</span>
+		@TimeInput(p.input(true, ctx))
+	</div>
+}
+
+// TimeScript starts the time fields of the page and of content swapped in by htmx. TimeInput renders it; it
+// runs once per page.
+templ TimeScript() {
+	@plugin.Start("time", timeSetup)
+}
