@@ -69,8 +69,9 @@ templ List(p ListProps, keys []Key) {
 			</div>
 		} else {
 			<div class="list-group list-group-flush" role="list" aria-label={ kit.T(ctx).APIKeys.Keys }>
+				{{ scoped := hasScopes(keys) }}
 				for _, k := range keys {
-					@row(p, k)
+					@row(p, k, scoped)
 				}
 			</div>
 		}
@@ -94,7 +95,8 @@ templ createButton() {
 	}
 }
 
-templ row(p ListProps, k Key) {
+// row is one key; scoped: the list has a permissions column (some key has scopes), see hasScopes.
+templ row(p ListProps, k Key, scoped bool) {
 	{{ t := now(p) }}
 	{{ m := kit.T(ctx).APIKeys }}
 	<div class="list-group-item" role="listitem" data-apikey={ k.ID }>
@@ -111,16 +113,18 @@ templ row(p ListProps, k Key) {
 					}
 				</div>
 			}
-			<div class="col-12 col-md-3">
-				<div class="text-secondary small">{ m.ColScopes }</div>
-				<div class="badge-list">
-					for _, s := range k.Scopes {
-						@badge.Badge(badge.Props{Color: "blue", Light: true}) {
-							{ scopeLabel(p, s) }
+			if scoped {
+				<div class="col-12 col-md-3" data-apikey-scopes>
+					<div class="text-secondary small">{ m.ColScopes }</div>
+					<div class="badge-list">
+						for _, s := range k.Scopes {
+							@badge.Badge(badge.Props{Color: "blue", Light: true}) {
+								{ scopeLabel(p, s) }
+							}
 						}
-					}
+					</div>
 				</div>
-			</div>
+			}
 			<div class="col-6 col-md">
 				<div class="text-secondary small">{ m.ColCreated }</div>
 				<div title={ locale.From(ctx).DateTime(k.CreatedAt) }>{ locale.From(ctx).Date(k.CreatedAt) }</div>
