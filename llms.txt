@@ -154,7 +154,7 @@ Plugin packages wrap JavaScript libraries Tabler uses: [datepicker](datepicker),
 
 - `cmd/new` ([cmd/new](cmd/new)): generates an app (module path, name, theme, optional self-hosting); it runs `go get`, `go tool templ generate` and `go mod tidy`. Read its `template/` as a compact, working example of frame, sign-in, dashboard, list/create/detail pages.
 - `cmd/demo` ([cmd/demo](cmd/demo)): `go run ./cmd/demo -addr localhost:8080`; flags `-vendor <dir>` (serve Tabler and plugins from a `cmd/vendor` folder); `-static <dir>` inlines Tabler into the MCP App resource. `/<page>` for each rebuilt Tabler preview page, `?lang=de` for German, `?theme-pack=<name>&theme=dark` for themes.
-- Examples: [examples/crud](examples/crud) (htmx components), [examples/reference](examples/reference) (reference app, strict CSP, no external origin), [examples/copilot](examples/copilot) (assistant UI), [examples/mcpapp](examples/mcpapp), [examples/mcpserver](examples/mcpserver).
+- Examples: [examples/crud](examples/crud) (htmx components), [examples/reference](examples/reference) (reference app, strict CSP, no external origin), [examples/copilot](examples/copilot) (assistant UI), [examples/mcpapp](examples/mcpapp), [examples/mcpserver](examples/mcpserver), [examples/admin](examples/admin) (Kontor, a nested module: a back office on SQLite with sign-in and roles, a dashboard with `chart/svg` and `blocks/metric`, `blocks/listpage` lists with bulk actions, `blocks/detail`, forms with 422 and 409, German and English, strict CSP; its README maps each file to the block it shows).
 - Status of every Tabler component, block and preview page: [ROADMAP.md](ROADMAP.md) (generated from [internal/catalog](internal/catalog)).
 
 ## Packages

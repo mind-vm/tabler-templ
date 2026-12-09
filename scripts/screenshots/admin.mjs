@@ -187,6 +187,33 @@ for (const lang of ["de-DE", "en-US"]) {
     console.log(label);
     await page.close();
 
+    // The dashboard (A-7): four figures, two charts drawn as inline SVG, the two tables linked to their pages; it asks
+    // for fresh figures every 30 s (once per run, on the first walk) and the answer replaces the region in place; then
+    // the dark theme for a picture.
+    label = `${short} ${size} dashboard`;
+    page = await open();
+    await page.goto(base + "/", { waitUntil: "networkidle" });
+    expect(await page.locator("[data-dashboard] [data-metric]").count() === 4, "the dashboard has not four figures");
+    expect(await page.locator("[data-chart=revenue] svg").count() > 0 && await page.locator("[data-chart=status] svg").count() > 0, "a chart is missing");
+    expect(await page.locator("[data-card=waiting] a[href^='/orders/']").count() > 0, "no waiting order is linked");
+    expect(await page.locator("[data-card=stock] a[href^='/products/']").count() > 0, "no low product is linked");
+    const box = await page.locator("[data-chart=revenue] svg").first().boundingBox();
+    expect(box && box.width > 100 && box.height > 40, `the revenue chart has no size: ${JSON.stringify(box)}`);
+    if (lang === "de-DE" && size === "desktop") {
+      await page.evaluate(() => { window.kontorMarker = 1; document.querySelector("#dashboard-live").dataset.before = "1"; });
+      const refresh = await page.waitForResponse((r) => new URL(r.url()).pathname === "/" && r.request().headers()["hx-request"] === "true", { timeout: 40000 });
+      expect(refresh.status() === 200 && /HX-Request/i.test(refresh.headers()["vary"] || ""), `the refresh answered ${refresh.status()} vary ${refresh.headers()["vary"]}`);
+      await page.waitForLoadState("networkidle");
+      expect(await page.evaluate(() => window.kontorMarker) === 1 && await page.locator("#dashboard-live[data-before]").count() === 0, "the refresh did not replace the region in place");
+      expect(await page.locator("[data-chart=revenue] svg").count() > 0, "the chart is gone after the refresh");
+    }
+    await settle(page, short);
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.evaluate(() => document.documentElement.setAttribute("data-bs-theme", "dark"));
+    await shot(page, "dashboard-dark");
+    console.log(label);
+    await page.close();
+
     // The order list (A-3): filters in the URL, htmx swaps of the card without a page load, no-results state, bulk
     // selection and a bulk change that ends in a flash on the same list.
     label = `${short} ${size} orders`;

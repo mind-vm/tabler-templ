@@ -32,7 +32,7 @@ go vet ./...
 go test ./...                          # full suite, includes the slow examples/reference tests
 ```
 
-CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver` and `examples/admin`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite. For `examples/admin` also run locally: `go tool templ generate && go tool sqlc generate && git diff --exit-code .` and `scripts/admin.sh` (browser check; its README is the guide).
+CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver` and `examples/admin`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite. For `examples/admin` also run locally: `go tool templ generate && go tool sqlc generate && git diff --exit-code .` and `scripts/admin.sh` (browser check at desktop and phone width, German and English, with a fixed `-today`; it refreshes `examples/admin/docs/screenshots`; the example's README is the guide, its "Checks" section lists all of them).
 
 Browser checks need Node and a Chromium for Playwright (`CHROMIUM=/path/to/chrome`; the only place that uses Node):
 

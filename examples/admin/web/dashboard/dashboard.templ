@@ -1,0 +1,246 @@
+package dashboard
+
+import (
+	"strconv"
+
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/metric"
+	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/chart/svg"
+	"github.com/mind-vm/tabler-templ/empty"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
+	"github.com/mind-vm/tabler-templ/examples/admin/internal/shop"
+	"github.com/mind-vm/tabler-templ/locale"
+	"github.com/mind-vm/tabler-templ/table"
+)
+
+const (
+	currency      = "EUR"
+	sparklineDays = 14
+	// RefreshID is the id of the region the page refreshes; the polling request replaces it.
+	RefreshID = "dashboard-live"
+	// refreshEvery is how often the page asks for fresh figures.
+	refreshEvery = "every 30s"
+)
+
+// view is the whole dashboard: the figures, the charts and the two tables. It is also the answer to the
+// polling request, so everything that can change is inside it.
+templ view(d shop.Dashboard, href string) {
+	{{ t := tx(ctx) }}
+	{{ loc := locale.From(ctx) }}
+	<div id={ RefreshID } data-dashboard hx-get={ href } hx-trigger={ refreshEvery } hx-target="this" hx-swap="outerHTML">
+		<p class="text-secondary" data-as-of={ d.Today.Format("2006-01-02") }>{ t.AsOf } { loc.Date(d.Today) }</p>
+		<div class="row row-deck row-cards">
+			@tiles(d)
+			<div class="col-lg-8">
+				@revenueChart(d)
+			</div>
+			<div class="col-lg-4">
+				@statusChart(d)
+			</div>
+			<div class="col-lg-7">
+				@waiting(d)
+			</div>
+			<div class="col-lg-5">
+				@lowStock(d)
+			</div>
+		</div>
+	</div>
+}
+
+// tiles are the four figures: revenue today against yesterday, orders waiting for payment, products running
+// low and new customers against the 30 days before.
+templ tiles(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	{{ loc := locale.From(ctx) }}
+	{{ today, yesterday := d.Last2() }}
+	<div class="col-sm-6 col-lg-3" data-metric="revenue" data-value={ strconv.FormatInt(today.RevenueCents, 10) } data-previous={ strconv.FormatInt(yesterday.RevenueCents, 10) }>
+		@metric.Card(metric.Props{
+			Label:  t.Revenue.Label,
+			Value:  loc.Cents(today.RevenueCents, currency),
+			Trend:  trend(today.RevenueCents, yesterday.RevenueCents),
+			Note:   loc.Int(int64(today.Orders)) + " " + t.Revenue.Note,
+			Bottom: sparkline(d),
+		})
+	</div>
+	<div class="col-sm-6 col-lg-3" data-metric="open" data-value={ strconv.Itoa(d.OpenOrders) }>
+		@metric.Card(metric.Props{
+			Label: t.Open.Label,
+			Value: loc.Int(int64(d.OpenOrders)),
+			Note:  t.Open.Note,
+		})
+	</div>
+	<div class="col-sm-6 col-lg-3" data-metric="low" data-value={ strconv.Itoa(d.LowTotal) }>
+		@metric.Card(metric.Props{
+			Label: t.Low.Label,
+			Value: loc.Int(int64(d.LowTotal)),
+			Note:  loc.Int(int64(d.OutTotal)) + " " + t.Low.Note,
+		})
+	</div>
+	<div class="col-sm-6 col-lg-3" data-metric="customers" data-value={ strconv.Itoa(d.NewCustomers) } data-previous={ strconv.Itoa(d.PrevNewCustomers) }>
+		@metric.Card(metric.Props{
+			Label: t.Customers.Label,
+			Value: loc.Int(int64(d.NewCustomers)),
+			Trend: trend(int64(d.NewCustomers), int64(d.PrevNewCustomers)),
+			Note:  loc.Int(int64(d.PrevNewCustomers)) + " " + t.Customers.Note,
+		})
+	</div>
+}
+
+// sparkline is the revenue of the last days under the revenue tile.
+templ sparkline(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	{{ days := d.Days[max(0, len(d.Days)-sparklineDays):] }}
+	if totalRevenue(days) > 0 {
+		@svg.Chart(svg.Props{
+			Label: t.Chart.RevenueLabel, Type: chart.Area, Sparkline: true, Size: chart.SizeSmall, Class: "rounded-bottom-3",
+			Color: "primary", Series: []chart.Serie{{Name: t.Chart.RevenueSeries, Data: revenueOf(days)}},
+			Categories: labels(ctx, days), Format: numberFormat(ctx),
+		})
+	}
+}
+
+// revenueChart is the revenue per day of the last 30 days.
+templ revenueChart(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	<div class="card h-100" data-chart="revenue">
+		<div class="card-header">
+			<h3 class="card-title">{ t.Chart.RevenueTitle }</h3>
+		</div>
+		<div class="card-body">
+			if totalRevenue(d.Days) == 0 {
+				@empty.Empty(empty.Props{Icon: "ti-chart-area-line", Title: t.Chart.RevenueEmpty, Attributes: templ.Attributes{"data-empty": "revenue"}})
+			} else {
+				@svg.Chart(svg.Props{
+					Label: t.Chart.RevenueLabel, Type: chart.Area, Height: 16, StrokeCurve: "smooth", Color: "primary",
+					Series:     []chart.Serie{{Name: t.Chart.RevenueSeries, Data: revenueOf(d.Days)}},
+					Categories: labels(ctx, d.Days), Format: numberFormat(ctx), Table: true,
+				})
+			}
+		</div>
+	</div>
+}
+
+// statusChart is how the orders of the last 30 days stand now.
+templ statusChart(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	{{ series := statusSeries(ctx, d) }}
+	<div class="card h-100" data-chart="status">
+		<div class="card-header">
+			<h3 class="card-title">{ t.Chart.StatusTitle }</h3>
+		</div>
+		<div class="card-body">
+			if len(series) == 0 {
+				@empty.Empty(empty.Props{Icon: "ti-chart-donut", Title: t.Chart.StatusEmpty, Attributes: templ.Attributes{"data-empty": "status"}})
+			} else {
+				@svg.Chart(svg.Props{
+					Label: t.Chart.StatusLabel, Type: chart.Donut, Height: 16, Legend: true, Series: series, Format: numberFormat(ctx), Table: true,
+				})
+			}
+		</div>
+	</div>
+}
+
+// waiting lists the orders somebody has to act on, the oldest first, each linked to its page.
+templ waiting(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	{{ loc := locale.From(ctx) }}
+	{{ names := i18n.T(ctx) }}
+	<div class="card h-100" data-card="waiting">
+		<div class="card-header">
+			<h3 class="card-title">{ t.Waiting.Title }</h3>
+			<div class="card-actions text-secondary" data-total={ strconv.Itoa(d.WaitingTotal) }>{ loc.Int(int64(d.WaitingTotal)) }</div>
+		</div>
+		if len(d.Waiting) == 0 {
+			<div class="card-body">
+				@empty.Empty(empty.Props{Icon: "ti-checks", Title: t.Waiting.EmptyTitle, Subtitle: t.Waiting.EmptyText, Attributes: templ.Attributes{"data-empty": "waiting"}})
+			</div>
+		} else {
+			@table.Table(table.Props{Responsive: true, Card: true, VCenter: true, Hover: true, Wrapper: "flex-grow-1"}) {
+				<caption class="visually-hidden">{ t.Waiting.Caption }</caption>
+				<thead>
+					<tr>
+						<th>{ t.Waiting.Order }</th>
+						<th>{ t.Waiting.Customer }</th>
+						<th>{ t.Waiting.Status }</th>
+						<th class="d-none d-md-table-cell">{ t.Waiting.Placed }</th>
+						<th class="text-end">{ t.Waiting.Total }</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, o := range d.Waiting {
+						<tr data-order={ strconv.FormatInt(o.ID, 10) }>
+							<td><a href={ templ.URL("/orders/" + strconv.FormatInt(o.ID, 10)) } class="fw-medium">#{ strconv.FormatInt(o.ID, 10) }</a></td>
+							<td class="text-truncate" style="max-width: 12rem">{ o.CustomerName }</td>
+							<td>
+								@badge.Badge(badge.Props{Color: statusColor(o.Status), Light: true, Attributes: templ.Attributes{"data-status": string(o.Status)}}) {
+									{ names.StatusLabel(o.Status) }
+								}
+							</td>
+							<td class="d-none d-md-table-cell text-secondary">{ loc.Date(o.PlacedAt) }</td>
+							<td class="text-end">{ loc.Cents(o.TotalCents, currency) }</td>
+						</tr>
+					}
+				</tbody>
+			}
+			<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+				<span class="text-secondary">{ t.Waiting.All }</span>
+				<a href="/orders?status=open" class="btn btn-sm">{ names.StatusLabel(shop.StatusOpen) } ({ loc.Int(int64(d.OpenOrders)) })</a>
+				<a href="/orders?status=paid" class="btn btn-sm">{ names.StatusLabel(shop.StatusPaid) } ({ loc.Int(int64(d.WaitingTotal - d.OpenOrders)) })</a>
+			</div>
+		}
+	</div>
+}
+
+// lowStock lists the products that are nearly or completely gone, the emptiest first, each linked to its form.
+templ lowStock(d shop.Dashboard) {
+	{{ t := tx(ctx) }}
+	{{ loc := locale.From(ctx) }}
+	<div class="card h-100" data-card="stock">
+		<div class="card-header">
+			<h3 class="card-title">{ t.Stock.Title }</h3>
+			<div class="card-actions text-secondary" data-total={ strconv.Itoa(d.LowTotal) }>{ loc.Int(int64(d.LowTotal)) }</div>
+		</div>
+		if len(d.Low) == 0 {
+			<div class="card-body">
+				@empty.Empty(empty.Props{Icon: "ti-package", Title: t.Stock.EmptyTitle, Subtitle: t.Stock.EmptyText, Attributes: templ.Attributes{"data-empty": "stock"}})
+			</div>
+		} else {
+			@table.Table(table.Props{Responsive: true, Card: true, VCenter: true, Hover: true, Wrapper: "flex-grow-1"}) {
+				<caption class="visually-hidden">{ t.Stock.Caption }</caption>
+				<thead>
+					<tr>
+						<th>{ t.Stock.Product }</th>
+						<th class="text-end">{ t.Stock.Stock }</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, p := range d.Low {
+						<tr data-product={ strconv.FormatInt(p.ID, 10) }>
+							<td>
+								<a href={ templ.URL("/products/" + strconv.FormatInt(p.ID, 10)) } class="fw-medium">{ p.Name }</a>
+								<div class="text-secondary small">{ p.SKU }</div>
+							</td>
+							<td class="text-end">
+								if p.Stock == 0 {
+									@badge.Badge(badge.Props{Color: "red", Light: true, Attributes: templ.Attributes{"data-stock": "0"}}) {
+										{ t.Stock.Out }
+									}
+								} else {
+									@badge.Badge(badge.Props{Color: "yellow", Light: true, Attributes: templ.Attributes{"data-stock": strconv.Itoa(p.Stock)}}) {
+										{ loc.Int(int64(p.Stock)) }
+									}
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			}
+			<div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+				<span class="text-secondary">{ t.Stock.All }</span>
+				<a href="/products?stock=low" class="btn btn-sm">{ t.Stock.Low } ({ loc.Int(int64(d.LowTotal - d.OutTotal)) })</a>
+				<a href="/products?stock=out" class="btn btn-sm">{ t.Stock.Out } ({ loc.Int(int64(d.OutTotal)) })</a>
+			</div>
+		}
+	</div>
+}
