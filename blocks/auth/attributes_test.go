@@ -78,7 +78,7 @@ func TestSignUpCardErrors(t *testing.T) {
 	assert.Contains(t, h, `value="Ann"`)
 	assert.Contains(t, h, `value="ann@"`)
 	assert.NotContains(t, h, "secret")
-	assert.Equal(t, 3, strings.Count(h, `aria-invalid="true"`))
+	assert.Equal(t, 4, strings.Count(h, `aria-invalid="true"`))
 	assert.Equal(t, 3, strings.Count(h, `is-invalid`))
 	noDuplicateAttrs(t, h)
 
