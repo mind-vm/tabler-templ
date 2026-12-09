@@ -1,3 +1,6 @@
 # binaries from go build ./cmd/demo, ./cmd/new
 /demo
 /new
+# Kontor (examples/admin): SQLite files
+/examples/admin/data/
+/examples/admin/admin

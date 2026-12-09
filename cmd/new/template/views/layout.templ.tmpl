@@ -12,6 +12,7 @@ import (
 	"github.com/mind-vm/tabler-templ/blocks/detail"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/blocks/listpage"
+	"github.com/mind-vm/tabler-templ/blocks/rowedit"
 [[- if .SelfHost]]
 	"github.com/mind-vm/tabler-templ/static"
 [[- end]]
@@ -25,6 +26,9 @@ const AppName = "[[.Name]]"
 // Theme is the app's look, one of tabler-templ's ready-made themes (themes.All) or your own
 // themes.Theme. Appearance adjusts it: accent color, gray base, font and corner radius. Users can change
 // both for themselves under Appearance in the user menu; their choice is saved in the browser.
+//
+// The page links the fonts of the theme in use only; when a user picks another theme, its font stylesheet
+// is added then (package themes). With -self-host main.go embeds the fonts of all themes for that.
 var (
 	Theme      = themes.[[.Theme]]
 	Appearance = theme.Settings{}
@@ -42,15 +46,16 @@ type Page struct {
 	Active string // the menu entry of the page: "dashboard", "projects"
 	User   string // the signed-in user's email
 	Flash  string // a message from the last action, e.g. "Changes saved."
+	Charts bool   // the page has a chart: loads ECharts (1.1 MB), so only the dashboard sets it
 }
 
-// head loads Tabler (with ECharts for the dashboard) and the CSS of the app blocks in use.
-templ head() {
+// head loads Tabler (with ECharts on pages with a chart) and the CSS of the app blocks in use.
+templ head(p Page) {
 [[- if .SelfHost]]
-	@static.Head(Files, assets.Props{Charts: true, Themes: true})
+	@static.Head(Files, assets.Props{Charts: p.Charts, Themes: true})
 	@static.Theme(Files)
 [[- else]]
-	@assets.Head(assets.Props{Charts: true, Themes: true})
+	@assets.Head(assets.Props{Charts: p.Charts, Themes: true})
 	@assets.Theme()
 [[- end]]
 	@listpage.Styles()
@@ -68,6 +73,7 @@ templ scripts() {
 	@assets.Scripts()
 [[- end]]
 	@detail.Script(detail.ScriptConfig{})
+	@rowedit.Script() // data-kit-confirm: the question before deleting, without an inline handler (CSP)
 }
 
 // logo is the app's mark and name; replace it with your logo (an <img class="navbar-brand-image">).
@@ -120,7 +126,7 @@ func frame(p Page, headerActions templ.Component) layout.PageProps {
 	props := layout.PageProps{
 		Title:      p.Title + " · " + AppName,
 		Appearance: Appearance,
-		Head:       head(),
+		Head:       head(p),
 		Scripts:    scripts(),
 		Navbar: layout.Navbar(layout.NavbarProps{
 			Brand:   brand(),

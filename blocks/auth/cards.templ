@@ -101,7 +101,7 @@ templ SignInForm(p SignInFormProps) {
 			@form.Input(form.InputProps{ID: p.id("email"), Name: p.userName(), Type: kit.Or(p.UserType, "email"), Value: value(p.UserValue, p.Values, p.userName()),
 				Placeholder: kit.Or(p.UserPlaceholder, kit.T(ctx).Auth.EmailPlaceholder), Autocomplete: kit.Or(p.UserAutofill, "email"), Required: true, Invalid: p.Error != "" || p.Errors[p.userName()] != ""})
 		}
-		<div class="mb-2">
+		@form.Field(form.FieldProps{For: p.id("password"), Error: p.Errors[p.passwordName()], Class: "mb-2"}) {
 			<div class="d-flex">
 				<label class="form-label" for={ p.id("password") }>{ kit.Or(p.PasswordLabel, kit.T(ctx).Password) }</label>
 				if p.ForgotHref != "" {
@@ -109,10 +109,7 @@ templ SignInForm(p SignInFormProps) {
 				}
 			</div>
 			@passwordInput(p.id("password"), p.passwordName(), kit.Or(p.PasswordPlaceholder, kit.T(ctx).Auth.PasswordPlaceholder), "current-password", p.Error != "" || p.Errors[p.passwordName()] != "", !p.NoPasswordToggle)
-			if p.Errors[p.passwordName()] != "" {
-				<div class="invalid-feedback d-block">{ p.Errors[p.passwordName()] }</div>
-			}
-		</div>
+		}
 		if p.RememberName != "" {
 			<div class="mb-2">
 				@form.Check(form.CheckProps{Name: p.RememberName, Value: "1", Label: kit.Or(p.RememberLabel, kit.T(ctx).Auth.RememberDevice)})
@@ -245,11 +242,16 @@ templ SignUpCard(p SignUpCardProps) {
 			}
 			if p.TermsHref != "" {
 				<div class="mb-3 form-check">
-					<input type="checkbox" class="form-check-input" id={ p.id("terms") } name="terms" value="1" required/>
+					<input type="checkbox" class="form-check-input" id={ p.id("terms") } name="terms" value="1" required
+						if p.Errors["terms"] != "" {
+							aria-invalid="true"
+							aria-describedby={ p.id("terms") + "-error" }
+						}
+					/>
 					<label class="form-check-label d-inline" for={ p.id("terms") }>{ kit.Or(p.TermsAgree, kit.T(ctx).Auth.TermsAgree) }</label>
 					<a href={ templ.URL(p.TermsHref) }>{ kit.Or(p.TermsLink, kit.T(ctx).Auth.TermsLink) }</a>.
 					if p.Errors["terms"] != "" {
-						<div class="invalid-feedback d-block">{ p.Errors["terms"] }</div>
+						<div class="invalid-feedback d-block" id={ p.id("terms") + "-error" }>{ p.Errors["terms"] }</div>
 					}
 				</div>
 			}
