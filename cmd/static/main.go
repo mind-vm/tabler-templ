@@ -15,8 +15,9 @@
 //
 // The icons are the ti-… classes named in the packages (default ./...) and everything they import,
 // tabler-templ's components included: their .go files (without generated ones), .templ files and
-// embedded .html and .js files. -dir adds directories of other files (templates, scripts), -keep icons
-// that are only put together at run time ("ti-" + name). Run it again after using a new icon; -check
+// embedded .html and .js files. -dir adds directories whose text files are read too (templates, scripts,
+// configuration such as JSON, YAML or HCL that names icons), -keep icons that are only put together at
+// run time ("ti-" + name). Run it again after using a new icon; -check
 // fails when a used icon is missing from the subset or a font is broken, e.g. in CI or a test; it needs no
 // network. -icons=all keeps the whole webfonts. Downloads come from jsDelivr.
 //
@@ -59,7 +60,7 @@ func main() {
 	cssList := flag.String("css", "tabler", "Tabler stylesheets to fetch, comma-separated: "+strings.Join(stylesheets, ", "))
 	rtl := flag.Bool("rtl", false, "also fetch the right-to-left stylesheets")
 	icons := flag.String("icons", "used", `"used": only the icons the packages use; "all": the whole webfont`)
-	dirs := flag.String("dir", "", "more directories to scan for ti-… classes, comma-separated (templates, scripts)")
+	dirs := flag.String("dir", "", "more directories to scan for ti-… classes, comma-separated: every text file in them (templates, scripts, configuration)")
 	keep := flag.String("keep", "", "icons to keep in any case, comma-separated, e.g. ti-user,ti-star")
 	check := flag.Bool("check", false, "fetch nothing; fail when a used icon is missing from <out>, a font there is broken, or a .br/.gz file is missing or stale")
 	compress := flag.Bool("compress", false, "fetch nothing; only write the .br and .gz files of everything in <out> (after cmd/vendor, or for the app's own files)")
