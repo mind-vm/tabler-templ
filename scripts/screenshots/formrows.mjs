@@ -2,8 +2,8 @@
 // the 24-hour text field (arrow keys by the step, forgiving input, limits, step and range checks), the native field for
 // English and without JavaScript, a row added (names, focus, live region), removed (renumbered, focus), moved, the limits
 // Min and Max, a row moved in the DOM as SortableJS does, a posted form read back by the server, an htmx form that works
-// after its swap, and the buttons without JavaScript. Tabler and htmx come from examples/reference/static; SortableJS is
-// loaded from the CDN when the machine is online (the drag handle test is skipped otherwise).
+// after its swap, and the buttons without JavaScript. Tabler and htmx come from examples/reference/static; SortableJS and
+// the images are loaded from the network when the machine is online (the drag handle test is skipped otherwise).
 // Usage: node formrows.mjs http://localhost:8080 [screenshot-dir]
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -37,8 +37,8 @@ async function context(opts = {}) {
       const file = path.join(root, to(m));
       if (fs.existsSync(file)) return route.fulfill({ status: 200, contentType: TYPES[file.split(".").pop()] || "application/octet-stream", body: fs.readFileSync(file) });
     }
-    if (/sortablejs/.test(url)) return route.continue();
-    return route.fulfill({ status: 200, contentType: url.endsWith(".css") ? "text/css" : url.endsWith(".js") ? "text/javascript" : "image/svg+xml", body: "" });
+    // Everything else (SortableJS, avatars, fonts we do not ship) comes from the network.
+    return route.continue();
   });
   return ctx;
 }
@@ -57,7 +57,16 @@ const names = (page, sel) => page.$$eval(`${sel} [data-repeater-row] input`, (el
 const rowCount = (page, sel) => page.$$eval(`${sel} [data-repeater-rows] > [data-repeater-row]`, (r) => r.length);
 const focused = (page) => page.evaluate(() => document.activeElement && (document.activeElement.name || document.activeElement.id || document.activeElement.tagName));
 const sidewaysScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-const shot = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name), fullPage: true }); };
+// shot waits for the fonts and the images, so the icons and avatars are there.
+const shot = async (page, name) => {
+  if (!shots) return;
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((i) => i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })));
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(shots, name), fullPage: true });
+};
 
 // ---- TimeInput
 {
@@ -128,12 +137,12 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
   await ctx.close();
 }
 {
-  const ctx = await context({ locale: "de-DE" });
-  const { page } = await open(ctx, "/time-input?lang=de");
+  const ctx = await context();
+  const { page } = await open(ctx, "/time-input?lang=en");
   await shot(page, "time-input-desktop.png");
   await ctx.close();
-  const ph = await context({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, locale: "de-DE" });
-  const p2 = await open(ph, "/time-input?lang=de");
+  const ph = await context({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 });
+  const p2 = await open(ph, "/time-input?lang=en");
   check(!(await sidewaysScroll(p2.page)), "time input: no sideways scroll at 390 px");
   await shot(p2.page, "time-input-phone.png");
   await ph.close();
@@ -242,17 +251,14 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
   const ctx = await context({ javaScriptEnabled: false });
   const { page } = await open(ctx, "/repeater");
   const main = "#invoice-main";
-  await page.click(`${main} [data-repeater-add]`);
-  await page.waitForLoadState("load");
+  await Promise.all([page.waitForNavigation(), page.click(`${main} [data-repeater-add]`)]);
   check((await rowCount(page, main)) === 3, "no JS: add renders a third row");
   await page.fill(`${main} input[name="items[2].name"]`, "Kept");
-  await page.click(`${main} [data-repeater-row] >> nth=0 >> [data-repeater-remove]`);
-  await page.waitForLoadState("load");
+  await Promise.all([page.waitForNavigation(), page.click(`${main} [data-repeater-row] >> nth=0 >> [data-repeater-remove]`)]);
   check((await rowCount(page, main)) === 2, "no JS: remove renders two rows");
   check((await page.inputValue(`${main} input[name="items[1].name"]`)) === "Kept", "no JS: the typed values survive");
   await page.focus(`${main} input[name="items[0].name"]`);
-  await page.keyboard.press("Enter");
-  await page.waitForLoadState("load");
+  await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
   check((await rowCount(page, main)) === 2, "no JS: Enter saves (a post that is no button press), it does not remove a row");
   await ctx.close();
 }
@@ -264,10 +270,14 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: pa
   await page.click("#invoice-main [data-repeater-add]");
   await page.waitForTimeout(100);
   check(/Zeile 3 hinzugef/.test(await page.locator("#invoice-main [data-repeater-status]").innerText()), "German live message");
-  await shot(page, "repeater-desktop.png");
   await ctx.close();
+  const en = await context();
+  const p1 = await open(en, "/repeater?lang=en");
+  await p1.page.click("#invoice-main [data-repeater-add]");
+  await shot(p1.page, "repeater-desktop.png");
+  await en.close();
   const ph = await context({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 });
-  const p2 = await open(ph, "/repeater");
+  const p2 = await open(ph, "/repeater?lang=en");
   await p2.page.click("#invoice-main [data-repeater-add]");
   check(!(await sidewaysScroll(p2.page)), "repeater: no sideways scroll at 390 px");
   await shot(p2.page, "repeater-phone.png");
