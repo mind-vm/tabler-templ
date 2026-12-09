@@ -220,6 +220,22 @@ func Range(p RangeProps) templ.Component
 
 Range is the native range slider (form-range).
 
+### Repeater
+
+```go
+func Repeater(p RepeaterProps) templ.Component
+```
+
+Repeater is a list of rows of the same fields, such as the lines of an invoice, with a button to add a row, a button to remove each row, optionally buttons and a handle to reorder them, and a minimum and maximum number of rows. Tabler has no markup of its own for it: the rows are plain Tabler form markup in a list. @form.Repeater(form.RepeaterProps{Name: "items", Min: 1, Max: 20, Rows: rows, Row: func(r form.RepeaterRow) templ.Component { return itemRow(r) }}) templ itemRow(r form.RepeaterRow) { <input class="form-control" name={ r.Name("name") } id={ r.ID("name") } value={ r.Value("name") } aria-label="Description"/> <input class="form-control" name={ r.Name("qty") } id={ r.ID("qty") } value={ r.Value("qty") } aria-label="Quantity"/> } The fields post as items[0].name, items[0].qty, items[1].name … Read them with ParseRepeater. The server stays the source of truth: it renders the rows it has, and the new row the browser adds is a copy of the <template> the server rendered next to them. Without JavaScript the add and remove buttons are submit buttons (RepeaterAddField, RepeaterRemoveField): ParseRepeater applies them and the server renders the form again (RepeaterState.Acted). With JavaScript a row is added and removed in the browser, the focus goes to the first field of a new row (after a removal to the next row, or the add button), and a polite live region says what happened. It works in forms sent by htmx as well: the names are renumbered before the request, and the script starts again on swapped content. Enter in a field submits the form with its first submit button, which would be a row's remove button. So the Repeater starts with an invisible submit button that stands in as that default (the script removes it: then the form's own default button counts). It posts no name: give the form's own save button no name that the server depends on, or use the script. Reordering by drag needs SortableJS: put sortable.Library() in the head.
+
+### RepeaterScript
+
+```go
+func RepeaterScript() templ.Component
+```
+
+RepeaterScript starts the Repeaters of the page and of content swapped in by htmx. Repeater renders it; it runs once per page.
+
 ### Select
 
 ```go
@@ -264,6 +280,30 @@ Text is a muted line below a control (form-text); give it an id for the control'
 func Textarea(p TextareaProps) templ.Component
 ```
 
+### TimeInput
+
+```go
+func TimeInput(p TimeInputProps) templ.Component
+```
+
+TimeInput is a field for a time of day. Without JavaScript it is the browser's own <input type="time">, which posts "HH:MM" (or "HH:MM:SS"). Tabler has no markup of its own for it: the field is a form-control, like Tabler's other inputs. The script (TimeScript, rendered by TimeInput) adds what the browser's field lacks: for a 24-hour locale (see Clock) a text field "HH:MM" that follows the page's locale instead of the browser's, with the arrow keys moving by Step, forgiving input ("930") and the checks of Min, Max and Step. On a touch device the native field stays. @form.TimeInput(form.TimeInputProps{ID: "start", Name: "start", Value: "09:00", Min: "08:00", Max: "18:00", Step: 15 * time.Minute}) Read the posted value with ParseTime. Datepicker picks dates only; for a date and a time, put a datepicker.Input and a TimeInput side by side.
+
+### TimeRange
+
+```go
+func TimeRange(p TimeRangeProps) templ.Component
+```
+
+TimeRange is a start and an end time as two TimeInputs in an input group, separated by a dash. The fields post as Name.from and Name.to (read both with ParseTimeRange); the end's lower bound follows the start, and an end before the start is invalid. @form.TimeRange(form.TimeRangeProps{ID: "open", Name: "open", From: "09:00", To: "17:30", Step: 30 * time.Minute, Label: "Opening hours"})
+
+### TimeScript
+
+```go
+func TimeScript() templ.Component
+```
+
+TimeScript starts the time fields of the page and of content swapped in by htmx. TimeInput renders it; it runs once per page.
+
 ## Types
 
 ### AddonButtonProps
@@ -298,6 +338,12 @@ func Textarea(p TextareaProps) templ.Component
 | `Description` | `string` | Description is a muted line below the label (form-check-description). |
 | `Row` | `bool` | Row puts the label at the start of a row and the control at its end, e.g. in a list of settings. |
 | `State` | `State` |  |
+
+### Clock
+
+Clock says how a TimeInput shows the time of day. The value that is posted is the same in every case: 24-hour "HH:MM" (or "HH:MM:SS"), which is what <input type="time"> submits.
+
+Constants: `Clock24`, `ClockAuto`, `ClockNative`.
 
 ### ColorCheckProps
 
@@ -566,6 +612,46 @@ OptionGroup is an <optgroup> of a Select.
 | `Value` | `int` |  |
 | `AriaLabel` | `string` |  |
 
+### RepeaterProps
+
+RepeaterProps are the settings of a Repeater.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Name` | `string` | Name is the prefix of the field names: the rows post as Name[0].field, Name[1].field … |
+| `ID` | `string` | ID is the id of the Repeater and the prefix of its fields' ids; default Name. |
+| `Label` | `string` | Label names the list for screen readers. |
+| `Row` | `func(RepeaterRow) templ.Component` | Row renders one row's fields. It is called for each row and once more for the <template> the browser clones for a new row, so it must not depend on anything but its argument. |
+| `Rows` | `[]url.Values` | Rows are the rows to show, the values of each by field name ("name", "qty"): what ParseRepeater returns, or what is loaded from the database. At least Min rows are shown, empty ones if need be. |
+| `Min` | `int` | Min and Max bound the number of rows (Max 0: no limit). The remove buttons are disabled at Min and the add button at Max, in the browser and in the HTML the server renders; ParseRepeater enforces both on the server. |
+| `Max` | `int` | Min and Max bound the number of rows (Max 0: no limit). The remove buttons are disabled at Min and the add button at Max, in the browser and in the HTML the server renders; ParseRepeater enforces both on the server. |
+| `Sortable` | `bool` | Sortable lets the user reorder the rows: buttons to move a row up and down (they need JavaScript), and, when the page loads SortableJS (package sortable), a handle to drag it. |
+| `AddLabel` | `string` | AddLabel replaces the add button's text, default kit.T(ctx).Repeater.Add. |
+| `Class` | `string` |  |
+| `Attributes` | `templ.Attributes` |  |
+
+### RepeaterRow
+
+RepeaterRow is one row, handed to RepeaterProps.Row. Name the fields with Name and ID, so that the rows the browser clones from the template get their own indices: items[0].name, items[0].qty, items[1].name, ...
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Index` | `string` | Index is the row's position in the posted names (items[Index].field); in the template it is a placeholder the script replaces. The browser renumbers the names to 0, 1, 2 … in the order of the rows whenever a row is added, removed or moved, so the server reads the rows in the order shown. |
+| `Key` | `string` | Key makes the ids of the row's fields unique. It does not change when rows move or are removed, so ids stay valid for <label for>, aria-describedby and the focus. |
+| `Number` | `int` | Number is the row's place in the list, from 1 (0 in the template, where the script fills it in). An element with data-repeater-number inside the row shows it, kept current by the script. |
+| `Template` | `bool` | Template is true for the row in the <template>: it has no values. |
+
+Methods: `ID`, `Name`, `Value`, `Values`.
+
+### RepeaterState
+
+RepeaterState is what ParseRepeater found in a posted form.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Rows` | `[]url.Values` | Rows are the rows in the order posted, after the add or remove button the user pressed was applied and the number of rows was held between Min and Max. Pass them to RepeaterProps.Rows. |
+| `Acted` | `bool` | Acted is true when the post was a press on a row button (the browser had no JavaScript): show the form again with Rows instead of validating and saving it. |
+
 ### SelectGroupProps
 
 | Field | Type | Description |
@@ -660,6 +746,72 @@ Constants: `StateInvalid`, `StateNone`, `StateValid`.
 | `Lite` | `bool` |  |
 | `Size` | `Size` |  |
 | `Autosize` | `bool` | Autosize grows the textarea with its content (Tabler's script, data-bs-toggle="autosize"). |
+
+### TimeInputProps
+
+TimeInputProps are the settings of a TimeInput.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ID` | `string` |  |
+| `Name` | `string` |  |
+| `Class` | `string` |  |
+| `Attributes` | `templ.Attributes` |  |
+| `Value` | `string` | Value is the time as "HH:MM" or "HH:MM:SS"; anything else renders an empty field. |
+| `Min` | `string` | Min and Max bound the time, "HH:MM" or "HH:MM:SS" (empty: none). |
+| `Max` | `string` | Min and Max bound the time, "HH:MM" or "HH:MM:SS" (empty: none). |
+| `Step` | `time.Duration` | Step is the distance between the times the field accepts, counted from Min (or midnight): 15 * time.Minute for quarter hours. The arrow keys of the 24-hour field and the browser's spin buttons move by it, and a time off the step is invalid. Zero: one minute, or one second with Seconds. |
+| `Seconds` | `bool` | Seconds shows and posts seconds ("HH:MM:SS"); a Step under a minute does the same. |
+| `Clock` | `Clock` | Clock is the look of the field; see Clock. |
+| `AriaLabel` | `string` |  |
+| `Size` | `Size` |  |
+| `State` | `State` |  |
+| `Required` | `bool` |  |
+| `Disabled` | `bool` |  |
+| `Readonly` | `bool` |  |
+
+### TimeRangeProps
+
+TimeRangeProps are the settings of a TimeRange: two TimeInputs, from and to.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ID` | `string` | ID is the id of the first field; the second gets ID + "-to". A <label for> then names the start. |
+| `Name` | `string` | Name is the prefix of the field names: Name + ".from" and Name + ".to". FromName and ToName replace them. |
+| `FromName` | `string` |  |
+| `ToName` | `string` |  |
+| `From` | `string` | the values, "HH:MM" |
+| `To` | `string` | the values, "HH:MM" |
+| `Min` | `string` | Min, Max, Step, Seconds, Clock, Size, Required, Disabled and Readonly apply to both fields. |
+| `Max` | `string` | Min, Max, Step, Seconds, Clock, Size, Required, Disabled and Readonly apply to both fields. |
+| `Step` | `time.Duration` |  |
+| `Seconds` | `bool` |  |
+| `Clock` | `Clock` |  |
+| `Size` | `Size` |  |
+| `State` | `State` |  |
+| `Required` | `bool` |  |
+| `Disabled` | `bool` |  |
+| `Readonly` | `bool` |  |
+| `Label` | `string` | Label names the pair for screen readers (the wrapper is a group); use it when no visible label does. |
+| `Class` | `string` | on the wrapper (an input-group) |
+| `Attributes` | `templ.Attributes` | Attributes go on the wrapper. |
+
+### TimeRangeValue
+
+TimeRangeValue is a pair of times from a posted TimeRange.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `From` | `time.Duration` |  |
+| `To` | `time.Duration` |  |
+
+## Functions
+
+- `func FormatTime(d time.Duration, seconds bool) string`: FormatTime writes a time since midnight (0 up to 24 hours) as "HH:MM", or "HH:MM:SS" with seconds, the form TimeInput's Value and Min and Max take.
+- `func ParseRepeater(v url.Values, name string, min, max int) RepeaterState`: ParseRepeater reads the rows of the Repeater called name out of posted values (r.PostForm), in the order of their indices: items[2].name comes after items[0].name whatever the gaps.
+- `func ParseTime(s string) (time.Duration, bool)`: ParseTime reads a time of day, "HH:MM" or "HH:MM:SS" (hours 0 to 23), as the time since midnight.
+- `func ParseTimeRange(v url.Values, name string) (r TimeRangeValue, ok bool)`: ParseTimeRange reads the two fields of a TimeRange called name from posted values (name.from and name.to, unless the TimeRange has its own FromName and ToName) and checks them: both are times, and the end is not before the start.
+- `func RowBlank(row url.Values) bool`: RowBlank reports whether every value of a row is empty, to drop the empty rows a user left at the end of a list before saving.
 
 ## Links
 

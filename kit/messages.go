@@ -144,6 +144,9 @@ type Messages struct {
 	Command CommandTexts
 	// Combobox: the texts of form.Combobox.
 	Combobox ComboboxTexts
+	// Time: the texts of form.TimeInput and TimeRange. Repeater: the texts of form.Repeater.
+	Time     TimeTexts
+	Repeater RepeaterTexts
 	// App blocks: auth, layout, filter (blocks/search) and modals have groups of their own; the rest are single texts.
 	Auth   AuthTexts
 	Layout LayoutTexts
@@ -238,7 +241,7 @@ var (
 		Toggle: "Toggle", Rating: "Rating", SelectRating: "Select a rating", RemoveItem: "Remove %s", Complete: "%s Complete", OfTotal: "%s of total",
 		ScrollToLatest: "Scroll to latest",
 		Step:           "Step %d", StepCurrent: " (current)", StepDone: " (completed)",
-		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish, Combobox: comboboxEnglish,
+		Assistant: assistantEnglish, Calendar: calendarEnglish, Command: commandEnglish, Combobox: comboboxEnglish, Time: timeEnglish, Repeater: repeaterEnglish,
 		Auth: authEnglish, Layout: layoutEnglish, Filter: filterEnglish, Modals: modalsEnglish, Settings: settingsEnglish, Game: gameEnglish, MCPApp: mcpappEnglish, APIKeys: apiKeysEnglish,
 		LearnMore: "Learn more", Permissions: "Permissions", Limitations: "Limitations", Conditions: "Conditions",
 		ErrorTitle: "Oops… You just found an error page", TakeMeHome: "Take me home", PageLoader: "Page loader", DealActions: "Deal actions"}
@@ -269,7 +272,7 @@ var (
 		Toggle: "Umschalten", Rating: "Bewertung", SelectRating: "Bewertung wählen", RemoveItem: "%s entfernen", Complete: "%s abgeschlossen", OfTotal: "%s vom Ganzen",
 		ScrollToLatest: "Zum Neuesten",
 		Step:           "Schritt %d", StepCurrent: " (aktuell)", StepDone: " (abgeschlossen)",
-		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman, Combobox: comboboxGerman,
+		Assistant: assistantGerman, Calendar: calendarGerman, Command: commandGerman, Combobox: comboboxGerman, Time: timeGerman, Repeater: repeaterGerman,
 		Auth: authGerman, Layout: layoutGerman, Filter: filterGerman, Modals: modalsGerman, Settings: settingsGerman, Game: gameGerman, MCPApp: mcpappGerman, APIKeys: apiKeysGerman,
 		LearnMore: "Mehr erfahren", Permissions: "Berechtigungen", Limitations: "Einschränkungen", Conditions: "Bedingungen",
 		ErrorTitle: "Ups… Sie haben eine Fehlerseite gefunden", TakeMeHome: "Zur Startseite", PageLoader: "Seite lädt", DealActions: "Deal-Aktionen"}

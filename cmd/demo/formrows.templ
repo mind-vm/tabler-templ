@@ -1,0 +1,230 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+
+
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/form"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/sortable"
+)
+
+// The demo of form.TimeInput, form.TimeRange and form.Repeater. Both pages post to themselves: the server
+// reads the values with form.ParseTime, form.ParseTimeRange and form.ParseRepeater and renders the page
+// again, so the pages work without JavaScript as well (the Repeater's add and remove buttons then submit).
+// Add ?lang=de to see the 24-hour field and the German texts.
+
+func formRowsRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /time-input", func(w http.ResponseWriter, r *http.Request) {
+		timePage(timeResult{}).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /time-input", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		res := timeResult{Posted: true}
+		if d, ok := form.ParseTime(r.PostForm.Get("start")); ok {
+			res.Start = form.FormatTime(d, false)
+		}
+		if rg, ok := form.ParseTimeRange(r.PostForm, "open"); ok {
+			res.Open = form.FormatTime(rg.From, false) + " – " + form.FormatTime(rg.To, false)
+		} else {
+			res.OpenError = true
+		}
+		res.Seconds = r.PostForm.Get("exact")
+		timePage(res).Render(r.Context(), w)
+	})
+	mux.HandleFunc("GET /repeater", func(w http.ResponseWriter, r *http.Request) {
+		repeaterPage(invoiceState{Rows: []url.Values{{"name": {"Design review"}, "qty": {"2"}, "price": {"120.00"}}, {"name": {"Hosting"}, "qty": {"1"}, "price": {"35.00"}}}}).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /repeater", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		repeaterPage(readInvoice(r.PostForm)).Render(r.Context(), w)
+	})
+	mux.HandleFunc("POST /repeater/htmx", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		invoiceForm("htmx", "/repeater/htmx", readInvoice(r.PostForm), true).Render(r.Context(), w)
+	})
+}
+
+type timeResult struct {
+	Posted    bool
+	Start     string
+	Open      string
+	OpenError bool
+	Seconds   string
+}
+
+// invoiceState is what the invoice form shows: the rows, a message per row and the total once saved.
+type invoiceState struct {
+	Rows   []url.Values
+	Errors map[int]string
+	Saved  bool
+	Total  float64
+}
+
+// readInvoice parses a posted invoice. A press on a row button (no JavaScript) only changes the rows; a
+// save drops the empty rows, checks the rest and adds up the lines.
+func readInvoice(v url.Values) invoiceState {
+	st := form.ParseRepeater(v, "items", 1, 8)
+	if st.Acted {
+		return invoiceState{Rows: st.Rows}
+	}
+	out := invoiceState{Errors: map[int]string{}, Saved: true}
+	for _, row := range st.Rows {
+		if form.RowBlank(row) {
+			continue
+		}
+		out.Rows = append(out.Rows, row)
+		qty, err1 := strconv.Atoi(row.Get("qty"))
+		price, err2 := strconv.ParseFloat(row.Get("price"), 64)
+		switch {
+		case row.Get("name") == "":
+			out.Errors[len(out.Rows)-1] = "Give the line a description."
+		case err1 != nil || err2 != nil || qty < 1 || price < 0:
+			out.Errors[len(out.Rows)-1] = "Quantity and price must be numbers."
+		default:
+			out.Total += float64(qty) * price
+		}
+	}
+	if len(out.Errors) > 0 {
+		out.Saved = false
+	}
+	if len(out.Rows) == 0 {
+		out.Rows = st.Rows
+		out.Saved = false
+	}
+	return out
+}
+
+templ timePage(res timeResult) {
+	{{ fp := frameProps("", "Time input") }}
+	{{ fp.Head = templ.Join(htmx.Library(), assets()) }}
+	{{ fp.Header = layout.PageHeader(layout.PageHeaderProps{Pretitle: "Forms", Title: "Time input", Description: "A time of day: the browser's own field without JavaScript, a 24-hour field with steps, limits and a range with it."}) }}
+	@layout.Page(fp) {
+		<div class="row row-cards">
+			<div class="col-lg-6">
+				@section("Start time, quarter hours", "Min 08:00, Max 18:00, Step 15 minutes. The arrow keys move by the step; a time off the step or outside the limits is invalid. Add ?lang=de for the 24-hour field.") {
+					<form method="post" action="/time-input" id="time-form">
+						@form.Field(form.FieldProps{Label: "Start", For: "start", Hint: "Between 08:00 and 18:00, every 15 minutes."}) {
+							@form.TimeInput(form.TimeInputProps{ID: "start", Name: "start", Value: "09:00", Min: "08:00", Max: "18:00", Step: 15 * time.Minute, Required: true})
+						}
+						@form.Field(form.FieldProps{Label: "Opening hours", For: "open"}) {
+							@form.TimeRange(form.TimeRangeProps{ID: "open", Name: "open", From: "09:00", To: "17:30", Step: 30 * time.Minute, Label: "Opening hours"})
+						}
+						@form.Field(form.FieldProps{Label: "Exact time, with seconds", For: "exact"}) {
+							@form.TimeInput(form.TimeInputProps{ID: "exact", Name: "exact", Value: "12:00:00", Seconds: true})
+						}
+						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+							Post the form
+						}
+					</form>
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Variants", "Forced 24-hour text field, the browser's own field, a small one, an invalid one and a disabled one.") {
+					@form.Field(form.FieldProps{Label: "24 hours (Clock24)", For: "t24"}) {
+						@form.TimeInput(form.TimeInputProps{ID: "t24", Name: "t24", Value: "14:30", Clock: form.Clock24})
+					}
+					@form.Field(form.FieldProps{Label: "The browser's field (ClockNative)", For: "tnative"}) {
+						@form.TimeInput(form.TimeInputProps{ID: "tnative", Name: "tnative", Value: "14:30", Clock: form.ClockNative})
+					}
+					@form.Field(form.FieldProps{Label: "Small", For: "tsmall"}) {
+						@form.TimeInput(form.TimeInputProps{ID: "tsmall", Name: "tsmall", Size: form.SizeSmall, Clock: form.Clock24})
+					}
+					@form.Field(form.FieldProps{Label: "With an error", For: "terr", Error: "Pick a time for the meeting."}) {
+						@form.TimeInput(form.TimeInputProps{ID: "terr", Name: "terr", Clock: form.Clock24, State: form.StateInvalid})
+					}
+					@form.Field(form.FieldProps{Label: "Disabled", For: "tdis", Class: "mb-0"}) {
+						@form.TimeInput(form.TimeInputProps{ID: "tdis", Name: "tdis", Value: "08:00", Disabled: true})
+					}
+				}
+				if res.Posted {
+					<div class="alert alert-info mt-3 mb-0" role="status" id="time-note">
+						Posted:
+						if res.Start != "" {
+							<code>start={ res.Start }</code>{ " " }
+						}
+						if res.Open != "" {
+							<code>open={ res.Open }</code>{ " " }
+						}
+						if res.OpenError {
+							<code>open: invalid range</code>{ " " }
+						}
+						<code>exact={ res.Seconds }</code>
+					</div>
+				}
+			</div>
+		</div>
+	}
+}
+
+templ invoiceRow(r form.RepeaterRow, errs map[int]string) {
+	{{ msg := errs[r.Number-1] }}
+	<div class="row g-2 align-items-start">
+		<div class="col-12 col-md-6">
+			@form.Field(form.FieldProps{Label: "Description", For: r.ID("name"), Class: "mb-0", Error: msg}) {
+				@form.Input(form.InputProps{ID: r.ID("name"), Name: r.Name("name"), Value: r.Value("name")})
+			}
+		</div>
+		<div class="col-5 col-md-2">
+			@form.Field(form.FieldProps{Label: "Qty", For: r.ID("qty"), Class: "mb-0"}) {
+				@form.Input(form.InputProps{ID: r.ID("qty"), Name: r.Name("qty"), Value: r.Value("qty"), Type: "number", Attributes: templ.Attributes{"min": "1", "inputmode": "numeric"}})
+			}
+		</div>
+		<div class="col-7 col-md-4">
+			@form.Field(form.FieldProps{Label: "Unit price", For: r.ID("price"), Class: "mb-0"}) {
+				@form.Input(form.InputProps{ID: r.ID("price"), Name: r.Name("price"), Value: r.Value("price"), Type: "number", Attributes: templ.Attributes{"min": "0", "step": "0.01", "inputmode": "decimal"}})
+			}
+		</div>
+	</div>
+}
+
+templ invoiceForm(id, action string, st invoiceState, swap bool) {
+	<form
+		method="post"
+		action={ action }
+		id={ "invoice-" + id }
+		if swap {
+			hx-post={ action }
+			hx-target={ "#invoice-" + id }
+			hx-swap="outerHTML"
+		}
+	>
+		@form.Repeater(form.RepeaterProps{Name: "items", ID: "items-" + id, Label: "Invoice lines", Min: 1, Max: 8, Sortable: true, Rows: st.Rows,
+			Row: func(r form.RepeaterRow) templ.Component { return invoiceRow(r, st.Errors) }})
+		<div class="mt-3 d-flex align-items-center gap-3">
+			@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+				Save invoice
+			}
+			if st.Saved {
+				<span class="text-success" role="status" id={ "invoice-note-" + id }>Saved { fmt.Sprint(len(st.Rows)) } lines, total { fmt.Sprintf("%.2f", st.Total) }</span>
+			}
+		</div>
+	</form>
+}
+
+templ repeaterPage(st invoiceState) {
+	{{ fp := frameProps("", "Repeater") }}
+	{{ fp.Head = templ.Join(htmx.Library(), assets(), sortable.Library()) }}
+	{{ fp.Scripts = templ.Join(scripts(), htmx.Setup()) }}
+	{{ fp.Header = layout.PageHeader(layout.PageHeaderProps{Pretitle: "Forms", Title: "Repeater", Description: "Rows of the same fields: add, remove and reorder them, between a minimum and a maximum. The names are items[0].name, items[1].name …"}) }}
+	@layout.Page(fp) {
+		<div class="row row-cards">
+			<div class="col-12">
+				@section("Invoice lines", "At least one and at most eight lines. Without JavaScript the buttons submit the form and the server renders the rows again; with it, a new row is cloned from a template and the focus goes into it.") {
+					@invoiceForm("main", "/repeater", st, false)
+				}
+			</div>
+			<div class="col-12">
+				@section("In an htmx form", "The same form posts with hx-post and swaps itself; the script starts again on the swapped content.") {
+					@invoiceForm("htmx", "/repeater/htmx", invoiceState{Rows: []url.Values{{"name": {"Support"}, "qty": {"1"}, "price": {"50"}}}}, true)
+				}
+			</div>
+		</div>
+	}
+}
