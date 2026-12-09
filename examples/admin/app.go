@@ -12,7 +12,6 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/compress"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/accounts"
 	"github.com/mind-vm/tabler-templ/examples/admin/internal/i18n"
@@ -89,7 +88,6 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	}
 
 	files := static.New(frame.PathStatic, appstatic.FS(), static.WithFilledIcons())
-	cdn.Base = files.Dir("npm/") // htmx: go run github.com/mind-vm/tabler-templ/cmd/vendor -out static/npm htmx
 	f := frame.New(files, s, log)
 	f.Today = now
 

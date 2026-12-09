@@ -80,11 +80,11 @@ func productBySKU(t *testing.T, app *App, sku string) (id, price, stock int64, n
 	return id, price, stock, name, err == nil
 }
 
-var rowLink = regexp.MustCompile(`<a href="/products/(\d+)"`)
+var productRowLink = regexp.MustCompile(`<a href="/products/(\d+)"`)
 
-func listedIDs(body string) []string {
+func listedProductIDs(body string) []string {
 	var ids []string
-	for _, m := range rowLink.FindAllStringSubmatch(body, -1) {
+	for _, m := range productRowLink.FindAllStringSubmatch(body, -1) {
 		ids = append(ids, m[1])
 	}
 	return ids
@@ -102,7 +102,7 @@ func TestProductsList(t *testing.T) {
 
 	total := productCount(t, app)
 	_, body := do(t, h, "GET", "/products")
-	assert.Len(t, listedIDs(body), 10, "one page of ten")
+	assert.Len(t, listedProductIDs(body), 10, "one page of ten")
 	assert.Contains(t, body, fmt.Sprint(total), "the range says how many there are")
 
 	for level, where := range map[string]string{"ok": "stock > 10", "low": "stock BETWEEN 1 AND 10", "out": "stock = 0"} {
@@ -114,27 +114,27 @@ func TestProductsList(t *testing.T) {
 		assert.Equal(t, want, n, level)
 		assert.Len(t, rows, want, level)
 		_, body := do(t, h, "GET", "/products?stock="+level+"&size=50")
-		assert.Len(t, listedIDs(body), want, "the %s filter lists exactly those", level)
+		assert.Len(t, listedProductIDs(body), want, "the %s filter lists exactly those", level)
 	}
 
 	var dearest, cheapest int64
 	require.NoError(t, app.Store.DB.QueryRow("SELECT id FROM products ORDER BY price_cents DESC, id LIMIT 1").Scan(&dearest))
 	require.NoError(t, app.Store.DB.QueryRow("SELECT id FROM products ORDER BY price_cents, id LIMIT 1").Scan(&cheapest))
 	_, body = do(t, h, "GET", "/products?sort=-price")
-	assert.Equal(t, fmt.Sprint(dearest), listedIDs(body)[0])
+	assert.Equal(t, fmt.Sprint(dearest), listedProductIDs(body)[0])
 	_, body = do(t, h, "GET", "/products?sort=price")
-	assert.Equal(t, fmt.Sprint(cheapest), listedIDs(body)[0])
+	assert.Equal(t, fmt.Sprint(cheapest), listedProductIDs(body)[0])
 
 	// What the URL says is only ever looked up, never run: an unknown sort is the default order.
 	w, def := do(t, h, "GET", "/products")
 	assert.Equal(t, 200, w.Code)
 	w, odd := do(t, h, "GET", "/products?sort=name%3BDROP%20TABLE%20products&stock=%27%20OR%201%3D1")
 	assert.Equal(t, 200, w.Code)
-	assert.NotEmpty(t, listedIDs(odd))
-	assert.Equal(t, listedIDs(def)[:3], listedIDs(odd)[:3], "unknown sort and filter fall back")
+	assert.NotEmpty(t, listedProductIDs(odd))
+	assert.Equal(t, listedProductIDs(def)[:3], listedProductIDs(odd)[:3], "unknown sort and filter fall back")
 	w, last := do(t, h, "GET", "/products?page=99")
 	assert.Equal(t, 200, w.Code)
-	assert.NotEmpty(t, listedIDs(last), "a page beyond the last shows the last")
+	assert.NotEmpty(t, listedProductIDs(last), "a page beyond the last shows the last")
 	assert.Equal(t, total, productCount(t, app))
 }
 
@@ -150,14 +150,14 @@ func TestProductsSearch(t *testing.T) {
 
 	for _, q := range []string{"aepfel", "ÄPFEL", "äpfel kuchen", "apf-1", "kuchenform apf"} {
 		_, body := do(t, h, "GET", "/products?q="+url.QueryEscape(q))
-		assert.Contains(t, listedIDs(body), fmt.Sprint(apf), "%q finds the product", q)
+		assert.Contains(t, listedProductIDs(body), fmt.Sprint(apf), "%q finds the product", q)
 	}
 	_, body := do(t, h, "GET", "/products?q=oelk")
-	assert.Len(t, listedIDs(body), 1, "Ölkännchen is found by oelk")
+	assert.Len(t, listedProductIDs(body), 1, "Ölkännchen is found by oelk")
 	_, body = do(t, h, "GET", "/products?q="+url.QueryEscape("%"))
-	assert.Empty(t, listedIDs(body), "a percent sign is a character, not a wildcard")
+	assert.Empty(t, listedProductIDs(body), "a percent sign is a character, not a wildcard")
 	_, body = do(t, h, "GET", "/products?q=zzzzzz")
-	assert.Empty(t, listedIDs(body))
+	assert.Empty(t, listedProductIDs(body))
 }
 
 // htmx asks for the card alone (and the answer varies by it); everything else gets the page. Both are valid
@@ -173,7 +173,7 @@ func TestProductsListHTMX(t *testing.T) {
 	assert.NotContains(t, part, "<html", "a partial answer is the card only")
 	assert.Contains(t, part, `id="products"`)
 	assert.Contains(t, strings.ToLower(strings.Join(w.Header().Values("Vary"), ",")), "hx-target")
-	assert.Equal(t, listedIDs(page), listedIDs(part), "the same rows as the page")
+	assert.Equal(t, listedProductIDs(page), listedProductIDs(part), "the same rows as the page")
 }
 
 // An invalid form comes back 422 with every field as typed, and exactly the wrong fields marked and linked to

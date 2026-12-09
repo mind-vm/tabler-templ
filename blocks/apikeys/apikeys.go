@@ -117,3 +117,14 @@ func withDefault(s, def string) string {
 	}
 	return s
 }
+
+// hasScopes reports whether any key has scopes. Without, the list leaves out the permissions column: an
+// app that has no permissions would show an empty one on every row.
+func hasScopes(keys []Key) bool {
+	for _, k := range keys {
+		if len(k.Scopes) > 0 {
+			return true
+		}
+	}
+	return false
+}

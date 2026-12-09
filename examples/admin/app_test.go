@@ -103,12 +103,13 @@ var (
 func TestFrameAreas(t *testing.T) {
 	h := asAdmin(t, newApp(t, false))
 	areas := map[string]string{"/": "dashboard", "/orders": "orders", "/products": "products", "/customers": "customers"}
+	built := map[string]bool{"/orders": true, "/products": true} // areas with a real page (the others still show their empty state); add yours
 	for path, area := range areas {
 		w, body := do(t, h, "GET", path)
 		require.Equal(t, 200, w.Code, path)
 		assert.Contains(t, w.Header().Get("Content-Type"), "text/html")
 		assert.Contains(t, body, `data-area="`+area+`"`, path)
-		if path != "/products" { // A-5 built its page
+		if !built[path] {
 			assert.Contains(t, body, `data-empty="soon"`, "%s: an area without a page shows its empty state", path)
 		}
 		for other := range areas {
