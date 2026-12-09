@@ -180,6 +180,9 @@ for (const lang of ["de-DE", "en-US"]) {
     await Promise.all([page.waitForURL("**/products"), page.click(".kit-create-footer button")]);
     await page.waitForLoadState("networkidle");
     expect(await page.locator(".alert-success").count() === 1, "no flash after saving a product");
+    console.log(label);
+    await page.close();
+
     // The order list (A-3): filters in the URL, htmx swaps of the card without a page load, no-results state, bulk
     // selection and a bulk change that ends in a flash on the same list.
     label = `${short} ${size} orders`;
