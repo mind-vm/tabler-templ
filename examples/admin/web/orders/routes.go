@@ -17,9 +17,8 @@ func Register(mux *http.ServeMux, f *frame.Frame) {
 	// action asked for; the buttons a role may not use are not shown, which is a courtesy).
 	mux.HandleFunc("POST "+PathBulk, h.bulk)
 
-	// Hook for A-4: the detail page is "GET /orders/{id}" (the list links to it with OrderPath) and its status
-	// changes "POST /orders/{id}/status" go through f.Require / f.Allow with shop.ActionFor(to). Register them
-	// here, handlers in detail*.go of this package.
-	//
-	//	mux.HandleFunc("GET "+frame.PathOrders+"/{id}", h.detail)
+	// The order page and its status changes (A-4, detail.go): the status handler checks the role itself (403 for a
+	// role that may change nothing or not this kind of move).
+	mux.HandleFunc("GET "+frame.PathOrders+"/{id}", h.detail)
+	mux.HandleFunc("POST "+frame.PathOrders+"/{id}/status", h.status)
 }

@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+	"database/sql"
+	"time"
 )
 
 const countOpenOrders = `-- name: CountOpenOrders :one
@@ -39,6 +41,132 @@ func (q *Queries) CountOrdersByStatus(ctx context.Context) ([]CountOrdersByStatu
 	for rows.Next() {
 		var i CountOrdersByStatusRow
 		if err := rows.Scan(&i.Status, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getOrder = `-- name: GetOrder :one
+SELECT o.id, o.status, o.total_cents, o.ship_to, o.placed_at, c.id AS customer_id, c.name AS customer_name, c.email AS customer_email
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE o.id = ?
+`
+
+type GetOrderRow struct {
+	ID            int64
+	Status        string
+	TotalCents    int64
+	ShipTo        string
+	PlacedAt      time.Time
+	CustomerID    int64
+	CustomerName  string
+	CustomerEmail string
+}
+
+// One order with its customer, for the detail page.
+func (q *Queries) GetOrder(ctx context.Context, id int64) (GetOrderRow, error) {
+	row := q.db.QueryRowContext(ctx, getOrder, id)
+	var i GetOrderRow
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.TotalCents,
+		&i.ShipTo,
+		&i.PlacedAt,
+		&i.CustomerID,
+		&i.CustomerName,
+		&i.CustomerEmail,
+	)
+	return i, err
+}
+
+const listOrderEvents = `-- name: ListOrderEvents :many
+SELECT e.id, e.at, e.from_status, e.to_status, u.name AS user_name
+FROM order_events e LEFT JOIN users u ON u.id = e.user_id
+WHERE e.order_id = ?
+ORDER BY e.at DESC, e.id DESC
+`
+
+type ListOrderEventsRow struct {
+	ID         int64
+	At         time.Time
+	FromStatus sql.NullString
+	ToStatus   string
+	UserName   sql.NullString
+}
+
+// The history of an order, newest first. user_name is NULL for events nobody made (the order being placed).
+func (q *Queries) ListOrderEvents(ctx context.Context, orderID int64) ([]ListOrderEventsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listOrderEvents, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrderEventsRow{}
+	for rows.Next() {
+		var i ListOrderEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.At,
+			&i.FromStatus,
+			&i.ToStatus,
+			&i.UserName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrderItems = `-- name: ListOrderItems :many
+SELECT i.id, i.product_id, p.sku, p.name, i.quantity, i.unit_price_cents
+FROM order_items i JOIN products p ON p.id = i.product_id
+WHERE i.order_id = ?
+ORDER BY i.id
+`
+
+type ListOrderItemsRow struct {
+	ID             int64
+	ProductID      int64
+	Sku            string
+	Name           string
+	Quantity       int64
+	UnitPriceCents int64
+}
+
+// The lines of an order in the order they were entered.
+func (q *Queries) ListOrderItems(ctx context.Context, orderID int64) ([]ListOrderItemsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listOrderItems, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrderItemsRow{}
+	for rows.Next() {
+		var i ListOrderItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Sku,
+			&i.Name,
+			&i.Quantity,
+			&i.UnitPriceCents,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

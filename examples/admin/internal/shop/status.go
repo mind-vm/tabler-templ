@@ -86,6 +86,13 @@ type Store interface {
 	// MoveOrders moves the orders ids to status to for user, in one transaction, each with an event row. Only
 	// orders whose status may become to (and that user's role may move) change; the rest are counted as skipped (A-3).
 	MoveOrders(ctx context.Context, user User, to OrderStatus, ids []int64, at time.Time) (BulkMoveResult, error)
+
+	// GetOrder returns an order with its lines and history, ErrNotFound when there is none (A-4).
+	GetOrder(ctx context.Context, id int64) (OrderDetail, error)
+	// MoveOrder moves one order from the status the caller saw to to and writes the event row, in one
+	// transaction. ErrNotFound: no such order. ErrConflict: the order is no longer in from, or from may not
+	// become to; nothing is written (A-4).
+	MoveOrder(ctx context.Context, user User, id int64, from, to OrderStatus, at time.Time) error
 }
 
 // User is a staff account of the shop.
