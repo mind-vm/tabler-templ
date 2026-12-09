@@ -150,3 +150,15 @@ func TestAttributes(t *testing.T) {
 	h = render(t, t.Context(), apikeys.Created(apikeys.CreatedProps{Secret: "k", Attributes: templ.Attributes{"data-k": "v"}}))
 	assert.Contains(t, h, `data-k="v"`)
 }
+
+// An app without permissions (no Scopes on any key) gets no empty "Permissions" column; as soon as one key
+// has scopes, every row has the column, so the rows stay aligned.
+func TestScopesColumnOnlyWhenAKeyHasScopes(t *testing.T) {
+	ohne := []apikeys.Key{{ID: "a", Name: "A", CreatedAt: now}, {ID: "b", Name: "B", CreatedAt: now}}
+	h := render(t, t.Context(), apikeys.List(list(apikeys.ListProps{}), ohne))
+	assert.Equal(t, 0, strings.Count(h, `data-apikey-scopes`), "no key has scopes: no column")
+	assert.Equal(t, 2, strings.Count(h, `data-apikey=`), "the keys are still listed")
+
+	h = render(t, t.Context(), apikeys.List(list(apikeys.ListProps{}), keys))
+	assert.Equal(t, len(keys), strings.Count(h, `data-apikey-scopes`), "one key has scopes: every row has the column, also k3 without")
+}
