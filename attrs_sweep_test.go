@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 	"github.com/stretchr/testify/assert"
@@ -188,6 +189,15 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		{"form.Check", func(a templ.Attributes) templ.Component { return form.Check(form.CheckProps{Attributes: a}) }},
 		{"form.CheckInput", func(a templ.Attributes) templ.Component { return form.CheckInput(form.CheckProps{Attributes: a}) }},
 		{"form.ColorCheck", func(a templ.Attributes) templ.Component { return form.ColorCheck(form.ColorCheckProps{Attributes: a}) }},
+		{"form.TimeInput", func(a templ.Attributes) templ.Component {
+			return form.TimeInput(form.TimeInputProps{Attributes: a, ID: "t", Name: "n", Value: "09:00", Min: "08:00", Max: "18:00", Step: 15 * time.Minute})
+		}},
+		{"form.TimeRange", func(a templ.Attributes) templ.Component {
+			return form.TimeRange(form.TimeRangeProps{Attributes: a, ID: "t", Name: "n", From: "09:00", To: "10:00"})
+		}},
+		{"form.Repeater", func(a templ.Attributes) templ.Component {
+			return form.Repeater(form.RepeaterProps{Attributes: a, Name: "items", Min: 1, Max: 3, Sortable: true, Label: "L", Row: itemRow})
+		}},
 		{"form.Combobox", func(a templ.Attributes) templ.Component {
 			return form.Combobox(form.ComboboxProps{Attributes: a, ID: "c", Name: "n", Label: "L", Placeholder: "P"})
 		}},

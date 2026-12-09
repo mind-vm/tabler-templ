@@ -432,6 +432,8 @@ Messages are the few texts the kit renders itself (mostly aria-labels). An app s
 | `Calendar` | `CalendarTexts` | Calendar: the texts of package calendar. |
 | `Command` | `CommandTexts` | Command: the texts of package command (the command palette and its shortcut help). |
 | `Combobox` | `ComboboxTexts` | Combobox: the texts of form.Combobox. |
+| `Time` | `TimeTexts` | Time: the texts of form.TimeInput and TimeRange. Repeater: the texts of form.Repeater. |
+| `Repeater` | `RepeaterTexts` |  |
 | `Auth` | `AuthTexts` | App blocks: auth, layout, filter (blocks/search) and modals have groups of their own; the rest are single texts. |
 | `Layout` | `LayoutTexts` |  |
 | `Filter` | `FilterTexts` |  |
@@ -500,6 +502,23 @@ RarityTexts are the names of the rarities of an achievement.
 | `Epic` | `string` |  |
 | `Legendary` | `string` |  |
 
+### RepeaterTexts
+
+RepeaterTexts are the texts of form.Repeater.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Add` | `string` | the add button |
+| `Remove` | `string` | a row's remove button, fmt with the row number: "Remove row %d" |
+| `MoveUp` | `string` | fmt with the row number: "Move row %d up" |
+| `MoveDown` | `string` |  |
+| `Drag` | `string` | the drag handle, fmt with the row number: "Drag row %d" |
+| `Row` | `string` | a row's label, fmt with its number: "Row %d" |
+| `Added` | `string` | read out after adding, fmt with the row number: "Row %d added" |
+| `Removed` | `string` | read out after removing, fmt with the row number |
+| `Moved` | `string` | read out after moving, fmt with the row number and the new position: "Row %d moved to position %d" |
+| `MaxReached` | `string` | shown when no row can be added |
+
 ### SettingsTexts
 
 SettingsTexts are the texts of the theme settings panel's default sections (blocks/layout: AppearanceSectionIn and LayoutSectionIn): legends, hints and option labels. Group Messages.Settings. The font names are typefaces and stay as they are.
@@ -564,6 +583,19 @@ SettingsTexts are the texts of the theme settings panel's default sections (bloc
 | `Neutral` | `string` |  |
 | `Stone` | `string` |  |
 | `Mist` | `string` |  |
+
+### TimeTexts
+
+TimeTexts are the texts of form.TimeInput and form.TimeRange.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `From` | `string` | the first field of a range (its accessible name) |
+| `To` | `string` | the second field |
+| `OutOfRange` | `string` | OutOfRange is the validation message for a time outside Min and Max, fmt with the allowed range ("09:00 – 18:00"); OffStep for a time that is not on the Step, fmt with the step ("15 min"); EndBeforeStart for a range whose end precedes its start; Invalid for text that is no time. |
+| `OffStep` | `string` |  |
+| `EndBeforeStart` | `string` |  |
+| `Invalid` | `string` |  |
 
 ## Functions
 
