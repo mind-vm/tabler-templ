@@ -162,6 +162,7 @@ Column describes one column of a list. Only Key, Sort and DescFirst decide anyth
 | `HTMX` | `bool` | HTMX turns on partial updates (partial.go): the list's own links and forms swap only the list and push the address. Without it, and without htmx on the page, they are plain links and forms. |
 | `Live` | `bool` | Live searches while typing (HTMX only). |
 | `Lazy` | `bool` | Lazy makes the card fetch itself once the page is loaded (HTMX only); put Loading inside it. |
+| `NoSearch` | `bool` | NoSearch leaves the search bar (search field, filters, sort select, Reset) out of Card, for a secondary list such as an order history on a detail page. The table and Footer are unchanged; Search still renders the bar when called directly. |
 | `MCPTool` | `string` | MCPTool turns on MCP mode (mcp.go): inside an MCP App view the list's own links and forms (sort, page, page size, search, filters, reset) call this tool with the list state as arguments, and the tool's result, the card again, replaces the card. HTMX, Live and Lazy are ignored then; the card has an id (ID, "list" by default) for the swap. |
 | `Attributes` | `templ.Attributes` | Attributes go on the card's outer element, e.g. hx-trigger="sse:notes" for a live list. They win over the card's own (htmx) attributes, except id: when the card has an id (HTMX, or Config.ID set) that id is the swap target and a passed "id" is ignored; otherwise a passed "id" is used. A passed "class" is added to the card's classes. |
 
@@ -196,7 +197,7 @@ List is the state of one list page.
 | `From` | `int` |  |
 | `To` | `int` |  |
 
-Methods: `Act`, `Active`, `Args`, `Empty`, `Link`, `Order`, `OrderSQL`, `Partial`, `Patterns`, `ResetLink`, `SetTotal`, `SizeLink`, `SortLink`, `SortValue`, `Value`, `Vary`, `Window`, `Words`.
+Methods: `Act`, `Active`, `Args`, `Empty`, `Link`, `Order`, `OrderSQL`, `Partial`, `Patterns`, `ResetLink`, `SetTotal`, `SizeLink`, `SortLink`, `SortValue`, `SwapAttrs`, `Value`, `Vary`, `Window`, `Words`.
 
 ### Option
 
@@ -237,10 +238,12 @@ TableProps describe the table of a list page.
 - `func Contains(query string, fields ...string) bool`: Contains reports whether every word of the query occurs in one of the fields, ignoring case and German umlauts: ä, ö, ü and ß match ae, oe, ue and ss both ways ("muehl" finds "Mühlhausen", "Müller" finds "Mueller").
 - `func Fold(s string) string`: Fold is text as Contains compares it: lower case, with ä, ö, ü, ß written as ae, oe, ue, ss.
 - `func FoldSQL(expr string) string`: FoldSQL is the SQL expression that folds expr like Fold, e.g.
+- `func FoldSQLite(expr string) string`: FoldSQLite is FoldSQL for SQLite, whose lower() lower-cases ASCII only: it first writes the capitals Ä, Ö, Ü and ẞ as small letters (replace() is case sensitive), so "MÜLLER" and "Müller" both fold to "mueller" like Fold does.
 - `func LikePattern(word string) string`: LikePattern is the LIKE pattern that finds the word anywhere: % and _ in the word stand for themselves (escaped with a backslash, the default escape of PostgreSQL's LIKE; SQLite needs ESCAPE '\').
 - `func LocalPath(s string) (string, bool)`: LocalPath reports whether s is a path on this site ("/customers?page=2"): it starts with one slash and has no scheme, host, backslash or control character (browsers read "//evil.com", "/\evil.com" and "/<tab>/evil.com" as another site).
 - `func New(r *http.Request, c Config, filters ...Filter) *List`: New reads search, filters and page from the request.
 - `func NewFromArgs(args map[string]any, c Config, filters ...Filter) *List`: NewFromArgs reads the state of the list from the arguments of a tool call, the way New reads it from the request's query: unknown filter values count as "all", an unknown sort as the default order.
+- `func OrderSQL(sort string, desc bool, allow map[string]string, tiebreak ...string) string`: OrderSQL is List.OrderSQL without a List, for a store that is handed the sort key and the direction (see List.Order) and keeps the allow-list itself: "expr ASC|DESC, tiebreak...", where expr comes only from allow; a key that is not in it, or "", sorts nothing.
 - `func Paginate[T any](l *List, rows []T, keep func(T) bool) []T`: Paginate keeps the rows for which keep is true (all rows when keep is nil) and returns the current page of them.
 - `func Return(w http.ResponseWriter, r *http.Request, fallback string)`: Return redirects (303 See Other) back to the list the bulk form was posted from, the address in its hidden "return" field, so the visitor lands on the same page, sort and search.
 - `func Rows[T any](items []T, f func(T) Row) []Row`: Rows turns the page's items into rows.

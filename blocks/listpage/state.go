@@ -191,16 +191,29 @@ func (l *List) SortValue() string { return formatSort(l.Sort, l.Desc) }
 // that pages are stable. Without a sort the result is the tie-break alone, "" if there is none; the app
 // then writes its own default ORDER BY.
 func (l *List) OrderSQL(allow map[string]string, tiebreak ...string) string {
+	return OrderSQL(l.Sort, l.Desc, allow, tiebreak...)
+}
+
+// OrderSQL is List.OrderSQL without a List, for a store that is handed the sort key and the direction
+// (see List.Order) and keeps the allow-list itself: "expr ASC|DESC, tiebreak...", where expr comes only
+// from allow; a key that is not in it, or "", sorts nothing.
+func OrderSQL(sort string, desc bool, allow map[string]string, tiebreak ...string) string {
 	var parts []string
-	if expr, ok := allow[l.Sort]; ok && l.Sort != "" {
+	if expr, ok := allow[sort]; ok && sort != "" {
 		dir := " ASC"
-		if l.Desc {
+		if desc {
 			dir = " DESC"
 		}
 		parts = append(parts, expr+dir)
 	}
 	parts = append(parts, tiebreak...)
 	return strings.Join(parts, ", ")
+}
+
+// sortListed reports whether the current sort is one of the sort select's options.
+func (l *List) sortListed(opts []sortOption) bool {
+	v := formatSort(l.Sort, l.Desc)
+	return slices.ContainsFunc(opts, func(o sortOption) bool { return o.Value == v })
 }
 
 // SortRows returns the rows in the order of the list's sort, for lists the app holds in memory (call it

@@ -27,12 +27,6 @@ var orderSorts = map[string]string{
 // orderText is what the search looks in: the number as shown ("#1042"), the customer and the e-mail address.
 const orderText = `'#' || o.id || ' ' || c.name || ' ' || c.email`
 
-// foldSQL is listpage.FoldSQL for SQLite. SQLite's lower() only knows ASCII, so a capital umlaut ("Übel") is
-// written out first, or "uebel" would not find it.
-func foldSQL(expr string) string {
-	return listpage.FoldSQL(`replace(replace(replace(` + expr + `, 'Ä', 'ae'), 'Ö', 'oe'), 'Ü', 'ue')`)
-}
-
 // ListOrders returns one page of orders with their customers and the number of all that match: the search, the
 // filters, the order and the window are in one statement, with every value as an argument.
 func (s *Store) ListOrders(ctx context.Context, q shop.OrderQuery) ([]shop.OrderRow, int, error) {
@@ -43,7 +37,7 @@ func (s *Store) ListOrders(ctx context.Context, q shop.OrderQuery) ([]shop.Order
 		patterns = patterns[:MaxSearchWords]
 	}
 	for _, p := range patterns {
-		where = append(where, foldSQL(orderText)+` LIKE ? ESCAPE '\'`)
+		where = append(where, listpage.FoldSQLite(orderText)+` LIKE ? ESCAPE '\'`)
 		args = append(args, p)
 	}
 	if q.Status != "" {
