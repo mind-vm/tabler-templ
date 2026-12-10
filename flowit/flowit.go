@@ -110,14 +110,13 @@ var libraryOnce = templ.NewOnceHandle()
 
 // Library links Flowit's stylesheet and loads its script (with the page's nonce); put it in the head after
 // Tabler's CSS, once per page (a second render does nothing). The editors build themselves when the page is
-// parsed, so the script may load before or after them. It is a plain script, not defer or async: Flowit 0.1.0
-// builds an editor that exists when the script runs right away, before its global Flowit (where the plugins
-// are) is set, so with defer the plugins and the blueprint mode are missing.
+// parsed, so the script may load before or after them. The script is loaded with defer (since Flowit 0.1.1 the
+// editors wait for the plugins, so defer is safe; Flowit 0.1.0 needed a plain script).
 func Library() templ.Component {
 	lib := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<link rel="stylesheet" href="`+templ.EscapeString(StylesheetURL())+
 			`" integrity="`+Integrity(styleFile)+`"/>`+
-			`<script`+csp.Attr(ctx)+` src="`+templ.EscapeString(ScriptURL())+`" integrity="`+Integrity(scriptFile)+`"></script>`)
+			`<script`+csp.Attr(ctx)+` src="`+templ.EscapeString(ScriptURL())+`" integrity="`+Integrity(scriptFile)+`" defer></script>`)
 		return err
 	})
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {

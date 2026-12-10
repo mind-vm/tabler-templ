@@ -41,7 +41,7 @@ Editor is Flowit's <flowit-editor> element with its start document (and, in blue
 func Library() templ.Component
 ```
 
-Library links Flowit's stylesheet and loads its script (with the page's nonce); put it in the head after Tabler's CSS, once per page (a second render does nothing). The editors build themselves when the page is parsed, so the script may load before or after them. It is a plain script, not defer or async: Flowit 0.1.0 builds an editor that exists when the script runs right away, before its global Flowit (where the plugins are) is set, so with defer the plugins and the blueprint mode are missing.
+Library links Flowit's stylesheet and loads its script (with the page's nonce); put it in the head after Tabler's CSS, once per page (a second render does nothing). The editors build themselves when the page is parsed, so the script may load before or after them. The script is loaded with defer (since Flowit 0.1.1 the editors wait for the plugins, so defer is safe; Flowit 0.1.0 needed a plain script).
 
 ## Types
 

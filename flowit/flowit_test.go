@@ -176,9 +176,9 @@ func TestLibrary(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(html, "<script"))
 	script := regexp.MustCompile(`<script[^>]*>`).FindString(html)
 	assert.Contains(t, script, `nonce="n0nce"`)
-	// With defer the script runs after parsing, builds the editors before window.Flowit (the plugins) exists
-	// and they come up without controls and blueprint (found in the browser check, Flowit 0.1.0).
-	assert.NotContains(t, script, "defer")
+	// Flowit 0.1.1 builds its editors after the plugins are registered, so the script loads with defer (0.1.0
+	// built them first and lost plugins and blueprint mode with defer).
+	assert.Contains(t, script, "defer")
 	assert.NotContains(t, script, "async")
 	assert.Contains(t, script, `src="`+flowit.ScriptURL()+`"`)
 	assert.Contains(t, html, `href="`+flowit.StylesheetURL()+`"`)
