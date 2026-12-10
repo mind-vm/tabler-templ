@@ -28,7 +28,7 @@ func TestThemes(t *testing.T) {
 			t.Errorf("%s twice", th.Name)
 		}
 		seen[th.Name] = true
-		if got, ok := Find(strings.ToLower(th.Label)); !ok || got.Name != th.Name {
+		if got, ok := Find(strings.ReplaceAll(strings.ToLower(th.Label), " ", "-")); !ok || got.Name != th.Name {
 			t.Errorf("Find(%q)", th.Label)
 		}
 		if th.Primary != "" && !strings.HasPrefix(th.Primary, "oklch(") {
@@ -213,4 +213,62 @@ func TestFontsOnDemand(t *testing.T) {
 	b.Reset()
 	require.NoError(t, p.Head.Render(templ.InitializeContext(context.Background()), &b))
 	assert.Equal(t, len(Midnight.fonts()), strings.Count(b.String(), `<link `), "only the active theme's fonts are linked")
+}
+
+// Control Room is dark by default with square corners, and its rules (each under the theme's selector)
+// drop the card shadow and set labels in uppercase monospace; its fonts are a vendor group of their own.
+func TestControlRoom(t *testing.T) {
+	css := ControlRoom.CSS()
+	sel := `[data-bs-theme-pack="control-room"]`
+	for _, want := range []string{sel + `:not([data-bs-theme-radius]){--tblr-border-radius-scale:0}`,
+		sel + ` .card{--tblr-card-box-shadow:none;`, sel + ` :is(.subheader,`, `text-transform:uppercase`,
+		`font-variant-numeric:tabular-nums`, `--tblr-font-monospace:"JetBrains Mono Variable"`} {
+		assert.Contains(t, css, want)
+	}
+	assert.NotContains(t, css, "&", "every & is the selector")
+	assert.Equal(t, "dark", ControlRoom.Mode)
+	got, ok := Find("control-room")
+	assert.True(t, ok)
+	assert.Equal(t, ControlRoom.Label, got.Label)
+
+	p := shell.Props{Title: "x"}
+	ControlRoom.ApplyShell(&p)
+	var b bytes.Buffer
+	require.NoError(t, shell.Page(p).Render(templ.InitializeContext(context.Background()), &b))
+	for _, want := range []string{`data-bs-theme-pack="control-room"`, `data-bs-theme="dark"`, `data-bs-theme-radius="0"`} {
+		assert.Contains(t, b.String(), want)
+	}
+}
+
+// WCAG 2.1 AA in Control Room, light and dark: the text on the primary colour (white in light mode,
+// near-black in dark mode), the accent and the secondary text on the surfaces, the primary colour as a line
+// on them, and the signal colours on its near-black surfaces, which are darker than Tabler's.
+func TestControlRoomContrast(t *testing.T) {
+	g := func(i int) string { return hexOf(rgbOf(controlRoomGrays[i])) }
+	fg := strings.Split(strings.TrimSuffix(strings.TrimPrefix(ControlRoom.PrimaryFg, "light-dark("), ")"), ", ")
+	require.Len(t, fg, 2, "PrimaryFg is light-dark(light, dark)")
+	for _, mode := range []struct {
+		primary, onPrimary, accent, secondary string
+		surfaces                              []string
+	}{
+		{hexOf(rgbOf(ControlRoom.Primary)), fg[0], hexOf(rgbOf(ControlRoom.Accent)), g(5), []string{"#FFFFFF", g(0), g(1)}},
+		{hexOf(rgbOf(ControlRoom.PrimaryDark)), fg[1], hexOf(rgbOf(ControlRoom.AccentDark)), g(4), []string{g(8), g(9)}},
+	} {
+		assert.GreaterOrEqual(t, Contrast(mode.onPrimary, mode.primary), 4.5, "%s on %s", mode.onPrimary, mode.primary)
+		for _, bg := range mode.surfaces {
+			assert.GreaterOrEqual(t, Contrast(mode.accent, bg), 4.5, "accent on %s", bg)
+			assert.GreaterOrEqual(t, Contrast(mode.secondary, bg), 4.5, "secondary text on %s", bg)
+			assert.GreaterOrEqual(t, Contrast(mode.primary, bg), 3.0, "primary on %s", bg)
+		}
+	}
+	for _, s := range Signals {
+		dot := s.DarkDot
+		if dot == "" {
+			dot = s.Dot
+		}
+		for _, bg := range []string{g(8), g(9)} {
+			assert.GreaterOrEqual(t, Contrast(s.DarkText, bg), 4.5, "%s text on %s", s.Name, bg)
+			assert.GreaterOrEqual(t, Contrast(dot, bg), 3.0, "%s dot on %s", s.Name, bg)
+		}
+	}
 }

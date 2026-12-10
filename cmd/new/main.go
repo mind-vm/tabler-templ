@@ -74,13 +74,13 @@ func main() {
 	if !ok {
 		fail(fmt.Errorf("no theme %q; choose one of %s", *themeName, themeNames()))
 	}
-	d.Theme = t.Label
+	d.Theme = strings.ReplaceAll(t.Label, " ", "") // the Go name: "Control Room" is ControlRoom
 	d.SelfHost = *selfHost
 	// The page links only the active theme's fonts, but the theme picker adds another's on demand, so the
 	// app carries them all (they are not requested until a theme is picked).
 	groups := []string{"chart"}
 	for _, t := range themes.All {
-		if g := "theme:" + strings.ToLower(t.Label); slices.Contains(cdn.Groups(), g) {
+		if g := "theme:" + t.Name; slices.Contains(cdn.Groups(), g) {
 			groups = append(groups, g)
 		}
 	}
@@ -99,7 +99,11 @@ func main() {
 func themeNames() string {
 	var ns []string
 	for _, t := range themes.All {
-		ns = append(ns, strings.ToLower(t.Label))
+		n := t.Name
+		if n == "" {
+			n = "tabler"
+		}
+		ns = append(ns, n)
 	}
 	return strings.Join(ns, ", ")
 }

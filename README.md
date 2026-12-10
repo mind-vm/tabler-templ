@@ -821,6 +821,10 @@ markup stays Tabler's; a theme only sets Tabler's CSS custom properties.
   night-blue grays, set in Rubik, with `Rules` beyond the custom properties — a dotted page ground, glowing
   primary buttons and progress bars as a blue-to-violet gradient (an XP bar). An app's own theme can bring rules
   the same way: `Rules: "& body{…}"`, where `&` is the theme's selector.
+- **Control Room** (`themes.ControlRoom`, name `control-room`) is the look of operations consoles: dark by default,
+  near-black surfaces, one turquoise accent, square corners, 1px hairlines instead of card shadows, labels
+  (subheaders, pretitles, table heads) in uppercase JetBrains Mono, metric figures in JetBrains Mono, tabular digits
+  in tables, body in Inter. Light mode keeps the same structure on white with a dark teal accent.
 
 ```go
 props := layout.PageProps{Title: "Orders", Head: head(), …}

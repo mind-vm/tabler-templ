@@ -322,6 +322,6 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 
 ### Ready-made themes (`themes.All`)
 
-Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade. Apply with `themes.<Name>.Apply(&layout.PageProps)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing` for the others); `themes.Find(name)` looks one up.
+Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade, ControlRoom. Apply with `themes.<Name>.Apply(&layout.PageProps)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing` for the others); `themes.Find(name)` looks one up.
 
 <!-- END GENERATED: packages -->
