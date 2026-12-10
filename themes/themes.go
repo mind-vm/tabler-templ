@@ -205,7 +205,7 @@ func rgbOf(c string) string {
 func ptr(f Font) *Font { return &f }
 
 // The themes. Tabler, Zinc, Slate, Ocean, Forest and Paper are combinations of Tabler's own settings; the
-// others bring a Tailwind palette and a web font, Arcade its own palette and rules (Rules).
+// others bring a Tailwind palette and a web font, Arcade and ControlRoom their own palette and rules (Rules).
 var (
 	Tabler = Theme{Label: "Tabler", Description: "Tabler's own look: blue on neutral gray."}
 	Zinc   = Theme{Name: "zinc", Label: "Zinc", Description: "Black and white on cool gray, like shadcn/ui's default.",
@@ -242,7 +242,37 @@ var (
 		Mode: "dark", Settings: theme.Settings{Radius: theme.Radius15},
 		Primary: "oklch(54% 0.22 277deg)", PrimaryDark: "oklch(56% 0.22 278deg)", Accent: "oklch(48% 0.22 277deg)", AccentDark: "oklch(78% 0.13 285deg)",
 		Grays: arcadeGrays, Font: ptr(Rubik), Mono: ptr(JetBrainsMono), Rules: arcadeRules}
+	// ControlRoom (Kontrollraum) is the look of operations consoles: dark by default, near-black surfaces,
+	// one turquoise accent, square corners, hairlines instead of shadows, labels in uppercase monospace and
+	// figures in tabular or monospace digits. Its Go name drops the space of its label.
+	ControlRoom = Theme{Name: "control-room", Label: "Control Room", Description: "Dark by default, for operations consoles: one turquoise accent on near-black, square corners, hairlines instead of shadows, labels in uppercase monospace and tabular figures, set in Inter and JetBrains Mono.",
+		Mode: "dark", Settings: theme.Settings{Radius: theme.Radius0},
+		Primary: "oklch(48.4% 0.085 186.1deg)", PrimaryDark: "oklch(79.7% 0.124 188.4deg)", PrimaryFg: "light-dark(#FFFFFF, #08090A)",
+		Accent: "oklch(48.4% 0.085 186.1deg)", AccentDark: "oklch(81.6% 0.111 188.7deg)",
+		Grays: controlRoomGrays, Font: ptr(Inter), Mono: ptr(JetBrainsMono), Rules: controlRoomRules}
 )
+
+// controlRoomGrays are near-neutral grays with a faint blue cast. In dark mode the page (900) and the
+// cards (800) are near-black, the hairlines 700 and the secondary text 400; in light mode the page is 50,
+// the hairlines 200 and the secondary text 500 (4.5:1 on white and on the page).
+var controlRoomGrays = []string{
+	"oklch(98.5% 0.001 286.4deg)", "oklch(96.7% 0.002 247.8deg)", "oklch(92.2% 0.004 271.4deg)", "oklch(82.9% 0.008 260.7deg)",
+	"oklch(64.9% 0.015 262.4deg)", "oklch(50.2% 0.014 264.4deg)", "oklch(33.9% 0.01 254deg)", "oklch(26.4% 0.006 258.4deg)",
+	"oklch(16.8% 0.003 248deg)", "oklch(13.9% 0.003 246.3deg)", "oklch(10.8% 0.004 285.8deg)",
+}
+
+// controlRoomRules: no card shadows but a solid hairline, tabular digits in tables, datagrids and badges
+// (not in running text: Inter's tabular figures widen its hyphens too), labels (subheaders,
+// pretitles, datagrid titles, dropdown headers, table heads) in uppercase monospace, and the figures of
+// metric cards (.h1 and .display-* in a card body; .h2 and .h3 there are often headings) in the monospace
+// font. The primary colour is
+// dark in light mode (white text on it) and light in dark mode (near-black text on it), so it is readable
+// as text on the surfaces in both.
+const controlRoomRules = `&{--tblr-shadow-card:none}` +
+	`& :is(.table,.datagrid-content,.badge){font-variant-numeric:tabular-nums}` +
+	`& .card{--tblr-card-box-shadow:none;--tblr-card-border-color:var(--tblr-border-color)}` +
+	`& :is(.subheader,.page-pretitle,.datagrid-title,.dropdown-header,.table thead th){font-family:var(--tblr-font-monospace);text-transform:uppercase;letter-spacing:.08em}` +
+	`& .card-body :is(.h1,.display-1,.display-2,.display-3,.display-4,.display-5,.display-6){font-family:var(--tblr-font-monospace);letter-spacing:-.02em}`
 
 // arcadeGrays are night-blue grays (hue 280): the dark surfaces of chat and game apps, with a violet cast.
 var arcadeGrays = []string{
@@ -271,13 +301,13 @@ const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 
 func init() {
 	for _, t := range All {
 		for _, f := range t.fonts() {
-			cdn.Register("theme:"+strings.ToLower(t.Label), "@fontsource-variable/"+f.Package, FontsVersion, "index.css")
+			cdn.Register("theme:"+t.Name, "@fontsource-variable/"+f.Package, FontsVersion, "index.css")
 		}
 	}
 }
 
 // All are the themes in the order the panel shows them.
-var All = []Theme{Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade}
+var All = []Theme{Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade, ControlRoom}
 
 // Find returns the theme with that name ("" or "tabler" is Tabler's own look).
 func Find(name string) (Theme, bool) {
