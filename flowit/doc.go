@@ -52,7 +52,40 @@ type Node struct {
 	Connectable *bool          `json:"connectable,omitempty"`
 	ParentID    string         `json:"parentId,omitempty"`
 	ZIndex      *int           `json:"zIndex,omitempty"`
+	// Layout hints for the layout plugin (Flowit 0.2.0); nil is none.
+	Layout *NodeLayout `json:"layout,omitempty"`
 }
+
+// Placement of a node relative to its parent (the source of its first incoming edge) in NodeLayout.Place.
+const (
+	PlaceBefore = "before" // one rank before the parent
+	PlaceAfter  = "after"  // one rank after the parent
+	PlaceBelow  = "below"  // the parent's rank, right below it (beside it when laying out top to bottom)
+)
+
+// Values of NodeLayout.Rank besides a number.
+const (
+	RankFirst = "first"
+	RankLast  = "last"
+)
+
+// NodeLayout are the hints a node gives the layout plugin; they are saved in the document. Hints win over the
+// ranks that follow from the edges. Contradicting hints are resolved by the editor.
+type NodeLayout struct {
+	// Rank is RankFirst, RankLast or a fixed rank: a number from 0 (use RankAt).
+	Rank any `json:"rank,omitempty"`
+	// Place is PlaceBefore, PlaceAfter or PlaceBelow.
+	Place string `json:"place,omitempty"`
+	// SameRank is the ID of a node whose rank this node takes.
+	SameRank string `json:"sameRank,omitempty"`
+	// Fixed keeps the node where it is; the others are laid out around it.
+	Fixed bool `json:"fixed,omitempty"`
+	// Order is the position within the rank, 0 first.
+	Order *int `json:"order,omitempty"`
+}
+
+// RankAt is the value of NodeLayout.Rank for a fixed rank n (from 0).
+func RankAt(n int) any { return n }
 
 // Edge connects a source handle of one node to a target handle of another.
 type Edge struct {
@@ -183,7 +216,8 @@ func ParseForm(r *http.Request, name string) (Doc, error) {
 }
 
 // Validate checks the graph: node and edge IDs are not empty and unique, every edge joins two nodes of the
-// document. The error wraps ErrInvalid. It cannot check handles of custom node types (the server does not know
+// document, and the layout hints of the nodes have values the editor knows (a SameRank names a node of the
+// document). The error wraps ErrInvalid. It cannot check handles of custom node types (the server does not know
 // them), the size of the document (limit the request body with http.MaxBytesReader) or Data.
 func (d Doc) Validate() error {
 	nodes := make(map[string]bool, len(d.Nodes))
@@ -195,6 +229,11 @@ func (d Doc) Validate() error {
 			return fmt.Errorf("%w: duplicate node id %q", ErrInvalid, n.ID)
 		}
 		nodes[n.ID] = true
+	}
+	for _, n := range d.Nodes {
+		if err := n.Layout.validate(n.ID, nodes); err != nil {
+			return err
+		}
 	}
 	edges := make(map[string]bool, len(d.Edges))
 	for i, e := range d.Edges {
@@ -209,6 +248,31 @@ func (d Doc) Validate() error {
 			return fmt.Errorf("%w: edge %q ends at the missing node %q", ErrInvalid, e.ID, e.Target)
 		}
 		edges[e.ID] = true
+	}
+	return nil
+}
+
+// validate checks the hints of node id; nodes holds the IDs of the document.
+func (l *NodeLayout) validate(id string, nodes map[string]bool) error {
+	if l == nil {
+		return nil
+	}
+	switch r := l.Rank.(type) {
+	case nil, float64, int:
+	case string:
+		if r != RankFirst && r != RankLast {
+			return fmt.Errorf("%w: node %q: layout rank is %q, not %q, %q or a number", ErrInvalid, id, r, RankFirst, RankLast)
+		}
+	default:
+		return fmt.Errorf("%w: node %q: layout rank is not %q, %q or a number", ErrInvalid, id, RankFirst, RankLast)
+	}
+	switch l.Place {
+	case "", PlaceBefore, PlaceAfter, PlaceBelow:
+	default:
+		return fmt.Errorf("%w: node %q: unknown layout place %q", ErrInvalid, id, l.Place)
+	}
+	if l.SameRank != "" && !nodes[l.SameRank] {
+		return fmt.Errorf("%w: node %q: layout sameRank names the missing node %q", ErrInvalid, id, l.SameRank)
 	}
 	return nil
 }

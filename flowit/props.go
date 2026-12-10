@@ -34,9 +34,18 @@ type Props struct {
 	PinTypes  []PinType // the pin types of blueprint mode; ignored without Blueprint
 	// ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge.
 	ReplaceOnMax bool
-	Plugins      []Plugin // none by default; Standard is the usual set
-	Class        string
-	Attributes   templ.Attributes
+	// Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff
+	// keeps every node findable in the DOM (tests, scripts) in large graphs.
+	Culling Culling
+	// LayoutDirection is the direction of the layout plugin; the default is left to right. It does nothing
+	// without Layout in Plugins.
+	LayoutDirection LayoutDirection
+	// PluginOptions are options of plugins by name, for example {"controls": {"showLayout": true}} adds the
+	// layout button to the controls. They are JSON in a script of the editor (never executed).
+	PluginOptions map[Plugin]map[string]any
+	Plugins       []Plugin // none by default; Standard is the usual set. The editor loads their files itself
+	Class         string
+	Attributes    templ.Attributes
 }
 
 func editorAttrs(ctx context.Context, p Props) templ.Attributes {
@@ -52,6 +61,8 @@ func editorAttrs(ctx context.Context, p Props) templ.Attributes {
 	set("height", p.Height)
 	set("background", string(p.Background))
 	set("plugins", pluginTokens(p.Plugins))
+	set("culling", string(p.Culling))
+	set("layout-direction", string(p.LayoutDirection))
 	label := p.Label
 	if label == "" {
 		label = kit.T(ctx).FlowEditor
@@ -111,6 +122,20 @@ func pinTypesScript(p Props) templ.Component {
 			return err
 		}
 		return writeJSON(w, " data-pin-types", body)
+	})
+}
+
+// pluginOptionsScript is Props.PluginOptions in a script the editor finds by data-plugin-options.
+func pluginOptionsScript(p Props) templ.Component {
+	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+		if len(p.PluginOptions) == 0 {
+			return nil
+		}
+		body, err := json.Marshal(p.PluginOptions)
+		if err != nil {
+			return err
+		}
+		return writeJSON(w, " data-plugin-options", body)
 	})
 }
 

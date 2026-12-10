@@ -69,6 +69,27 @@ func flowitWorkflow() flowit.Doc {
 	}
 }
 
+// flowitScattered is a graph whose nodes lie anywhere; the layout plugin orders them by their edges.
+func flowitScattered() flowit.Doc {
+	edge := func(id, from, to string) flowit.Edge {
+		return flowit.Edge{ID: id, Source: from, SourceHandle: "out", Target: to, TargetHandle: "in"}
+	}
+	notify := flowit.DefaultNode("notify", 20, 10, "Notify")
+	notify.Layout = &flowit.NodeLayout{Place: flowit.PlaceBelow}
+	return flowit.Doc{
+		Nodes: []flowit.Node{
+			flowit.DefaultNode("start", 330, 190, "Start"),
+			flowit.DefaultNode("check", 40, 150, "Check"),
+			flowit.DefaultNode("approve", 200, 10, "Approve"),
+			flowit.DefaultNode("reject", 420, 20, "Reject"),
+			notify,
+			flowit.DefaultNode("done", 90, 250, "Done"),
+		},
+		Edges: []flowit.Edge{edge("l1", "start", "check"), edge("l2", "check", "approve"), edge("l3", "check", "reject"),
+			edge("l4", "check", "notify"), edge("l5", "approve", "done"), edge("l6", "reject", "done")},
+	}
+}
+
 // The workflow is a small graph that fills its editor: without the minimap, which would sit on a node. The
 // blueprint editor has the whole standard set.
 var flowitFlowPlugins = []flowit.Plugin{flowit.Controls, flowit.History, flowit.BoxSelect, flowit.HelperLines, flowit.Clipboard, flowit.ContextMenu}

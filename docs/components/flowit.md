@@ -10,14 +10,16 @@ flowit draws a node and graph editor with Flowit (github.com/mind-vm/flowit), a 
 
 Package flowit draws a node and graph editor with Flowit (github.com/mind-vm/flowit), a small dependency-free web component: nodes with handles, edges, zoom and pan, undo, a minimap, and a blueprint mode with typed pins for visual programming. Tabler's look and its light and dark theme apply without extra work, and the editor speaks English or German after the page's lang attribute.
 
-Flowit is not on a CDN: its two files (flowit.iife.js and flowit.css of the release in Version, MIT) are embedded in the program, about 120 KB, and only in apps that import this package. Serve them from the app's own origin, so a strict Content-Security-Policy needs nothing but 'self' and the page's nonce:
+Flowit is not on a CDN: the files of the release in Version (MIT) are embedded in the program, and only in apps that import this package: the core (flowit.core.iife.js), the stylesheet, one file per plugin (plugins/\<name>.iife.js) and the bundle of all (flowit.iife.js). Serve them from the app's own origin, so a strict Content-Security-Policy needs nothing but 'self' and the page's nonce:
 
 	mux.Handle("GET "+flowit.Prefix, flowit.Handler())       // versioned address, cached for a year
-	<head> … @flowit.Library() </head>                       // stylesheet and script, once per page
+	<head> … @flowit.Library() </head>                       // stylesheet and core script, once per page
 	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, Height: "480px"})
 	doc, err := flowit.ParseForm(r, "flow")                  // the form field, parsed and checked
 
-The script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The editor sets its height with a script (attribute height), never with style=, so a policy without 'unsafe-inline' for styles works too.
+Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three times the size of the core.
+
+The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The editor sets its height with a script (attribute height), never with style=, so a policy without 'unsafe-inline' for styles works too.
 
 Notes. The start document is JSON in a script element of the editor (never executed, escaped against \</script>). Props.FitView does not fit an editor that is hidden while it is built (tab, offcanvas, modal): call el.flow.fitView() after it opens. Handlers of custom node types need JavaScript on the page; the editor's JSON only knows their names. ParseForm checks IDs and edges, not the handles of custom node types, the size of the body (limit it with http.MaxBytesReader) or what Node.Data holds: that is input of the user.
 
@@ -33,7 +35,7 @@ Use as `@flowit.Name(...)`; children go in `{ children... }` where the component
 func Editor(p Props) templ.Component
 ```
 
-Editor is Flowit's <flowit-editor> element with its start document (and, in blueprint mode, its pin types) as JSON children. It does not load the library: put Library in the page's head. In a <form> the editor posts its current document as JSON in the field Props.Name; read it with ParseForm.
+Editor is Flowit's <flowit-editor> element with its start document (and, in blueprint mode, its pin types) as JSON children (and the options of its plugins). It does not load the library: put Library in the page's head. In a <form> the editor posts its current document as JSON in the field Props.Name; read it with ParseForm.
 
 ### Library
 
@@ -41,7 +43,15 @@ Editor is Flowit's <flowit-editor> element with its start document (and, in blue
 func Library() templ.Component
 ```
 
-Library links Flowit's stylesheet and loads its script (with the page's nonce); put it in the head after Tabler's CSS, once per page (a second render does nothing). The editors build themselves when the page is parsed, so the script may load before or after them. The script is loaded with defer (since Flowit 0.1.1 the editors wait for the plugins, so defer is safe; Flowit 0.1.0 needed a plain script).
+Library links Flowit's stylesheet and loads its core script (with the page's nonce); put it in the head after Tabler's CSS, once per page (a second render of Library or LibraryAll does nothing). The editors build themselves when the page is parsed, so the script may load before or after them. The plugins an editor asks for (Props.Plugins, Props.Blueprint) are fetched by the editor from plugins/ next to the core script; it sets aria-busy while it waits. The script is loaded with defer.
+
+### LibraryAll
+
+```go
+func LibraryAll() templ.Component
+```
+
+LibraryAll is Library with the bundle of the core and all plugins (flowit.iife.js) instead of the core: one request, nothing is fetched later, but also the plugins no editor on the page uses.
 
 ## Types
 
@@ -66,6 +76,12 @@ BlueprintData is the Data of a node of type "blueprint".
 | `Values` | `map[string]any` | inline values of unconnected data pins |
 
 Methods: `Map`.
+
+### Culling
+
+Culling is whether nodes outside the view are left out of the DOM, which large graphs need.
+
+Constants: `CullingAuto`, `CullingOff`, `CullingOn`.
 
 ### Doc
 
@@ -107,6 +123,12 @@ Field is an inline input of a blueprint node, shown while the pin it belongs to 
 | `Kind` | `string` | text, number, checkbox or select |
 | `Options` | `[]string` |  |
 
+### LayoutDirection
+
+LayoutDirection is the direction in which the layout plugin lays out the ranks.
+
+Constants: `BottomToTop`, `LeftToRight`, `RightToLeft`, `TopToBottom`.
+
 ### Node
 
 Node is a node of the graph. Type "default" is a titled box (Data["label"]) with an input on the left and an output on the right; "blueprint" needs Props.Blueprint (see BlueprintData). Data is free JSON; its content comes from the browser, so treat it as input of the user.
@@ -124,6 +146,19 @@ Node is a node of the graph. Type "default" is a titled box (Data["label"]) with
 | `Connectable` | `*bool` |  |
 | `ParentID` | `string` |  |
 | `ZIndex` | `*int` |  |
+| `Layout` | `*NodeLayout` | Layout hints for the layout plugin (Flowit 0.2.0); nil is none. |
+
+### NodeLayout
+
+NodeLayout are the hints a node gives the layout plugin; they are saved in the document. Hints win over the ranks that follow from the edges. Contradicting hints are resolved by the editor.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Rank` | `any` | Rank is RankFirst, RankLast or a fixed rank: a number from 0 (use RankAt). |
+| `Place` | `string` | Place is PlaceBefore, PlaceAfter or PlaceBelow. |
+| `SameRank` | `string` | SameRank is the ID of a node whose rank this node takes. |
+| `Fixed` | `bool` | Fixed keeps the node where it is; the others are laid out around it. |
+| `Order` | `*int` | Order is the position within the rank, 0 first. |
 
 ### Pin
 
@@ -154,7 +189,7 @@ PinType is a type of data pins in blueprint mode. "exec" (the flow of control) a
 
 Plugin is a feature of the editor, switched on with Props.Plugins.
 
-Constants: `BoxSelect`, `Clipboard`, `ContextMenu`, `Controls`, `HelperLines`, `History`, `MiniMap`, `NodeResizer`.
+Constants: `BoxSelect`, `Clipboard`, `ContextMenu`, `Controls`, `HelperLines`, `History`, `LOD`, `Layout`, `MiniMap`, `NodeResizer`, `Status`.
 
 ### Position
 
@@ -186,7 +221,10 @@ Props configure Editor. The zero value is an empty editor of 400px height withou
 | `Blueprint` | `bool` | Blueprint turns on the blueprint mode: nodes of type "blueprint" with typed pins (see BlueprintData). |
 | `PinTypes` | `[]PinType` | the pin types of blueprint mode; ignored without Blueprint |
 | `ReplaceOnMax` | `bool` | ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge. |
-| `Plugins` | `[]Plugin` | none by default; Standard is the usual set |
+| `Culling` | `Culling` | Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff keeps every node findable in the DOM (tests, scripts) in large graphs. |
+| `LayoutDirection` | `LayoutDirection` | LayoutDirection is the direction of the layout plugin; the default is left to right. It does nothing without Layout in Plugins. |
+| `PluginOptions` | `map[Plugin]map[string]any` | PluginOptions are options of plugins by name, for example {"controls": {"showLayout": true}} adds the layout button to the controls. They are JSON in a script of the editor (never executed). |
+| `Plugins` | `[]Plugin` | none by default; Standard is the usual set. The editor loads their files itself |
 | `Class` | `string` |  |
 | `Attributes` | `templ.Attributes` |  |
 
@@ -203,14 +241,17 @@ Viewport is the pan and zoom of the canvas.
 ## Functions
 
 - `func BlueprintNode(id string, x, y float64, b BlueprintData) Node`: BlueprintNode is a node of type "blueprint".
+- `func BundleURL() string`: BundleURL is the address of flowit.iife.js, the script LibraryAll loads: the core with all plugins.
 - `func DefaultNode(id string, x, y float64, label string) Node`: DefaultNode is a node of type "default" with a title.
-- `func FS() fs.FS`: FS is the embedded release: flowit.iife.js, flowit.css, integrity.txt, LICENSE and VERSION.
+- `func FS() fs.FS`: FS is the embedded release: flowit.core.iife.js, flowit.iife.js, flowit.css, plugins/<name>.iife.js, integrity.json, integrity.txt, LICENSE and VERSION.
 - `func Handler() http.Handler`: Handler serves the embedded files under Prefix: a versioned address (ScriptURL, StylesheetURL) cached for a year, ETag, gzip.
-- `func Integrity(name string) string`: Integrity is the SRI value (sha384-…) of the embedded script or stylesheet; name is "flowit.iife.js" or "flowit.css".
+- `func Integrity(name string) string`: Integrity is the SRI value (sha384-…) of an embedded file; name is its path in FS, for example "flowit.core.iife.js", "flowit.css" or "plugins/layout.iife.js".
 - `func Parse(s string) (Doc, error)`: Parse reads a document as the editor posts it.
 - `func ParseBlueprintData(n Node) (BlueprintData, error)`: ParseBlueprintData reads the Data of a blueprint node back into its typed form.
 - `func ParseForm(r *http.Request, name string) (Doc, error)`: ParseForm reads and validates the document in the form field name (Props.Name) of the request.
-- `func ScriptURL() string`: ScriptURL is the address of flowit.iife.js.
+- `func PluginURL(p Plugin) string`: PluginURL is the address of the file of a plugin (plugins/<name>.iife.js).
+- `func RankAt(n int) any`: RankAt is the value of NodeLayout.Rank for a fixed rank n (from 0).
+- `func ScriptURL() string`: ScriptURL is the address of flowit.core.iife.js, the script Library loads.
 - `func StylesheetURL() string`: StylesheetURL is the address of flowit.css.
 
 ## Screenshots

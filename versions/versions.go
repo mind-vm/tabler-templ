@@ -36,6 +36,6 @@ const (
 const (
 	HTMXSSE = "2.2.4"  // npm: htmx-ext-sse (its 2.x goes with htmx 2.x)
 	Motion  ="14.6.0" // npm: motion (motion.dev, formerly Framer Motion), its vanilla build
-	Flowit  = "0.1.1"  // npm: @mind-vm/flowit (not on npm yet: github.com/mind-vm/flowit; the release files are embedded, package flowit)
+	Flowit  = "0.2.0"  // npm: @mind-vm/flowit (not on npm yet: github.com/mind-vm/flowit; the release files are embedded, package flowit)
 	ECharts = "6.0.0"  // npm: echarts (Apache-2.0; replaces ApexCharts, whose license is not free above USD 2M revenue)
 )
