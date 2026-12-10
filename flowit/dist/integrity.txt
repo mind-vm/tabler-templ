@@ -1,2 +1,2 @@
-flowit.iife.js  sha384-uiW0bJVrGuGxx27IA4ceahgGo4v36rnKHNGCA+6CZY0V/42mQ0J22MVZsAZe3xgB
-flowit.css  sha384-qEJeqikhGGhArUoZWx3n5WhYNNWN2CGcgabJ8uu3SI7s4wNqCyaFAODI+qqijWlj
+flowit.iife.js  sha384-P3Pfr6MbXX5hb58ur31RfQSoh1erh6euMN1uBrYB5Xf+X5RD/Acv4AcahVEwcmC6
+flowit.css  sha384-stF/SH0YWbY2yATLNP6tYXy6vYiOPgn8YUT6820Z9XsMEMKcdfTBgaOuwEMJXHZg
