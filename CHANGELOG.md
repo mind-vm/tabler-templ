@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.37.0
+
+A dark console theme, Control Room, two new form parts (time input and repeater), a generated Markdown page per component for agents, linked field errors in the sign-in and sign-up cards, and more of the example back office "Kontor".
+No API breaks. Behaviour change: the font registration of a theme (`cdn` name `theme:<name>`) and `cmd/new -theme` use the theme's `Name`; for all existing themes this is the same as before.
+
+- **New, `themes.ControlRoom`, a dark console look (#235):** dark by default, near-black surfaces, one turquoise accent, square corners, hairlines instead of shadows, labels in uppercase monospace and tabular figures, set in Inter and JetBrains Mono (vendor entry `theme:control-room`). Selected like the other themes (`themes.ControlRoom.ApplyShell`, `themes.Find("control-room")`, `?theme-pack=control-room`, `cmd/new -theme control-room`); contrast tested to WCAG AA in light and dark.
+- **New, `form.TimeInput`, `form.TimeRange` and `form.Repeater` (#222):** a time field with steps, min and max and a 24-hour text field per locale (native `<input type="time">` without JavaScript), a range of two times, and repeatable rows with add, remove and reorder that work without JavaScript (`form.ParseRepeater` applies the buttons and enforces min and max on the server). Helpers `form.ParseTime`, `FormatTime`, `ParseTimeRange`; texts in `kit.Messages.Time` and `kit.Messages.Repeater`.
+- **New, `docs/components/*.md`, one generated page per package (#218):** import path, props tables, constants, methods, links and screenshots for every package, linked from `llms.txt`, so agents can load the documentation of one component. Generator `go run ./internal/catalog/componentmd`, checked by `TestComponentPagesUpToDate`.
+- **Fix, `blocks/auth` (#225):** the password error of `SignInForm` and the terms error of `SignUpCard` are linked to their controls (`aria-describedby`, `aria-invalid`), like the other fields.
+- **Example, `examples/admin` "Kontor" (#226, #227, #228, #232):** orders with filters, sorting and bulk status, order detail with status changes, products with form errors, customers with order history.
+
+## v0.36.0
+
+Flash messages across redirects in `blocks/shell`, a remembered language with a language menu, precompressed static files, lighter `cmd/new` apps, the first two parts of the example back office "Kontor", and three fixes that came back from an app built on the kit.
+No API breaks. Behaviour changes: `static` serves `.br`/`.gz` siblings built by `go tool static` (no runtime brotli), `themes.Head()` links the fonts of the active theme only, `Charts` no longer implies `Vendors`, and `apikeys` drops the permissions column when no key has scopes.
+
+- **New, `blocks/shell`, flash messages (#219):** `shell.SetFlash(w, r, Flash)` and `shell.TakeFlash(w, r)` carry a one-time message across a redirect in a short-lived cookie (HttpOnly, SameSite=Lax, 60 s, Secure on TLS).
+- **New, `locale`, remembered language (#220):** `locale.Lookup`, `locale.Pick(cookie, ...)` for `locale.Middleware` (cookie, then `Accept-Language`, then the first locale), `locale.SetCookie`, `locale.Switch` (POST endpoint), `Locale.Name`; `blocks/language.Menu` is a language menu without JavaScript of its own.
+- **Changed behaviour, `static` and `cmd/static`, precompressed files (#217):** `go tool static` writes `.br` and `.gz` next to text files where gzip saves at least 10 %; `-compress` writes only these; `-check` also fails on a missing, stale or orphaned sibling. `static` serves br, then gzip, then identity, with an ETag per encoding, and no longer links the brotli encoder. Run `go tool static -compress` once after upgrading.
+- **Changed behaviour, `themes` and `cmd/new` (#221):** `themes.Head()` no longer links the font stylesheets of all themes; the theme script adds them when a theme is applied. `assets.Head`, `static.Head` and `static.Stylesheets`: `Charts` no longer implies `Vendors`. Apps from `cmd/new` load ECharts only on chart pages and make no failed font requests with `-self-host`.
+- **Fix, `cmd/static -dir` (#231):** reads every text file in the directory, not only templates and scripts, so icons named in config files (HCL, YAML, JSON) are kept.
+- **Fix, `blocks/apikeys` (#230):** no empty permissions column when no key has scopes.
+- **Fix, `cmd/new` (#229):** the delete confirmation in the starter uses `data-kit-confirm` instead of an inline handler, so it works under the strict CSP.
+- **Example, `examples/admin` "Kontor" (#223, #224):** the skeleton of a back office (SQLite, sqlc, seed, shell frame) with sign-in via authit, sessions, roles and the language menu.
+
 ## v0.35.0
 
 Page metadata (`meta`), accessible links between a form field and its hint and error, an assistant with attachments,
