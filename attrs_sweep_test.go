@@ -38,6 +38,7 @@ import (
 	"github.com/mind-vm/tabler-templ/dropzone"
 	"github.com/mind-vm/tabler-templ/empty"
 	"github.com/mind-vm/tabler-templ/flag"
+	"github.com/mind-vm/tabler-templ/flowit"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/hovergallery"
 	"github.com/mind-vm/tabler-templ/htmx"
@@ -246,6 +247,7 @@ func TestNoDuplicateAttributes(t *testing.T) {
 		{"command.Shortcuts", func(a templ.Attributes) templ.Component {
 			return command.Shortcuts(command.ShortcutsProps{Attributes: a})
 		}},
+		{"flowit.Editor", func(a templ.Attributes) templ.Component { return flowit.Editor(flowit.Props{Attributes: a}) }},
 		{"mapview.Map", func(a templ.Attributes) templ.Component { return mapview.Map(mapview.Props{Attributes: a}) }},
 		{"mapview.Marker", func(a templ.Attributes) templ.Component { return mapview.Marker(mapview.MarkerProps{Attributes: a}) }},
 		{"mention.Mention", func(a templ.Attributes) templ.Component { return mention.Mention(mention.Props{Attributes: a}) }},

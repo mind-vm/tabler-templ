@@ -371,6 +371,7 @@ Messages are the few texts the kit renders itself (mostly aria-labels). An app s
 | `TakePhoto` | `string` |  |
 | `NoFile` | `string` |  |
 | `DropHere` | `string` |  |
+| `FlowEditor` | `string` | Package flowit: the aria-label of the editor. |
 | `TypeToConfirm` | `string` | Typed confirmation (detail.TypedConfirm): the label and the error, fmt with the word to type. |
 | `TypedMismatch` | `string` | "Please type exactly: %s" |
 | `MarkExternal` | `string` | Package mark: text from outside and internal notes. |

@@ -1,0 +1,11 @@
+package flowit
+
+// Editor is Flowit's <flowit-editor> element with its start document (and, in blueprint mode, its pin types)
+// as JSON children. It does not load the library: put Library in the page's head. In a <form> the editor
+// posts its current document as JSON in the field Props.Name; read it with ParseForm.
+templ Editor(p Props) {
+	<flowit-editor { editorAttrs(ctx, p)... }>
+		@docScript(p)
+		@pinTypesScript(p)
+	</flowit-editor>
+}

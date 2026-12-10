@@ -26,6 +26,7 @@ import (
 	"github.com/mind-vm/tabler-templ/chart/svg"
 	"github.com/mind-vm/tabler-templ/confetti"
 	"github.com/mind-vm/tabler-templ/datepicker"
+	"github.com/mind-vm/tabler-templ/flowit"
 	"github.com/mind-vm/tabler-templ/form"
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
@@ -55,6 +56,7 @@ func TestNonceRendered(t *testing.T) {
 		"detail":     templ.Join(detail.Styles(), detail.Script(detail.ScriptConfig{})),
 		"game": templ.Join(game.Styles(), game.Quests(game.QuestsProps{HTMX: true}, []game.Quest{{Title: "Q", State: game.QuestClaimable, Claim: &game.Claim{Action: "/claim", Value: "q"}}}),
 			game.Reward(game.RewardProps{Amount: 50, Show: true})),
+		"flowit":   flowit.Library(),
 		"form":     form.PasswordToggleScript(),
 		"htmx":     templ.Join(htmx.Library(), htmx.Setup()),
 		"icon":     icon.Styles(),

@@ -1,0 +1,114 @@
+package main
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/mind-vm/tabler-templ/flowit"
+)
+
+// flowitState is what the page shows: the start documents of its editors and the answer to a post.
+type flowitState struct {
+	Flow, Blueprint flowit.Doc
+	Posted          string // "flow" or "blueprint": the editor whose document came back
+	Notice          string
+	Err             bool
+}
+
+func flowitRoutes(mux *http.ServeMux) {
+	mux.Handle("GET "+flowit.Prefix, flowit.Handler())
+	mux.HandleFunc("GET /flowit", func(w http.ResponseWriter, r *http.Request) {
+		flowitPage(flowitDefaults()).Render(r.Context(), w)
+	})
+	// The demo keeps nothing: it parses what the form posted and shows it as the editor's start document,
+	// which proves the round trip.
+	mux.HandleFunc("POST /flowit", func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		st := flowitDefaults()
+		for _, name := range []string{"flow", "blueprint"} {
+			if r.FormValue(name) == "" {
+				continue
+			}
+			doc, err := flowit.ParseForm(r, name)
+			st.Posted = name
+			if err != nil {
+				st.Err, st.Notice = true, "Not saved: "+err.Error()
+				w.WriteHeader(http.StatusUnprocessableEntity)
+				break
+			}
+			st.Notice = "Saved: " + strconv.Itoa(len(doc.Nodes)) + " nodes, " + strconv.Itoa(len(doc.Edges)) + " edges"
+			if name == "flow" {
+				st.Flow = doc
+			} else {
+				st.Blueprint = doc
+			}
+		}
+		flowitPage(st).Render(r.Context(), w)
+	})
+	mux.HandleFunc("GET /flowit/swap", func(w http.ResponseWriter, r *http.Request) {
+		flowitSwapped().Render(r.Context(), w)
+	})
+}
+
+func flowitDefaults() flowitState {
+	return flowitState{Flow: flowitWorkflow(), Blueprint: flowitBlueprint()}
+}
+
+func flowitWorkflow() flowit.Doc {
+	edge := func(id, from, to string) flowit.Edge {
+		return flowit.Edge{ID: id, Source: from, SourceHandle: "out", Target: to, TargetHandle: "in"}
+	}
+	return flowit.Doc{
+		Nodes: []flowit.Node{
+			flowit.DefaultNode("received", 0, 80, "Order received"),
+			flowit.DefaultNode("payment", 260, 80, "Check payment"),
+			flowit.DefaultNode("ship", 520, 0, "Ship"),
+			flowit.DefaultNode("cancel", 520, 160, "Cancel"),
+		},
+		Edges: []flowit.Edge{edge("e1", "received", "payment"), edge("e2", "payment", "ship"), edge("e3", "payment", "cancel")},
+	}
+}
+
+// The workflow is a small graph that fills its editor: without the minimap, which would sit on a node. The
+// blueprint editor has the whole standard set.
+var flowitFlowPlugins = []flowit.Plugin{flowit.Controls, flowit.History, flowit.BoxSelect, flowit.HelperLines, flowit.Clipboard, flowit.ContextMenu}
+
+var flowitPinTypes = []flowit.PinType{
+	{ID: "exec", Label: "Flow"},
+	{ID: "boolean", Label: "Boolean", Shape: "diamond"},
+	{ID: "number", Label: "Number", Accepts: []string{"boolean"}},
+	{ID: "string", Label: "Text", Accepts: []string{"number", "boolean"}},
+}
+
+func flowitBlueprint() flowit.Doc {
+	in := func(id, dt, label string) flowit.Pin {
+		return flowit.Pin{ID: id, Kind: "target", Side: "left", DataType: dt, Label: label}
+	}
+	out := func(id, dt, label string) flowit.Pin {
+		return flowit.Pin{ID: id, Kind: "source", Side: "right", DataType: dt, Label: label}
+	}
+	link := func(id, from, fromPin, to, toPin string) flowit.Edge {
+		return flowit.Edge{ID: id, Source: from, SourceHandle: fromPin, Target: to, TargetHandle: toPin}
+	}
+	return flowit.Doc{
+		Nodes: []flowit.Node{
+			flowit.BlueprintNode("start", 0, 40, flowit.BlueprintData{Title: "On request", Subtitle: "Event", Color: "green", Icon: "ti ti-bolt",
+				Pins: []flowit.Pin{out("then", "exec", ""), out("message", "string", "Message")}}),
+			flowit.BlueprintNode("llm", 300, 20, flowit.BlueprintData{Title: "LLM call", Subtitle: "Language model", Color: "purple", Icon: "ti ti-sparkles",
+				Pins:   []flowit.Pin{in("exec", "exec", ""), in("prompt", "string", "Prompt"), out("then", "exec", ""), out("answer", "string", "Answer")},
+				Fields: []flowit.Field{{Pin: "prompt", Kind: "text"}}, Values: map[string]any{"prompt": "Summarise the message"}}),
+			flowit.BlueprintNode("branch", 620, 20, flowit.BlueprintData{Title: "Branch", Color: "orange", Icon: "ti ti-git-fork",
+				Pins:   []flowit.Pin{in("exec", "exec", ""), in("condition", "boolean", "Condition"), out("true", "exec", "True"), out("false", "exec", "False")},
+				Fields: []flowit.Field{{Pin: "condition", Kind: "checkbox"}}, Values: map[string]any{"condition": true}}),
+			flowit.BlueprintNode("send", 920, 20, flowit.BlueprintData{Title: "Send answer", Color: "blue", Icon: "ti ti-send",
+				Pins: []flowit.Pin{in("exec", "exec", ""), in("text", "string", "Text")}}),
+		},
+		Edges: []flowit.Edge{
+			link("b1", "start", "then", "llm", "exec"),
+			link("b2", "start", "message", "llm", "prompt"),
+			link("b3", "llm", "then", "branch", "exec"),
+			link("b4", "branch", "true", "send", "exec"),
+			link("b5", "llm", "answer", "send", "text"),
+		},
+	}
+}

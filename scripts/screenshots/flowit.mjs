@@ -1,0 +1,208 @@
+// package flowit in a browser, against the demo's /flowit page: the editors build themselves from their start
+// documents (nodes, plugins, blueprint pins), a node dragged and saved comes back from the server at its new
+// place (the round trip through flowit.ParseForm), the blueprint mode refuses a connection of the wrong type and
+// takes a right one, the read-only viewer cannot be changed, an editor swapped in by htmx twice builds once and
+// shows no error, 360 px wide the page does not scroll sideways, the dark theme and the Control Room pack apply,
+// and nothing violates the Content-Security-Policy: the page is served with a strict one (script-src and
+// style-src 'self' and 'nonce-…', no 'unsafe-inline'; the script adds the nonce to each script and style).
+// Nothing is loaded from the network: Tabler and htmx come from examples/reference/static, Flowit from the demo (what
+// the demo's own frame fetches from outside is answered empty).
+// Usage: node flowit.mjs http://localhost:8080 [screenshot-dir]
+// scripts/reference.sh starts the demo and runs it (set CHROMIUM=/path/to/chrome to use an installed Chromium).
+import { chromium } from "playwright";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const base = process.argv[2] || "http://localhost:8080";
+const shots = process.argv[3];
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, "../../examples/reference/static");
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+const problems = [];
+const check = (ok, m) => { if (!ok) problems.push(m); console.log(`${ok ? "ok  " : "FAIL"} ${m}`); };
+
+const NONCE = "Zmxvd2l0";
+const POLICY = `default-src 'self'; script-src 'self' 'nonce-${NONCE}' https://cdn.jsdelivr.net; style-src 'self' 'nonce-${NONCE}' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net data:; img-src * data:; connect-src 'self'`;
+const FILES = [
+  [/@tabler\/core@[^/]+\/dist\/css\/([^/]+)$/, (m) => `core/css/${m[1]}`],
+  [/@tabler\/core@[^/]+\/dist\/js\/([^/]+)$/, (m) => `core/js/${m[1]}`],
+  [/@tabler\/icons-webfont@[^/]+\/dist\/fonts\/([^/]+)$/, (m) => `icons/fonts/${m[1]}`],
+  [/@tabler\/icons-webfont@[^/]+\/dist\/tabler-icons\.min\.css$/, () => "icons/tabler-icons.min.css"],
+  [/htmx\.org@[^/]+\/dist\/htmx\.min\.js$/, () => "npm/htmx.org@2.0.11/dist/htmx.min.js"],
+];
+const TYPES = { css: "text/css", js: "text/javascript", woff2: "font/woff2" };
+const outside = [];
+
+async function context(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+  await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (route) => {
+    const url = route.request().url();
+    for (const [re, to] of FILES) {
+      const m = url.match(re);
+      if (!m) continue;
+      const file = path.join(root, to(m));
+      if (fs.existsSync(file)) return route.fulfill({ status: 200, contentType: TYPES[file.split(".").pop()] || "application/octet-stream", body: fs.readFileSync(file) });
+    }
+    outside.push(url);
+    return route.fulfill({ status: 200, contentType: url.endsWith(".css") ? "text/css" : url.endsWith(".js") ? "text/javascript" : "image/svg+xml", body: "" });
+  });
+  // The demo sends no policy: add one, and the nonce to every script and style of the page and of its fragment.
+  await ctx.route(/\/flowit(\/swap)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch();
+    const body = (await res.text()).replace(/<(script|style)\b(?![^>]*\bnonce=)/g, `<$1 nonce="${NONCE}"`);
+    return route.fulfill({ response: res, body, headers: { ...res.headers(), "content-security-policy": POLICY, "content-length": String(Buffer.byteLength(body)), "content-encoding": "identity" } });
+  });
+  return ctx;
+}
+
+async function open(ctx, query = "") {
+  const page = await ctx.newPage();
+  const errors = [];
+  const violations = [];
+  await page.exposeFunction("kitViolation", (d) => violations.push(d));
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.kitViolation(`${e.violatedDirective} ${e.blockedURI} ${e.sample || ""}`.trim())));
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/Failed to load resource|Content Security Policy|Content-Security-Policy/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });
+  await page.goto(`${base}/flowit${query}`);
+  await page.waitForLoadState("load");
+  await page.waitForSelector("#flowit-viewer .flowit-node");
+  return { page, errors, violations };
+}
+
+const count = (page, sel) => page.locator(sel).count();
+const centre = async (page, sel) => { const b = await page.locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+async function drag(page, from, to) {
+  const a = await centre(page, from);
+  const b = typeof to === "string" ? await centre(page, to) : to;
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 6 });
+  await page.mouse.move(b.x, b.y, { steps: 6 });
+  await page.mouse.up();
+}
+// The document in an editor (its value property; with a name it is the hidden field a form posts).
+const doc = (page, id) => page.evaluate((id) => { const v = document.querySelector(id).value; return typeof v === "string" ? JSON.parse(v) : v; }, id);
+const nodeBy = (d, id) => d.nodes.find((n) => n.id === id);
+const flowit = (violations) => violations.filter((v) => /script-src|style-src-elem|flowit/i.test(v));
+
+// 1. Desktop, strict policy: set up, plugins, drag, save, round trip.
+{
+  const ctx = await context();
+  const { page, errors, violations } = await open(ctx);
+  check((await count(page, "#flowit-flow .flowit-node")) === 4, "the workflow editor is built from its start document: 4 nodes");
+  check((await count(page, "#flowit-flow .flowit-edge")) === 3, "... and 3 edges");
+  check((await count(page, "#flowit-flow .flowit-controls")) === 1 && (await count(page, "#flowit-blueprint .flowit-minimap")) === 1, "the plugins of the plugins attribute are there (controls, minimap)");
+  check((await count(page, "#flowit-blueprint .flowit-bp-pin")) > 8, "the blueprint editor has its pins: the blueprint plugin loaded");
+  const heights = await page.evaluate(() => ["#flowit-flow", "#flowit-blueprint", "#flowit-viewer"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().height)));
+  check(heights.join() === "360,420,220", `the height attribute sets the height without a style attribute: ${heights}`);
+  check(await page.evaluate(() => document.querySelector("#flowit-flow .flowit").getAttribute("aria-label")) === "Flow editor", "the default aria-label is English on an English page");
+  const before = nodeBy(await doc(page, "#flowit-flow"), "received").position;
+  await page.evaluate(() => { window.__changes = 0; document.querySelector("#flowit-flow").addEventListener("change", () => window.__changes++); });
+  await drag(page, "#flowit-flow .flowit-node[data-id=received] .flowit-node-title", { x: (await centre(page, "#flowit-flow .flowit-node[data-id=received]")).x + 100, y: (await centre(page, "#flowit-flow .flowit-node[data-id=received]")).y + 60 });
+  const after = nodeBy(await doc(page, "#flowit-flow"), "received").position;
+  check(after.x !== before.x || after.y !== before.y, `dragging a node changes the document in the form field: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+  check((await page.evaluate(() => window.__changes)) >= 1, "the editor fires a native change event after the drag");
+  await Promise.all([page.waitForURL(/\/flowit/), page.locator("#flowit-form button[type=submit]").click()]);
+  await page.waitForSelector("#flowit-flow .flowit-node");
+  const note = await page.locator("#flow-notice").textContent();
+  check(/4 nodes, 3 edges/.test(note || ""), `the server parsed the document and says so: ${note?.trim()}`);
+  const back = nodeBy(await doc(page, "#flowit-flow"), "received").position;
+  check(back.x === after.x && back.y === after.y, `the saved position comes back as the start document: ${JSON.stringify(back)}`);
+  check((await count(page, "#flowit-blueprint .flowit-node")) === 4, "the other editor is back at its start document");
+  const bad = flowit(violations);
+  check(bad.length === 0, `no Content-Security-Policy violation by Flowit (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 2. Blueprint: a connection of the wrong type is refused, a right one is made; the viewer is read-only.
+{
+  const ctx = await context();
+  const { page, errors } = await open(ctx);
+  const edges = () => count(page, "#flowit-blueprint .flowit-edge");
+  const n0 = await edges();
+  await page.locator("#flowit-blueprint").scrollIntoViewIfNeeded();
+  const pin = (node, handle) => `#flowit-blueprint .flowit-node[data-id=${node}] .flowit-handle[data-handle=${handle}]`;
+  await drag(page, pin("start", "message"), pin("branch", "condition"));
+  check((await edges()) === n0, `text into a boolean input is refused (${n0} edges)`);
+  await drag(page, pin("start", "then"), pin("branch", "condition"));
+  check((await edges()) === n0, "flow into a data input is refused");
+  await drag(page, pin("branch", "false"), pin("send", "exec"));
+  check((await edges()) === n0 + 1, "flow into a flow input is made");
+  const d = await doc(page, "#flowit-blueprint");
+  check(d.edges.some((e) => e.source === "branch" && e.sourceHandle === "false" && e.target === "send"), "the new edge is in the document");
+  // replace-on-max: the text input of "Send answer" is taken by LLM.answer; a new connection from "On request" replaces it.
+  await drag(page, pin("start", "message"), pin("send", "text"));
+  const d2 = await doc(page, "#flowit-blueprint");
+  const into = d2.edges.filter((e) => e.target === "send" && e.targetHandle === "text");
+  check(into.length === 1 && into[0].source === "start", "a taken input is replaced by the new connection (replace-on-max)");
+  // The viewer: dragging a node moves nothing.
+  const v0 = JSON.stringify((await doc(page, "#flowit-viewer")).nodes.map((n) => n.position));
+  await drag(page, "#flowit-viewer .flowit-node[data-id=ship] .flowit-node-title", { x: 300, y: 600 });
+  const v1 = JSON.stringify((await doc(page, "#flowit-viewer")).nodes.map((n) => n.position));
+  check(v0 === v1, "the read-only viewer does not move");
+  check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 3. htmx swaps an editor in twice: one editor each time, built, no error.
+{
+  const ctx = await context();
+  const { page, errors, violations } = await open(ctx);
+  for (const round of [1, 2]) {
+    await page.locator("#flowit-swap-button").click();
+    await page.waitForSelector("#flowit-swap .flowit-node");
+    const c = await page.evaluate(() => ({ editors: document.querySelectorAll("#flowit-swap flowit-editor").length, built: document.querySelectorAll("#flowit-swap .flowit").length, nodes: document.querySelectorAll("#flowit-swap .flowit-node").length }));
+    check(c.editors === 1 && c.built === 1 && c.nodes === 4, `swap ${round}: one editor, built once, 4 nodes (${JSON.stringify(c)})`);
+  }
+  check(errors.length === 0, `no error or warning after the swaps (${errors.join("; ")})`);
+  check(flowit(violations).length === 0, "no policy violation by the swapped-in editor");
+  await ctx.close();
+}
+
+// 4. Phone, German, dark, Control Room: layout and looks.
+{
+  const ctx = await context({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+  const { page, errors } = await open(ctx, "?lang=de");
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, vw: innerWidth, lang: document.documentElement.lang, label: document.querySelector("#flowit-flow .flowit").getAttribute("aria-label"), w: Math.round(document.querySelector("#flowit-flow").getBoundingClientRect().width) }));
+  check(m.sw <= m.vw, `360 px: no sideways scroll (${m.sw} <= ${m.vw}), the editor is ${m.w} px wide`);
+  check(m.lang.startsWith("de") && m.label !== "Flow editor", `German page: the editor's label is German too (lang=${m.lang}, "${m.label}")`);
+  const controls = await page.evaluate(() => document.querySelector("#flowit-flow .flowit-controls-btn").getAttribute("aria-label"));
+  check(!/^Zoom in$/.test(controls), `... and so are Flowit's own texts ("${controls}")`);
+  if (shots) {
+    await page.locator("#flowit-form").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(shots, "flowit-phone.png") });
+  }
+  check(errors.length === 0, `no error or warning on the phone (${errors.join("; ")})`);
+  await ctx.close();
+}
+for (const [name, query, file, full] of [["light", "", "flowit-desktop.png", false], ["dark", "?theme=dark", "flowit-dark-desktop.png", false], ["Control Room", "?theme-pack=control-room&theme=dark", "flowit-control-room-desktop.png", false]]) {
+  const ctx = await context();
+  const { page, errors } = await open(ctx, query);
+  const t = await page.evaluate(() => ({ theme: document.documentElement.getAttribute("data-bs-theme"), pack: document.documentElement.getAttribute("data-bs-theme-pack"), bg: getComputedStyle(document.querySelector("#flowit-flow .flowit")).backgroundColor, node: getComputedStyle(document.querySelector("#flowit-flow .flowit-node")).backgroundColor }));
+  if (name === "dark") check(t.theme === "dark" && t.bg !== "rgb(246, 248, 251)", `dark: the editor follows the theme (${t.theme}, canvas ${t.bg})`);
+  if (name === "Control Room") check(t.pack === "control-room", `Control Room: the pack is set (${t.pack}), canvas ${t.bg}, node ${t.node}`);
+  if (name === "light") check(t.theme !== "dark", `light: ${t.theme}, canvas ${t.bg}`);
+  if (shots) await page.screenshot({ path: path.join(shots, file), fullPage: full });
+  check(errors.length === 0, `${name}: no error or warning (${errors.join("; ")})`);
+  await ctx.close();
+}
+{
+  const ctx = await context();
+  const { page } = await open(ctx);
+  if (shots) {
+    await page.locator("#flowit-blueprint").scrollIntoViewIfNeeded();
+    await page.locator("#flowit-blueprint").screenshot({ path: path.join(shots, "flowit-blueprint-desktop.png") });
+  }
+  await ctx.close();
+}
+
+// The demo's own frame (brands, charts, fonts) is fetched from outside and answered empty; Flowit never is.
+check(!outside.some((u) => /flowit/i.test(u)), "Flowit's files come from the app, nothing of Flowit from outside");
+await browser.close();
+if (problems.length) {
+  console.error(`\n${problems.length} problem(s)`);
+  process.exit(1);
+}
+console.log("\nflowit: all checks passed");

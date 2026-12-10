@@ -1,0 +1,93 @@
+package main
+
+import (
+
+	"github.com/mind-vm/tabler-templ/alert"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/button"
+	"github.com/mind-vm/tabler-templ/flowit"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/icon"
+)
+
+// The flowit demo: a workflow editor in a form (the document comes back from the server as the start
+// document), the blueprint mode with typed pins, a read-only viewer and an editor swapped in by htmx.
+
+templ flowitLink() {
+	<a href="/flowit" class="btn">
+		@icon.Icon("ti-topology-star-3")
+		Flowit
+	</a>
+}
+
+templ flowitNotice(st flowitState, name string) {
+	if st.Posted == name && st.Notice != "" {
+		if st.Err {
+			@alert.Alert(alert.Props{Variant: alert.VariantDanger, Attributes: templ.Attributes{"id": name + "-notice"}}) {
+				{ st.Notice }
+			}
+		} else {
+			@alert.Alert(alert.Props{Variant: alert.VariantSuccess, Attributes: templ.Attributes{"id": name + "-notice"}}) {
+				{ st.Notice }
+			}
+		}
+	}
+}
+
+templ flowitSwapped() {
+	@flowit.Editor(flowit.Props{ID: "flowit-swapped", Doc: flowitWorkflow(), FitView: true, Height: "220px",
+		Plugins: []flowit.Plugin{flowit.Controls}})
+}
+
+templ flowitPage(st flowitState) {
+	{{ p := frameProps("", "Flowit") }}
+	{{ p.Head = templ.Join(htmx.Library(), assets(), flowit.Library()) }}
+	{{ p.Scripts = templ.Join(p.Scripts, htmx.Setup()) }}
+	{{
+		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Flowit",
+			Description: "A node and graph editor (the Flowit web component, embedded and served from this app). The document travels in a form field and is parsed and checked by flowit.ParseForm."})
+	}}
+	@layout.Page(p) {
+		<div class="row row-cards">
+			<div class="col-12">
+				@section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. Save posts the document; the server answers with the parsed document as the start document.") {
+					<form method="post" action="/flowit" id="flowit-form">
+						@flowitNotice(st, "flow")
+						<div class="mb-3">
+							@flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px"})
+						</div>
+						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+							Save
+						}
+					</form>
+				}
+			</div>
+			<div class="col-12">
+				@section("Blueprint", "Typed pins: flow (chevron) connects to flow only, a number goes into a text input with a dashed conversion, a boolean into a number. A taken input is replaced by a new connection.") {
+					<form method="post" action="/flowit" id="flowit-blueprint-form">
+						@flowitNotice(st, "blueprint")
+						<div class="mb-3">
+							@flowit.Editor(flowit.Props{ID: "flowit-blueprint", Name: "blueprint", Doc: st.Blueprint, Blueprint: true, PinTypes: flowitPinTypes, ReplaceOnMax: true,
+								Plugins: flowit.Standard, FitView: true, Height: "420px"})
+						</div>
+						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
+							Save
+						}
+					</form>
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Viewer", "Read-only, with zoom controls only: nothing can be moved, connected or deleted.") {
+					@flowit.Editor(flowit.Props{ID: "flowit-viewer", Doc: flowitWorkflow(), Readonly: true, FitView: true, Height: "220px", Background: flowit.NoBackground,
+						Plugins: []flowit.Plugin{flowit.Controls}})
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Swapped in by htmx", "The editor builds itself when htmx puts it into the page and tears down when it is replaced.") {
+					<button type="button" class="btn mb-3" id="flowit-swap-button" hx-get="/flowit/swap" hx-target="#flowit-swap" hx-swap="innerHTML">Load the editor</button>
+					<div id="flowit-swap"></div>
+				}
+			</div>
+		</div>
+	}
+}
