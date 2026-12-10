@@ -108,6 +108,7 @@ func handler() http.Handler {
 	mcpappdemo.Register(mux)
 	reference.Register(mux)
 	motionRoutes(mux)
+	flowitRoutes(mux)
 	gameRoutes(mux)
 	soundRoutes(mux)
 	commandRoutes(mux)

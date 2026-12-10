@@ -60,6 +60,8 @@ type Messages struct {
 	TakePhoto  string
 	NoFile     string
 	DropHere   string
+	// Package flowit: the aria-label of the editor.
+	FlowEditor string
 	// Typed confirmation (detail.TypedConfirm): the label and the error, fmt with the word to type.
 	TypeToConfirm string // "To confirm, type “%s”"
 	TypedMismatch string // "Please type exactly: %s"
@@ -221,7 +223,7 @@ var (
 		Edit: "Edit", Cancel: "Cancel", SectionHint: "Only this section is saved.",
 		RowsHint: "Each row is saved on its own.", SaveRow: "Save row", DeleteRow: "Delete row", AddRow: "Add",
 		MarkExternal: "from outside", MarkInternal: "internal, never sent",
-		ChooseFile: "Choose file", TakePhoto: "Take photo", NoFile: "No file chosen", DropHere: "Drop to upload",
+		ChooseFile: "Choose file", TakePhoto: "Take photo", NoFile: "No file chosen", DropHere: "Drop to upload", FlowEditor: "Flow editor",
 		TypeToConfirm: "To confirm, type “%s”", TypedMismatch: "Please type exactly: %s",
 		DeadlineLeft: "%s left", DeadlineOverdue: "overdue by %s", Minutes: "%d min", Hours: "%d h", Days: "%d days", DateTime: "2006-01-02 15:04",
 		Create: "Create", NoEntries: "No entries.",
@@ -252,7 +254,7 @@ var (
 		Edit: "Bearbeiten", Cancel: "Abbrechen", SectionHint: "Gespeichert wird nur dieser Abschnitt.",
 		RowsHint: "Jede Zeile wird für sich gespeichert.", SaveRow: "Zeile speichern", DeleteRow: "Zeile löschen", AddRow: "Hinzufügen",
 		MarkExternal: "von außen", MarkInternal: "intern, nie gesendet",
-		ChooseFile: "Datei wählen", TakePhoto: "Foto aufnehmen", NoFile: "Keine Datei gewählt", DropHere: "Zum Hochladen loslassen",
+		ChooseFile: "Datei wählen", TakePhoto: "Foto aufnehmen", NoFile: "Keine Datei gewählt", DropHere: "Zum Hochladen loslassen", FlowEditor: "Ablauf-Editor",
 		TypeToConfirm: "Zur Bestätigung „%s“ tippen", TypedMismatch: "Bitte genau so tippen: %s",
 		DeadlineLeft: "noch %s", DeadlineOverdue: "überfällig seit %s", Minutes: "%d Min.", Hours: "%d Std.", Days: "%d Tage", DaysSince: "%d Tagen", DateTime: "02.01.2006, 15:04 Uhr",
 		Create: "Anlegen", NoEntries: "Keine Einträge.",

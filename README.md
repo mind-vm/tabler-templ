@@ -296,6 +296,37 @@ after htmx swaps.
 | `mapview` | `Map` (MapLibre via Tabler's map script: style, dark style, globe, route, GeoJSON, bubbles, clusters, arcs), `Marker` (dot, circle, pin, pulse, draggable, popup), `Popup`, `FlyTo` |
 | `lightbox` | `Link` around a thumbnail, galleries (fslightbox) |
 | `player` | `Player` for YouTube, Vimeo or a file (Plyr) |
+| `flowit` | `Editor` for nodes and graphs, with a blueprint mode of typed pins (Flowit web component, embedded, no CDN); `Library`, `Handler`, `ParseForm` |
+
+### Flowit: nodes and blueprints
+
+`flowit` draws a node and graph editor (workflows, pipelines, visual programming) with [Flowit](https://github.com/mind-vm/flowit), a small
+web component without dependencies (MIT). Unlike the other plugin packages it has no CDN: Flowit is not on npm, so its two files are
+embedded in the program (about 120 KB, only in apps that import `flowit`) and served from your own origin. A strict policy needs
+nothing but `'self'` and the nonce, and the script and the stylesheet carry an `integrity` attribute.
+
+```go
+mux.Handle("GET "+flowit.Prefix, flowit.Handler()) // /static/flowit/v<hash>/flowit.css, cached for a year
+```
+
+```templ
+<head> … @flowit.Library() </head>
+<form method="post" action="/flows">
+	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, SnapGrid: 20, FitView: true, Height: "480px"})
+	<button class="btn btn-primary">Save</button>
+</form>
+```
+
+```go
+doc, err := flowit.ParseForm(r, "flow") // JSON in the form field, parsed and checked (errors.Is: ErrEmpty, ErrVersion, ErrInvalid)
+```
+
+`Doc`, `Node`, `Edge` are the document (`Props.Raw` takes a stored one as it is), `Plugins` switch on controls, minimap, undo, clipboard
+and more, and with `Blueprint: true` and `PinTypes` nodes get typed pins (`BlueprintNode`, `BlueprintData`). Light and dark theme and
+theme packs apply by themselves, and the editor speaks English or German after `<html lang>`. The height is an attribute, never `style=`.
+`scripts/flowit-update.sh <tag>` moves the embedded files to another Flowit release. Demo: `/flowit`.
+
+![Flowit workflow editor](docs/screenshots/flowit-desktop.png)
 
 ## Blocks
 
