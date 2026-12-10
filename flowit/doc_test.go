@@ -71,6 +71,12 @@ func TestValidate(t *testing.T) {
 		"edge from nothing": {flowit.Doc{Nodes: []flowit.Node{b}, Edges: []flowit.Edge{edge}}, false},
 		"duplicate edge":    {flowit.Doc{Nodes: []flowit.Node{a, b}, Edges: []flowit.Edge{edge, edge}}, false},
 		"edge without id":   {flowit.Doc{Nodes: []flowit.Node{a, b}, Edges: []flowit.Edge{{Source: "a", Target: "b"}}}, false},
+		"layout hints":      {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{Rank: flowit.RankLast, Place: flowit.PlaceBelow, SameRank: "b", Fixed: true}), b}}, true},
+		"rank number":       {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{Rank: flowit.RankAt(2)})}}, true},
+		"rank unknown word": {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{Rank: "middle"})}}, false},
+		"rank wrong type":   {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{Rank: true})}}, false},
+		"place unknown":     {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{Place: "above"})}}, false},
+		"sameRank missing":  {flowit.Doc{Nodes: []flowit.Node{withLayout(a, flowit.NodeLayout{SameRank: "nobody"})}}, false},
 	} {
 		err := tc.doc.Validate()
 		if tc.ok {
@@ -79,6 +85,40 @@ func TestValidate(t *testing.T) {
 			assert.ErrorIs(t, err, flowit.ErrInvalid, name)
 		}
 	}
+}
+
+func withLayout(n flowit.Node, l flowit.NodeLayout) flowit.Node {
+	n.Layout = &l
+	return n
+}
+
+// Layout hints survive the round trip through the form field, and a node without a type is a default node
+// (Flowit 0.2.0 writes and reads it so).
+func TestParseLayoutAndMissingType(t *testing.T) {
+	d, err := flowit.Parse(`{"version":1,"nodes":[
+		{"id":"a","position":{"x":0,"y":0},"data":{}},
+		{"id":"b","type":"default","position":{"x":0,"y":0},"data":{},"layout":{"rank":"last","place":"below","sameRank":"a","fixed":true,"order":2}},
+		{"id":"c","type":"default","position":{"x":0,"y":0},"data":{},"layout":{"rank":3}}],"edges":[],"viewport":{"x":0,"y":0,"zoom":1}}`)
+	require.NoError(t, err)
+	assert.Equal(t, "default", d.Nodes[0].Type)
+	assert.Nil(t, d.Nodes[0].Layout)
+	l := d.Nodes[1].Layout
+	require.NotNil(t, l)
+	assert.Equal(t, flowit.RankLast, l.Rank)
+	assert.Equal(t, flowit.PlaceBelow, l.Place)
+	assert.Equal(t, "a", l.SameRank)
+	assert.True(t, l.Fixed)
+	assert.Equal(t, 2, *l.Order)
+	assert.NoError(t, d.Validate())
+
+	// A number rank is written back as a JSON number, not as a string.
+	out, err := json.Marshal(d.Nodes[2])
+	require.NoError(t, err)
+	assert.Contains(t, string(out), `"rank":3`)
+	// No hints, no "layout" key: the document stays as small as before.
+	out, err = json.Marshal(d.Nodes[0])
+	require.NoError(t, err)
+	assert.NotContains(t, string(out), "layout")
 }
 
 func TestParseForm(t *testing.T) {

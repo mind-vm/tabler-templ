@@ -3,16 +3,23 @@
 // with typed pins for visual programming. Tabler's look and its light and dark theme apply without extra
 // work, and the editor speaks English or German after the page's lang attribute.
 //
-// Flowit is not on a CDN: its two files (flowit.iife.js and flowit.css of the release in Version, MIT) are
-// embedded in the program, about 120 KB, and only in apps that import this package. Serve them from the app's
-// own origin, so a strict Content-Security-Policy needs nothing but 'self' and the page's nonce:
+// Flowit is not on a CDN: the files of the release in Version (MIT) are embedded in the program, and only in
+// apps that import this package: the core (flowit.core.iife.js), the stylesheet, one file per plugin
+// (plugins/<name>.iife.js) and the bundle of all (flowit.iife.js). Serve them from the app's own origin, so a
+// strict Content-Security-Policy needs nothing but 'self' and the page's nonce:
 //
 //	mux.Handle("GET "+flowit.Prefix, flowit.Handler())       // versioned address, cached for a year
-//	<head> … @flowit.Library() </head>                       // stylesheet and script, once per page
+//	<head> … @flowit.Library() </head>                       // stylesheet and core script, once per page
 //	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, Height: "480px"})
 //	doc, err := flowit.ParseForm(r, "flow")                  // the form field, parsed and checked
 //
-// The script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The
+// Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself
+// when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same
+// Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash
+// that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three
+// times the size of the core.
+//
+// The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The
 // editor sets its height with a script (attribute height), never with style=, so a policy without
 // 'unsafe-inline' for styles works too.
 //
@@ -51,14 +58,16 @@ const Version = versions.Flowit
 var Prefix = "/static/flowit/"
 
 const (
-	scriptFile = "flowit.iife.js"
+	coreFile   = "flowit.core.iife.js"
+	bundleFile = "flowit.iife.js"
 	styleFile  = "flowit.css"
 )
 
-//go:embed dist/flowit.iife.js dist/flowit.css dist/integrity.txt dist/LICENSE dist/VERSION
+//go:embed dist
 var dist embed.FS
 
-// FS is the embedded release: flowit.iife.js, flowit.css, integrity.txt, LICENSE and VERSION.
+// FS is the embedded release: flowit.core.iife.js, flowit.iife.js, flowit.css, plugins/<name>.iife.js,
+// integrity.json, integrity.txt, LICENSE and VERSION.
 func FS() fs.FS {
 	sub, err := fs.Sub(dist, "dist")
 	if err != nil {
@@ -89,14 +98,21 @@ func Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { bundle().ServeHTTP(w, r) })
 }
 
-// ScriptURL is the address of flowit.iife.js.
-func ScriptURL() string { return bundle().URL(scriptFile) }
+// ScriptURL is the address of flowit.core.iife.js, the script Library loads. The plugin files are in the
+// folder plugins/ next to it.
+func ScriptURL() string { return bundle().URL(coreFile) }
+
+// BundleURL is the address of flowit.iife.js, the script LibraryAll loads: the core with all plugins.
+func BundleURL() string { return bundle().URL(bundleFile) }
 
 // StylesheetURL is the address of flowit.css.
 func StylesheetURL() string { return bundle().URL(styleFile) }
 
-// Integrity is the SRI value (sha384-…) of the embedded script or stylesheet; name is "flowit.iife.js" or
-// "flowit.css". It is computed from the embedded bytes.
+// PluginURL is the address of the file of a plugin (plugins/<name>.iife.js).
+func PluginURL(p Plugin) string { return bundle().URL("plugins/" + string(p) + ".iife.js") }
+
+// Integrity is the SRI value (sha384-…) of an embedded file; name is its path in FS, for example
+// "flowit.core.iife.js", "flowit.css" or "plugins/layout.iife.js". It is computed from the embedded bytes.
 func Integrity(name string) string {
 	b, err := fs.ReadFile(FS(), name)
 	if err != nil {
@@ -108,21 +124,29 @@ func Integrity(name string) string {
 
 var libraryOnce = templ.NewOnceHandle()
 
-// Library links Flowit's stylesheet and loads its script (with the page's nonce); put it in the head after
-// Tabler's CSS, once per page (a second render does nothing). The editors build themselves when the page is
-// parsed, so the script may load before or after them. The script is loaded with defer (since Flowit 0.1.1 the
-// editors wait for the plugins, so defer is safe; Flowit 0.1.0 needed a plain script).
-func Library() templ.Component {
+// library links the stylesheet and loads one script with the page's nonce, once per page.
+func library(script, file string) templ.Component {
 	lib := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		_, err := io.WriteString(w, `<link rel="stylesheet" href="`+templ.EscapeString(StylesheetURL())+
 			`" integrity="`+Integrity(styleFile)+`"/>`+
-			`<script`+csp.Attr(ctx)+` src="`+templ.EscapeString(ScriptURL())+`" integrity="`+Integrity(scriptFile)+`" defer></script>`)
+			`<script`+csp.Attr(ctx)+` src="`+templ.EscapeString(script)+`" integrity="`+Integrity(file)+`" defer></script>`)
 		return err
 	})
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		return libraryOnce.Once().Render(templ.WithChildren(ctx, lib), w)
 	})
 }
+
+// Library links Flowit's stylesheet and loads its core script (with the page's nonce); put it in the head
+// after Tabler's CSS, once per page (a second render of Library or LibraryAll does nothing). The editors build
+// themselves when the page is parsed, so the script may load before or after them. The plugins an editor asks
+// for (Props.Plugins, Props.Blueprint) are fetched by the editor from plugins/ next to the core script; it
+// sets aria-busy while it waits. The script is loaded with defer.
+func Library() templ.Component { return library(ScriptURL(), coreFile) }
+
+// LibraryAll is Library with the bundle of the core and all plugins (flowit.iife.js) instead of the core:
+// one request, nothing is fetched later, but also the plugins no editor on the page uses.
+func LibraryAll() templ.Component { return library(BundleURL(), bundleFile) }
 
 // Plugin is a feature of the editor, switched on with Props.Plugins.
 type Plugin string
@@ -136,6 +160,9 @@ const (
 	Clipboard   Plugin = "clipboard"    // copy, cut, paste, duplicate
 	ContextMenu Plugin = "context-menu" // right-click menu with the usual actions
 	NodeResizer Plugin = "node-resizer" // resize handles on selected nodes
+	LOD         Plugin = "lod"          // levels of detail: simpler nodes zoomed out, an overview far out
+	Status      Plugin = "status"       // run state of nodes and edges, set by script (see the plugin's methods)
+	Layout      Plugin = "layout"       // auto layout (Ctrl+Shift+L, context menu, el.flow.layout()); see Node.Layout
 )
 
 // Standard is the usual set of plugins.
@@ -149,6 +176,25 @@ const (
 	Lines        Background = "lines"
 	Cross        Background = "cross"
 	NoBackground Background = "none"
+)
+
+// Culling is whether nodes outside the view are left out of the DOM, which large graphs need.
+type Culling string
+
+const (
+	CullingAuto Culling = ""    // the default: from 1000 nodes on
+	CullingOn   Culling = "on"  // always
+	CullingOff  Culling = "off" // never: every node stays in the DOM
+)
+
+// LayoutDirection is the direction in which the layout plugin lays out the ranks.
+type LayoutDirection string
+
+const (
+	LeftToRight LayoutDirection = "LR" // Flowit's default
+	RightToLeft LayoutDirection = "RL"
+	TopToBottom LayoutDirection = "TB"
+	BottomToTop LayoutDirection = "BT"
 )
 
 // pluginTokens joins plugins for the attribute plugins, in order and without duplicates.

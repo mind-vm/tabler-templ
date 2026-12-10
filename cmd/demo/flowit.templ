@@ -1,17 +1,18 @@
 package main
 
 import (
-
 	"github.com/mind-vm/tabler-templ/alert"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
 	"github.com/mind-vm/tabler-templ/button"
 	"github.com/mind-vm/tabler-templ/flowit"
 	"github.com/mind-vm/tabler-templ/htmx"
 	"github.com/mind-vm/tabler-templ/icon"
+	"github.com/mind-vm/tabler-templ/internal/csp"
 )
 
 // The flowit demo: a workflow editor in a form (the document comes back from the server as the start
-// document), the blueprint mode with typed pins, a read-only viewer and an editor swapped in by htmx.
+// document), the blueprint mode with typed pins, auto layout, run states, a read-only viewer and an editor
+// swapped in by htmx. Library loads only Flowit's core; each editor fetches the plugin files it names.
 
 templ flowitLink() {
 	<a href="/flowit" class="btn">
@@ -37,6 +38,37 @@ templ flowitNotice(st flowitState, name string) {
 templ flowitSwapped() {
 	@flowit.Editor(flowit.Props{ID: "flowit-swapped", Doc: flowitWorkflow(), FitView: true, Height: "220px",
 		Plugins: []flowit.Plugin{flowit.Controls}})
+}
+
+// flowitRunScript plays a run on the status editor: queued, then each node running and done, the last one
+// failing. It only calls the element's methods (setNodeStatus, setEdgeStatus, clearStatus), so it works under a
+// strict policy; the script carries the page's nonce.
+templ flowitRunScript() {
+	<script { csp.Nonce(ctx)... }>
+(function () {
+	var el = document.getElementById("flowit-status");
+	var button = document.getElementById("flowit-run");
+	if (!el || !button) return;
+	var steps = ["received", "payment", "ship"];
+	var timers = [];
+	function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+	button.addEventListener("click", function () {
+		timers.forEach(clearTimeout);
+		timers = [];
+		el.clearStatus();
+		button.disabled = true;
+		steps.forEach(function (id) { el.setNodeStatus(id, "queued"); });
+		steps.forEach(function (id, i) {
+			later(600 * i + 200, function () { el.setNodeStatus(id, "running", { progress: 0.5 }); });
+			later(600 * i + 700, function () {
+				if (id === "ship") el.setNodeStatus(id, "error", { message: "Carrier unavailable" });
+				else el.setNodeStatus(id, "done", { badge: "0.5 s" });
+			});
+		});
+		later(600 * steps.length + 800, function () { button.disabled = false; });
+	});
+})();
+	</script>
 }
 
 templ flowitPage(st flowitState) {
@@ -74,6 +106,21 @@ templ flowitPage(st flowitState) {
 							Save
 						}
 					</form>
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Auto layout", "The nodes start scattered. The arrange button of the controls (or Ctrl+Shift+L, or the context menu) lays them out by their edges; Ctrl+Z undoes it in one step. \"Notify\" carries a layout hint (below its parent).") {
+					@flowit.Editor(flowit.Props{ID: "flowit-layout", Doc: flowitScattered(), FitView: true, Height: "300px",
+						Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.ContextMenu, flowit.Layout},
+						PluginOptions: map[flowit.Plugin]map[string]any{flowit.Controls: {"showLayout": true}}})
+				}
+			</div>
+			<div class="col-lg-6">
+				@section("Run status", "The status plugin shows a run on the nodes. A few lines of script call the element's methods; the last step fails.") {
+					<button type="button" class="btn mb-3" id="flowit-run">Run</button>
+					@flowit.Editor(flowit.Props{ID: "flowit-status", Doc: flowitWorkflow(), Readonly: true, FitView: true, Height: "220px", Background: flowit.NoBackground,
+						Plugins: []flowit.Plugin{flowit.Status}, PluginOptions: map[flowit.Plugin]map[string]any{flowit.Status: {"edgesFollowNodes": true}}})
+					@flowitRunScript()
 				}
 			</div>
 			<div class="col-lg-6">

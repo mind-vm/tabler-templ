@@ -5,6 +5,9 @@
 // shows no error, 360 px wide the page does not scroll sideways, the dark theme and the Control Room pack apply,
 // and nothing violates the Content-Security-Policy: the page is served with a strict one (script-src and
 // style-src 'self' and 'nonce-…', no 'unsafe-inline'; the script adds the nonce to each script and style).
+// The page loads only Flowit's core script; each editor fetches the plugin files it names from the folder next to the
+// core (plugins/<name>.iife.js, same nonce and SRI), the layout button arranges scattered nodes in one undo step, and
+// the status plugin shows a run set by a nonced script. Not the bundle, not a plugin no editor asks for.
 // Nothing is loaded from the network: Tabler and htmx come from examples/reference/static, Flowit from the demo (what
 // the demo's own frame fetches from outside is answered empty).
 // Usage: node flowit.mjs http://localhost:8080 [screenshot-dir]
@@ -60,6 +63,8 @@ async function open(ctx, query = "") {
   const page = await ctx.newPage();
   const errors = [];
   const violations = [];
+  const loaded = [];
+  page.on("response", (r) => loaded.push({ url: r.url(), status: r.status() }));
   await page.exposeFunction("kitViolation", (d) => violations.push(d));
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => window.kitViolation(`${e.violatedDirective} ${e.blockedURI} ${e.sample || ""}`.trim())));
   page.on("pageerror", (e) => errors.push(e.message));
@@ -67,7 +72,7 @@ async function open(ctx, query = "") {
   await page.goto(`${base}/flowit${query}`);
   await page.waitForLoadState("load");
   await page.waitForSelector("#flowit-viewer .flowit-node");
-  return { page, errors, violations };
+  return { page, errors, violations, loaded };
 }
 
 const count = (page, sel) => page.locator(sel).count();
@@ -113,6 +118,69 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   const bad = flowit(violations);
   check(bad.length === 0, `no Content-Security-Policy violation by Flowit (${bad.join("; ")})`);
   check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1b. Core plus plugins on demand, under the strict policy (nonce, no 'unsafe-inline').
+{
+  const ctx = await context();
+  const { page, errors, violations, loaded } = await open(ctx);
+  await page.waitForSelector("#flowit-layout .flowit-node");
+  const fl = loaded.filter((r) => /flowit/i.test(r.url) && !/\.(css|woff2?)$/.test(r.url));
+  const names = fl.map((r) => r.url.replace(/^.*\/static\/flowit\/v[0-9a-f]+\//, ""));
+  check(names.includes("flowit.core.iife.js") && !names.includes("flowit.iife.js"), `the core is loaded, not the bundle (${names.join(", ")})`);
+  for (const p of ["controls", "minimap", "history", "layout", "status", "blueprint"])
+    check(names.includes(`plugins/${p}.iife.js`), `the editors fetched plugins/${p}.iife.js themselves`);
+  check(!names.includes("plugins/lod.iife.js") && !names.includes("plugins/format.iife.js"), "a plugin no editor names is not fetched");
+  check(fl.every((r) => r.status === 200), "every Flowit file answered 200");
+  const urls = fl.map((r) => r.url);
+  const core = urls.find((u) => u.endsWith("flowit.core.iife.js"));
+  const dir = core.slice(0, core.lastIndexOf("/") + 1);
+  check(urls.filter((u) => u.includes("/plugins/")).every((u) => u.startsWith(dir + "plugins/")), `the plugin files come from the versioned folder next to the core (${dir})`);
+  const nonced = await page.evaluate(() => { const s = [...document.querySelectorAll("script[src*='/plugins/']")]; return { n: s.length, ok: s.every((e) => e.nonce && e.integrity.startsWith("sha384-")) }; });
+  check(nonced.n >= 6 && nonced.ok, `the loaded plugin scripts carry the core's nonce and an integrity hash (${nonced.n} scripts)`);
+  check(await page.evaluate(() => [...document.querySelectorAll("flowit-editor")].every((e) => e.getAttribute("aria-busy") !== "true")), "no editor is left busy");
+  const bad = flowit(violations);
+  check(bad.length === 0, `plugins loaded under the strict policy without a violation (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning while the plugins loaded (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1c. Auto layout and status.
+{
+  const ctx = await context();
+  const { page, errors, violations } = await open(ctx);
+  await page.waitForSelector("#flowit-layout .flowit-controls");
+  const pos = async () => Object.fromEntries((await doc(page, "#flowit-layout")).nodes.map((n) => [n.id, n.position]));
+  const before = await pos();
+  const btn = page.locator("#flowit-layout .flowit-controls-btn[data-action=layout], #flowit-layout .flowit-controls-btn[aria-label*=rrange], #flowit-layout .flowit-controls-btn[aria-label*=ayout]").first();
+  check((await btn.count()) === 1, "the controls show the layout button (PluginOptions showLayout)");
+  await btn.click();
+  await page.waitForTimeout(600);
+  const after = await pos();
+  const x = (id) => after[id].x;
+  check(JSON.stringify(before) !== JSON.stringify(after), "the layout button moved the nodes");
+  check(x("start") < x("check") && x("check") < x("approve") && x("check") < x("reject") && x("approve") < x("done") && x("reject") < x("done"), `the nodes follow their edges from left to right (${Object.entries(after).map(([k, v]) => `${k}:${Math.round(v.x)}`).join(" ")})`);
+  check(Math.abs(x("notify") - x("check")) < 1 && after.notify.y > after.check.y, "the layout hint place=below puts Notify right below its parent");
+  await page.locator("#flowit-layout .flowit").focus();
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(100);
+  check(JSON.stringify(await pos()) === JSON.stringify(before), "one undo step restores all positions");
+
+  await page.locator("#flowit-run").scrollIntoViewIfNeeded();
+  await page.locator("#flowit-run").click();
+  await page.waitForSelector("#flowit-status [data-flowit-status=running]");
+  check(true, "the run script sets a running state through the element's methods");
+  await page.waitForSelector("#flowit-status .flowit-node[data-id=ship][data-flowit-status=error]", { timeout: 6000 });
+  const st = await page.evaluate(() => ["received", "payment", "ship"].map((id) => document.querySelector(`#flowit-status .flowit-node[data-id=${id}]`).getAttribute("data-flowit-status")));
+  check(st.join() === "done,done,error", `the run ends with done, done, error (${st})`);
+  if (shots) {
+    await page.locator("#flowit-layout").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(shots, "flowit-layout-status-desktop.png") });
+  }
+  const bad = flowit(violations);
+  check(bad.length === 0, `the inline run script and the plugins violate no policy (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
 }
 

@@ -10,7 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 // Editor is Flowit's <flowit-editor> element with its start document (and, in blueprint mode, its pin types)
-// as JSON children. It does not load the library: put Library in the page's head. In a <form> the editor
+// as JSON children (and the options of its plugins). It does not load the library: put Library in the page's head. In a <form> the editor
 // posts its current document as JSON in the field Props.Name; read it with ParseForm.
 func Editor(p Props) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -60,6 +60,10 @@ func Editor(p Props) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		templ_7745c5c3_Err = pinTypesScript(p).Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = pluginOptionsScript(p).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
