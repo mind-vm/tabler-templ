@@ -121,6 +121,28 @@ func TestParseLayoutAndMissingType(t *testing.T) {
 	assert.NotContains(t, string(out), "layout")
 }
 
+// reconnectable (Flowit 0.3.0) survives the round trip: false stays false (true would let the user drag the
+// edge's ends again), a missing key stays missing and is not written back as false.
+func TestParseReconnectable(t *testing.T) {
+	d, err := flowit.Parse(`{"version":1,"nodes":[
+		{"id":"a","type":"default","position":{"x":0,"y":0},"data":{}},
+		{"id":"b","type":"default","position":{"x":0,"y":0},"data":{}}],"edges":[
+		{"id":"fixed","source":"a","sourceHandle":"out","target":"b","targetHandle":"in","reconnectable":false},
+		{"id":"free","source":"a","sourceHandle":"out","target":"b","targetHandle":"in"}],"viewport":{"x":0,"y":0,"zoom":1}}`)
+	require.NoError(t, err)
+	require.NoError(t, d.Validate())
+	require.NotNil(t, d.Edges[0].Reconnectable)
+	assert.False(t, *d.Edges[0].Reconnectable)
+	assert.Nil(t, d.Edges[1].Reconnectable)
+
+	out, err := json.Marshal(d.Edges[0])
+	require.NoError(t, err)
+	assert.Contains(t, string(out), `"reconnectable":false`)
+	out, err = json.Marshal(d.Edges[1])
+	require.NoError(t, err)
+	assert.NotContains(t, string(out), "reconnectable")
+}
+
 func TestParseForm(t *testing.T) {
 	post := func(v string) *http.Request {
 		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(url.Values{"flow": {v}}.Encode()))

@@ -38,8 +38,10 @@ type Viewport struct {
 }
 
 // Node is a node of the graph. Type "default" is a titled box (Data["label"]) with an input on the left and an
-// output on the right; "blueprint" needs Props.Blueprint (see BlueprintData). Data is free JSON; its content
-// comes from the browser, so treat it as input of the user.
+// output on the right; "blueprint" needs Props.Blueprint (see BlueprintData). With the Subflows plugin, "subflow"
+// (SubflowNode) points to another document, and in that document "subflow-input" and "subflow-output" nodes
+// (Data label and dataType) become the pins of the subflow node. Data is free JSON; its content comes from the
+// browser, so treat it as input of the user.
 type Node struct {
 	ID          string         `json:"id"`
 	Type        string         `json:"type"`
@@ -94,11 +96,28 @@ type Edge struct {
 	SourceHandle string         `json:"sourceHandle"`
 	Target       string         `json:"target"`
 	TargetHandle string         `json:"targetHandle"`
-	Type         string         `json:"type,omitempty"` // bezier (default), straight, step, smoothstep
+	Type         string         `json:"type,omitempty"` // bezier (default), straight, step, smoothstep; orthogonal needs the routing plugin (see Plugin)
 	Label        string         `json:"label,omitempty"`
 	Animated     bool           `json:"animated,omitempty"`
 	MarkerEnd    string         `json:"markerEnd,omitempty"` // arrow, arrow-closed or none
 	Data         map[string]any `json:"data,omitempty"`
+	// Reconnectable false keeps the user from moving the edge's ends to other handles by dragging its grips
+	// (Flowit 0.3.0); nil is the default, true. Scripts that call el.flow.updateEdge are not affected.
+	Reconnectable *bool `json:"reconnectable,omitempty"`
+}
+
+// BlueprintTemplate is a node the search menu of blueprint mode offers (Props.Palette). The menu shows the
+// templates with a pin that fits the one dragged, grouped by Category; typing filters by Title, Category and
+// Keywords.
+type BlueprintTemplate struct {
+	ID       string   `json:"id"`                 // unique among the templates
+	Title    string   `json:"title"`              // the entry in the menu, in the page's language
+	Category string   `json:"category,omitempty"` // the group heading
+	Keywords []string `json:"keywords,omitempty"` // more words the search finds it by
+	// Type is the node type; empty is "blueprint".
+	Type string `json:"type,omitempty"`
+	// Data is the new node's Data; its pins decide whether the template fits the pin dragged.
+	Data BlueprintData `json:"data"`
 }
 
 // PinType is a type of data pins in blueprint mode. "exec" (the flow of control) always exists.
@@ -167,6 +186,12 @@ func DefaultNode(id string, x, y float64, label string) Node {
 // BlueprintNode is a node of type "blueprint".
 func BlueprintNode(id string, x, y float64, b BlueprintData) Node {
 	return Node{ID: id, Type: "blueprint", Position: Position{X: x, Y: y}, Data: b.Map()}
+}
+
+// SubflowNode is a node of type "subflow" (plugin Subflows) that opens the document flowID; the editor gets it
+// from the page's el.subflowResolver. Its pins come from that document and are kept in Data["pins"] by the editor.
+func SubflowNode(id string, x, y float64, flowID, label string) Node {
+	return Node{ID: id, Type: "subflow", Position: Position{X: x, Y: y}, Data: map[string]any{"flowId": flowID, "label": label}}
 }
 
 // Normalize returns d in the form the editor expects: version 1, empty lists instead of null, an empty Data

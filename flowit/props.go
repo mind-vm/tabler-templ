@@ -32,11 +32,23 @@ type Props struct {
 	// Blueprint turns on the blueprint mode: nodes of type "blueprint" with typed pins (see BlueprintData).
 	Blueprint bool
 	PinTypes  []PinType // the pin types of blueprint mode; ignored without Blueprint
+	// Palette are the node templates of the search menu of blueprint mode: a pin dragged into empty space (and
+	// the space key) opens it, and with ReconnectPalette an edge end dropped there too. Ignored without
+	// Blueprint. They go to the editor as {"blueprint": {"palette": …}} in the plugin options; other options of
+	// blueprint mode (quickAddKey, allowCycles, reroute) can go in PluginOptions["blueprint"].
+	Palette []BlueprintTemplate
 	// ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge.
 	ReplaceOnMax bool
+	// ReconnectToEmpty is what happens when the user drags an end of the selected edge (Flowit 0.3.0: grips at
+	// both ends, or R and Shift+R) and drops it on empty canvas; the default keeps the edge. An edge with
+	// Reconnectable false has no grips.
+	ReconnectToEmpty ReconnectToEmpty
 	// Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff
 	// keeps every node findable in the DOM (tests, scripts) in large graphs.
 	Culling Culling
+	// DefaultEdgeType is the type of edges without Edge.Type (EdgeOrthogonal needs Routing in Plugins); empty is
+	// Flowit's default, bezier.
+	DefaultEdgeType string
 	// LayoutDirection is the direction of the layout plugin; the default is left to right. It does nothing
 	// without Layout in Plugins.
 	LayoutDirection LayoutDirection
@@ -63,6 +75,8 @@ func editorAttrs(ctx context.Context, p Props) templ.Attributes {
 	set("plugins", pluginTokens(p.Plugins))
 	set("culling", string(p.Culling))
 	set("layout-direction", string(p.LayoutDirection))
+	set("reconnect-to-empty", string(p.ReconnectToEmpty))
+	set("default-edge-type", p.DefaultEdgeType)
 	label := p.Label
 	if label == "" {
 		label = kit.T(ctx).FlowEditor
@@ -125,13 +139,30 @@ func pinTypesScript(p Props) templ.Component {
 	})
 }
 
-// pluginOptionsScript is Props.PluginOptions in a script the editor finds by data-plugin-options.
+// blueprintKey is the key of blueprint mode's options in data-plugin-options (blueprint is an attribute, not a
+// plugin token).
+const blueprintKey Plugin = "blueprint"
+
+// pluginOptionsScript is Props.PluginOptions (with Props.Palette under blueprint) in a script the editor finds by
+// data-plugin-options.
 func pluginOptionsScript(p Props) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		if len(p.PluginOptions) == 0 {
+		opts := make(map[Plugin]map[string]any, len(p.PluginOptions)+1)
+		for k, v := range p.PluginOptions {
+			opts[k] = v
+		}
+		if p.Blueprint && len(p.Palette) > 0 {
+			bp := map[string]any{}
+			for k, v := range opts[blueprintKey] {
+				bp[k] = v
+			}
+			bp["palette"] = p.Palette
+			opts[blueprintKey] = bp
+		}
+		if len(opts) == 0 {
 			return nil
 		}
-		body, err := json.Marshal(p.PluginOptions)
+		body, err := json.Marshal(opts)
 		if err != nil {
 			return err
 		}

@@ -17,7 +17,7 @@ Flowit is not on a CDN: the files of the release in Version (MIT) are embedded i
 	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, Height: "480px"})
 	doc, err := flowit.ParseForm(r, "flow")                  // the form field, parsed and checked
 
-Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three times the size of the core.
+Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, more than twice the size of the core.
 
 The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The editor sets its height with a script (attribute height), never with style=, so a policy without 'unsafe-inline' for styles works too.
 
@@ -77,6 +77,19 @@ BlueprintData is the Data of a node of type "blueprint".
 
 Methods: `Map`.
 
+### BlueprintTemplate
+
+BlueprintTemplate is a node the search menu of blueprint mode offers (Props.Palette). The menu shows the templates with a pin that fits the one dragged, grouped by Category; typing filters by Title, Category and Keywords.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ID` | `string` | unique among the templates |
+| `Title` | `string` | the entry in the menu, in the page's language |
+| `Category` | `string` | the group heading |
+| `Keywords` | `[]string` | more words the search finds it by |
+| `Type` | `string` | Type is the node type; empty is "blueprint". |
+| `Data` | `BlueprintData` | Data is the new node's Data; its pins decide whether the template fits the pin dragged. |
+
 ### Culling
 
 Culling is whether nodes outside the view are left out of the DOM, which large graphs need.
@@ -107,11 +120,12 @@ Edge connects a source handle of one node to a target handle of another.
 | `SourceHandle` | `string` |  |
 | `Target` | `string` |  |
 | `TargetHandle` | `string` |  |
-| `Type` | `string` | bezier (default), straight, step, smoothstep |
+| `Type` | `string` | bezier (default), straight, step, smoothstep; orthogonal needs the routing plugin (see Plugin) |
 | `Label` | `string` |  |
 | `Animated` | `bool` |  |
 | `MarkerEnd` | `string` | arrow, arrow-closed or none |
 | `Data` | `map[string]any` |  |
+| `Reconnectable` | `*bool` | Reconnectable false keeps the user from moving the edge's ends to other handles by dragging its grips (Flowit 0.3.0); nil is the default, true. Scripts that call el.flow.updateEdge are not affected. |
 
 ### Field
 
@@ -131,7 +145,7 @@ Constants: `BottomToTop`, `LeftToRight`, `RightToLeft`, `TopToBottom`.
 
 ### Node
 
-Node is a node of the graph. Type "default" is a titled box (Data["label"]) with an input on the left and an output on the right; "blueprint" needs Props.Blueprint (see BlueprintData). Data is free JSON; its content comes from the browser, so treat it as input of the user.
+Node is a node of the graph. Type "default" is a titled box (Data["label"]) with an input on the left and an output on the right; "blueprint" needs Props.Blueprint (see BlueprintData). With the Subflows plugin, "subflow" (SubflowNode) points to another document, and in that document "subflow-input" and "subflow-output" nodes (Data label and dataType) become the pins of the subflow node. Data is free JSON; its content comes from the browser, so treat it as input of the user.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -187,9 +201,9 @@ PinType is a type of data pins in blueprint mode. "exec" (the flow of control) a
 
 ### Plugin
 
-Plugin is a feature of the editor, switched on with Props.Plugins.
+Plugin is a feature of the editor, switched on with Props.Plugins. Options of a plugin go in Props.PluginOptions (JSON); options that are functions need a script on the page, see Subflows and Runner.
 
-Constants: `BoxSelect`, `Clipboard`, `ContextMenu`, `Controls`, `HelperLines`, `History`, `LOD`, `Layout`, `MiniMap`, `NodeResizer`, `Status`.
+Constants: `BoxSelect`, `Clipboard`, `ContextMenu`, `Controls`, `Engine`, `Export`, `HelperLines`, `History`, `LOD`, `Layout`, `MiniMap`, `NodeResizer`, `Routing`, `Runner`, `Status`, `Subflows`.
 
 ### Position
 
@@ -220,13 +234,22 @@ Props configure Editor. The zero value is an empty editor of 400px height withou
 | `Label` | `string` | Label is the aria-label; default kit.Messages.FlowEditor. |
 | `Blueprint` | `bool` | Blueprint turns on the blueprint mode: nodes of type "blueprint" with typed pins (see BlueprintData). |
 | `PinTypes` | `[]PinType` | the pin types of blueprint mode; ignored without Blueprint |
+| `Palette` | `[]BlueprintTemplate` | Palette are the node templates of the search menu of blueprint mode: a pin dragged into empty space (and the space key) opens it, and with ReconnectPalette an edge end dropped there too. Ignored without Blueprint. They go to the editor as {"blueprint": {"palette": …}} in the plugin options; other options of blueprint mode (quickAddKey, allowCycles, reroute) can go in PluginOptions["blueprint"]. |
 | `ReplaceOnMax` | `bool` | ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge. |
+| `ReconnectToEmpty` | `ReconnectToEmpty` | ReconnectToEmpty is what happens when the user drags an end of the selected edge (Flowit 0.3.0: grips at both ends, or R and Shift+R) and drops it on empty canvas; the default keeps the edge. An edge with Reconnectable false has no grips. |
 | `Culling` | `Culling` | Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff keeps every node findable in the DOM (tests, scripts) in large graphs. |
+| `DefaultEdgeType` | `string` | DefaultEdgeType is the type of edges without Edge.Type (EdgeOrthogonal needs Routing in Plugins); empty is Flowit's default, bezier. |
 | `LayoutDirection` | `LayoutDirection` | LayoutDirection is the direction of the layout plugin; the default is left to right. It does nothing without Layout in Plugins. |
 | `PluginOptions` | `map[Plugin]map[string]any` | PluginOptions are options of plugins by name, for example {"controls": {"showLayout": true}} adds the layout button to the controls. They are JSON in a script of the editor (never executed). |
 | `Plugins` | `[]Plugin` | none by default; Standard is the usual set. The editor loads their files itself |
 | `Class` | `string` |  |
 | `Attributes` | `templ.Attributes` |  |
+
+### ReconnectToEmpty
+
+ReconnectToEmpty is what a dragged edge end does when it is dropped on empty canvas (Props.ReconnectToEmpty).
+
+Constants: `ReconnectCancel`, `ReconnectDelete`, `ReconnectPalette`.
 
 ### Viewport
 
@@ -253,6 +276,7 @@ Viewport is the pan and zoom of the canvas.
 - `func RankAt(n int) any`: RankAt is the value of NodeLayout.Rank for a fixed rank n (from 0).
 - `func ScriptURL() string`: ScriptURL is the address of flowit.core.iife.js, the script Library loads.
 - `func StylesheetURL() string`: StylesheetURL is the address of flowit.css.
+- `func SubflowNode(id string, x, y float64, flowID, label string) Node`: SubflowNode is a node of type "subflow" (plugin Subflows) that opens the document flowID; the editor gets it from the page's el.subflowResolver.
 
 ## Screenshots
 

@@ -11,8 +11,8 @@ import (
 )
 
 // The flowit demo: a workflow editor in a form (the document comes back from the server as the start
-// document), the blueprint mode with typed pins, auto layout, run states, a read-only viewer and an editor
-// swapped in by htmx. Library loads only Flowit's core; each editor fetches the plugin files it names.
+// document), the blueprint mode with typed pins and a node search, auto layout, run states, routed edges with
+// export, a read-only viewer and an editor swapped in by htmx. Library loads only Flowit's core; each editor fetches the plugin files it names.
 
 templ flowitLink() {
 	<a href="/flowit" class="btn">
@@ -71,6 +71,20 @@ templ flowitRunScript() {
 	</script>
 }
 
+// flowitExportScript wires the export buttons to the element's download method (plugin export); the script
+// carries the page's nonce.
+templ flowitExportScript() {
+	<script { csp.Nonce(ctx)... }>
+(function () {
+	var el = document.getElementById("flowit-routing");
+	[["flowit-export-svg", "flow.svg"], ["flowit-export-png", "flow.png"]].forEach(function (b) {
+		var button = document.getElementById(b[0]);
+		if (el && button) button.addEventListener("click", function () { el.download(b[1]); });
+	});
+})();
+	</script>
+}
+
 templ flowitPage(st flowitState) {
 	{{ p := frameProps("", "Flowit") }}
 	{{ p.Head = templ.Join(htmx.Library(), assets(), flowit.Library()) }}
@@ -82,11 +96,11 @@ templ flowitPage(st flowitState) {
 	@layout.Page(p) {
 		<div class="row row-cards">
 			<div class="col-12">
-				@section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. Save posts the document; the server answers with the parsed document as the start document.") {
+				@section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. A selected edge has grips at both ends: drag one to another handle to move the edge, or into empty space to delete it; the first edge is fixed. Save posts the document; the server answers with the parsed document as the start document.") {
 					<form method="post" action="/flowit" id="flowit-form">
 						@flowitNotice(st, "flow")
 						<div class="mb-3">
-							@flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px"})
+							@flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px", ReconnectToEmpty: flowit.ReconnectDelete})
 						</div>
 						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
 							Save
@@ -95,11 +109,12 @@ templ flowitPage(st flowitState) {
 				}
 			</div>
 			<div class="col-12">
-				@section("Blueprint", "Typed pins: flow (chevron) connects to flow only, a number goes into a text input with a dashed conversion, a boolean into a number. A taken input is replaced by a new connection.") {
+				@section("Blueprint", "Typed pins: flow (chevron) connects to flow only, a number goes into a text input with a dashed conversion, a boolean into a number. A taken input is replaced by a new connection. A pin dragged into empty space, the space key or an edge end dropped there opens the node search.") {
 					<form method="post" action="/flowit" id="flowit-blueprint-form">
 						@flowitNotice(st, "blueprint")
 						<div class="mb-3">
 							@flowit.Editor(flowit.Props{ID: "flowit-blueprint", Name: "blueprint", Doc: st.Blueprint, Blueprint: true, PinTypes: flowitPinTypes, ReplaceOnMax: true,
+								Palette: flowitPalette, ReconnectToEmpty: flowit.ReconnectPalette,
 								Plugins: flowit.Standard, FitView: true, Height: "420px"})
 						</div>
 						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
@@ -121,6 +136,17 @@ templ flowitPage(st flowitState) {
 					@flowit.Editor(flowit.Props{ID: "flowit-status", Doc: flowitWorkflow(), Readonly: true, FitView: true, Height: "220px", Background: flowit.NoBackground,
 						Plugins: []flowit.Plugin{flowit.Status}, PluginOptions: map[flowit.Plugin]map[string]any{flowit.Status: {"edgesFollowNodes": true}}})
 					@flowitRunScript()
+				}
+			</div>
+			<div class="col-12">
+				@section("Routing and export", "The routing plugin draws every edge at right angles around the nodes (default edge type orthogonal); move a node and the edges follow. The export plugin saves the graph as SVG or PNG; the buttons call the element's download method.") {
+					<div class="btn-list mb-3">
+						<button type="button" class="btn" id="flowit-export-svg">Download SVG</button>
+						<button type="button" class="btn" id="flowit-export-png">Download PNG</button>
+					</div>
+					@flowit.Editor(flowit.Props{ID: "flowit-routing", Doc: flowitRouted(), FitView: true, Height: "280px",
+						Plugins: []flowit.Plugin{flowit.Controls, flowit.History, flowit.Routing, flowit.Export}, DefaultEdgeType: flowit.EdgeOrthogonal})
+					@flowitExportScript()
 				}
 			</div>
 			<div class="col-lg-6">

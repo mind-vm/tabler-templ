@@ -16,8 +16,8 @@
 // Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself
 // when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same
 // Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash
-// that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three
-// times the size of the core.
+// that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, more than twice
+// the size of the core.
 //
 // The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The
 // editor sets its height with a script (attribute height), never with style=, so a policy without
@@ -148,7 +148,8 @@ func Library() templ.Component { return library(ScriptURL(), coreFile) }
 // one request, nothing is fetched later, but also the plugins no editor on the page uses.
 func LibraryAll() templ.Component { return library(BundleURL(), bundleFile) }
 
-// Plugin is a feature of the editor, switched on with Props.Plugins.
+// Plugin is a feature of the editor, switched on with Props.Plugins. Options of a plugin go in Props.PluginOptions
+// (JSON); options that are functions need a script on the page, see Subflows and Runner.
 type Plugin string
 
 const (
@@ -163,6 +164,35 @@ const (
 	LOD         Plugin = "lod"          // levels of detail: simpler nodes zoomed out, an overview far out
 	Status      Plugin = "status"       // run state of nodes and edges, set by script (see the plugin's methods)
 	Layout      Plugin = "layout"       // auto layout (Ctrl+Shift+L, context menu, el.flow.layout()); see Node.Layout
+	// Routing adds the edge type "orthogonal": right-angled edges that go around nodes. Use it per edge
+	// (Edge.Type) or for every edge without a type (Props.DefaultEdgeType = EdgeOrthogonal).
+	Routing Plugin = "routing"
+	// Export draws the graph as SVG or PNG; the element then has the methods toSVG(), toSVGString(), toPNG() and
+	// download(name), where a name ending in .svg saves SVG and any other PNG. A button needs a page script.
+	Export Plugin = "export"
+	// Subflows opens nodes of type "subflow" (SubflowNode) in the same editor, with a breadcrumb back. The flows
+	// behind them come from the host: a page script sets el.subflowResolver = {resolve(flowId), save(flowId, json)},
+	// functions that load and store a document (for example by fetch to the app). The form field always holds
+	// the start document. JSON options under "subflows": breadcrumb, rootId, rootTitle, fitView.
+	Subflows Plugin = "subflows"
+	// Runner runs the flow and shows the run with the status plugin (it brings status along). With the default
+	// local transport it runs Flowit's reference engine in the browser: a page script sets el.engineNodeTypes
+	// (functions) and calls el.run(), el.step() and el.stop(); events flowit:runmessage and flowit:runstatechange.
+	// With {"runner": {"transport": "sse", "url": "/runs"}} in PluginOptions the run comes from the server
+	// instead. JSON options under "runner": transport, url, lockWhileRunning, clearOnRun, outputBadge.
+	Runner Plugin = "runner"
+	// Engine only loads the file of the reference engine (Flowit.plugins.engine.createEngine) for a page script
+	// of its own; Runner loads it by itself for the local transport.
+	Engine Plugin = "engine"
+)
+
+// Edge types of Edge.Type and Props.DefaultEdgeType.
+const (
+	EdgeBezier     = "bezier" // Flowit's default
+	EdgeStraight   = "straight"
+	EdgeStep       = "step"
+	EdgeSmoothStep = "smoothstep"
+	EdgeOrthogonal = "orthogonal" // needs Routing in Props.Plugins
 )
 
 // Standard is the usual set of plugins.
@@ -185,6 +215,17 @@ const (
 	CullingAuto Culling = ""    // the default: from 1000 nodes on
 	CullingOn   Culling = "on"  // always
 	CullingOff  Culling = "off" // never: every node stays in the DOM
+)
+
+// ReconnectToEmpty is what a dragged edge end does when it is dropped on empty canvas (Props.ReconnectToEmpty).
+type ReconnectToEmpty string
+
+const (
+	ReconnectCancel ReconnectToEmpty = ""       // the default: the edge stays as it was
+	ReconnectDelete ReconnectToEmpty = "delete" // the edge is deleted (one undo step; a beforedelete listener can veto it)
+	// ReconnectPalette opens the node search of blueprint mode (Props.Palette); the picked node takes the dragged
+	// end. Without Blueprint and a palette it acts like ReconnectCancel.
+	ReconnectPalette ReconnectToEmpty = "palette"
 )
 
 // LayoutDirection is the direction in which the layout plugin lays out the ranks.
