@@ -264,7 +264,7 @@ var (
 		Primary: Tailwind("emerald", 600), PrimaryDark: Tailwind("emerald", 500), Accent: Tailwind("emerald", 700), Grays: TailwindGrays("olive"), Font: ptr(DMSans)}
 	Graphite = Theme{Name: "graphite", Label: "Graphite", Description: "Monochrome with Geist and Geist Mono, small corners.",
 		Settings: theme.Settings{Base: theme.Neutral, Radius: theme.Radius05}, Primary: Tailwind("neutral", 900), PrimaryDark: Tailwind("neutral", 50),
-		PrimaryFg: "light-dark(var(--tblr-light), var(--tblr-dark))", Font: ptr(Geist), Mono: ptr(GeistMono)}
+		Font: ptr(Geist), Mono: ptr(GeistMono)}
 	Sunset = Theme{Name: "sunset", Label: "Sunset", Description: "Orange on taupe, set in Outfit, with the roundest corners.",
 		Settings: theme.Settings{Radius: theme.Radius2}, Primary: Tailwind("orange", 600), PrimaryDark: Tailwind("orange", 500),
 		Accent: Tailwind("orange", 700), Grays: TailwindGrays("taupe"), Font: ptr(Outfit)}
