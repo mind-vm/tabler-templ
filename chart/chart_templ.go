@@ -201,6 +201,10 @@ type Props struct {
 	// SelectionFrom to SelectionTo (Unix milliseconds) at first.
 	BrushTarget                string
 	SelectionFrom, SelectionTo float64
+	// ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a
+	// point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is
+	// dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script.
+	ClickInput string
 	// Options are ECharts options merged over the built ones (maps merge key by key; a list, such as
 	// series or yAxis, replaces the built one).
 	Options map[string]any
@@ -269,7 +273,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.elementID()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 220, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 224, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -311,7 +315,7 @@ func Chart(p Props) templ.Component {
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Label).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 226, Col: 23}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 230, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 				if templ_7745c5c3_Err != nil {
@@ -329,7 +333,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(templ.SafeCSS(p.style()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 228, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 232, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -342,7 +346,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.json()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 229, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 233, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
@@ -462,6 +466,11 @@ func Gauge(g GaugeOptions) map[string]any {
 	}
 }
 
+// ClickEvent is dispatched on a chart's element (it bubbles) when a point, slice, node or link is
+// clicked; its detail is {id, name, dataType, seriesId, seriesType}: id is the item's data id (a
+// TopologyNode's ID, "from>to" for a TopologyLink), else its name.
+const ClickEvent = "kit:chart-click"
+
 // Toggle makes an element, e.g. a legend.Legend with Button, show and hide a serie of the chart with
 // that ID; it also toggles legend-off on the element.
 func Toggle(id, serie string) templ.Attributes {
@@ -505,7 +514,7 @@ func Library() templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(LibraryURL()).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 306, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 315, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -760,6 +769,13 @@ const chartJS = `(function () {
 		el.tablerResize = new ResizeObserver(function () { c.resize(); });
 		el.tablerResize.observe(el);
 		if (d.group) { c.group = d.group; echarts.connect(d.group); }
+		c.on('click', function (p) {
+			var id = p.data && p.data.id != null ? String(p.data.id) : String(p.name || '');
+			var input = d.click && document.getElementById(d.click);
+			if (input) input.value = id;
+			el.dispatchEvent(new CustomEvent('kit:chart-click', { bubbles: true, detail: {
+				id: id, name: String(p.name || ''), dataType: p.dataType || '', seriesId: p.seriesId || '', seriesType: p.seriesType || '' } }));
+		});
 		if (d.brush) {
 			// The brush chart's slider zooms its target, which gets an inside zoom to follow it.
 			var target = document.getElementById('chart-' + d.brush.target);

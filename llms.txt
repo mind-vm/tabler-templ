@@ -183,7 +183,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`card`](card) ([page](docs/components/card.md)) templ: Actions, Body, Button, Card, Code, Cover, Dropdown, Footer, Header, Image, Meta, Overlay, … (+4). Go: Classes.
 - [`carousel`](carousel) ([page](docs/components/carousel.md)) templ: Carousel.
 - [`cdn`](cdn) ([page](docs/components/cdn.md)): cdn is where the browser loads Tabler, its icons, ECharts, the plugins and the theme fonts from: npm packages on jsDelivr by default, or the app's …. Go: Groups, Register, Registered, URL.
-- [`chart`](chart) ([page](docs/components/chart.md)) templ: Chart, Library, Radial, Script. Go: Gauge, LibraryURL, Number, RawProps, Toggle.
+- [`chart`](chart) ([page](docs/components/chart.md)) templ: Chart, Library, Radial, Script. Go: Gauge, LibraryURL, Number, RawProps, Toggle, Topology.
 - [`chat`](chat) ([page](docs/components/chat.md)) templ: Bubble, Chat, Message, ScrollAnchor, ScrollScript, Typing.
 - [`clipboard`](clipboard) ([page](docs/components/clipboard.md)) templ: Button.
 - [`colorpicker`](colorpicker) ([page](docs/components/colorpicker.md)) templ: Input, Library, Script. Go: LibraryURL, StylesheetURL.

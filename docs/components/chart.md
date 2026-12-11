@@ -150,6 +150,7 @@ Point is one point of a serie that needs more than a number: x and y for a heatm
 | `BrushTarget` | `string` | BrushTarget makes this chart the range selector of the chart with that ID, selecting SelectionFrom to SelectionTo (Unix milliseconds) at first. |
 | `SelectionFrom` | `float64` |  |
 | `SelectionTo` | `float64` |  |
+| `ClickInput` | `string` | ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script. |
 | `Options` | `map[string]any` | Options are ECharts options merged over the built ones (maps merge key by key; a list, such as series or yAxis, replaces the built one). |
 
 Methods: `SerieColor`.
@@ -184,6 +185,61 @@ Size is a preset height.
 
 Constants: `SizeDefault`, `SizeLarge`, `SizeSmall`.
 
+### TopologyFlow
+
+TopologyFlow is traffic on a path of nodes: dots that run along the path, again and again.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Path` | `[]string` | node IDs, at least two; the dots run from the first to the last |
+| `Color` | `string` | a Tabler color name or a CSS color; default primary |
+| `Period` | `float64` | seconds for one run, default 3; shorter is faster |
+| `Size` | `float64` | the dot's size in px, default 4 |
+
+### TopologyLink
+
+TopologyLink connects two nodes by their IDs.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `From` | `string` |  |
+| `To` | `string` |  |
+| `Label` | `string` | written on the line, e.g. "620 Mbit/s" |
+| `Tooltip` | `string` | plain text, like TopologyNode.Tooltip |
+
+### TopologyNode
+
+TopologyNode is a node of a Topology at a fixed position.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ID` | `string` | unique; the id a click reports (ClickEvent, Props.ClickInput) |
+| `Name` | `string` | the label |
+| `X` | `float64` | X and Y place the node on the plot: X from the left, Y from the top, both from 0 to TopologyOptions.Width and Height. |
+| `Y` | `float64` | X and Y place the node on the plot: X from the left, Y from the top, both from 0 to TopologyOptions.Width and Height. |
+| `Color` | `string` | Color is a Tabler color name ("green") or a CSS color; default primary. |
+| `Size` | `float64` | the symbol's size in px, default 14 |
+| `Symbol` | `string` | an ECharts symbol: "circle" (default), "diamond", "rect", "roundRect", "triangle" |
+| `Label` | `string` | Label places the name: "bottom" (default), "top", "left", "right", "inside", or "none" to show it only while the node is hovered or selected. |
+| `Tooltip` | `string` | Tooltip is the text shown on hover, plain text (escaped; a line break starts a new line); empty shows none. |
+
+### TopologyOptions
+
+TopologyOptions are the options of Topology.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Nodes` | `[]TopologyNode` |  |
+| `Links` | `[]TopologyLink` |  |
+| `Flows` | `[]TopologyFlow` |  |
+| `Width` | `float64` | Width and Height are the extent of the node positions, default 100 × 100. The plot fills the chart, so the aspect of the chart's element sets how the positions are stretched. |
+| `Height` | `float64` | Width and Height are the extent of the node positions, default 100 × 100. The plot fills the chart, so the aspect of the chart's element sets how the positions are stretched. |
+| `Curve` | `float64` | Curve bends the links and the flows on them, 0 (straight, default) to 1. |
+| `Selected` | `string` | Selected is the ID of a node drawn as chosen: larger, with a ring and its label. |
+| `Glow` | `bool` | Glow gives the nodes a soft halo in their color. |
+| `Arrows` | `bool` | Arrows draws an arrow at the end of each link. |
+| `Padding` | `float64` | Padding is the space in px between the plot and the chart's edge, for labels; default 32. |
+
 ### Type
 
 Type is the kind of chart.
@@ -207,7 +263,8 @@ YAxis is one of several y axes; the second one usually sits on the right (Opposi
 - `func Gauge(g GaugeOptions) map[string]any`: Gauge is the ECharts option of a single percentage as a ring, for RawProps (chart.Radial and the Gauge card of blocks/metric use it).
 - `func LibraryURL() string`: LibraryURL is ECharts (on cdn.Base).
 - `func Number(maxDecimals int, decimal, group string) Format`: Number is a Format with up to maxDecimals decimals, decimal as the decimal separator and group between groups of three digits ("" for none).
-- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group and Format stay in use), with formatters named by path, e.g.
+- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group, Format and ClickInput stay in use), with formatters named by path, e.g.
 - `func Toggle(id, serie string) templ.Attributes`: Toggle makes an element, e.g.
+- `func Topology(o TopologyOptions) map[string]any`: Topology is the ECharts option of a graph whose nodes sit at fixed positions (a network, a map of services), for RawProps: a graph series with layout "none" and lines series with an effect for the flows, both on one cartesian2d plot, so flows follow the links exactly.
 
 Source: [`chart`](../../chart)

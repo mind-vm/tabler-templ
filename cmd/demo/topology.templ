@@ -1,0 +1,175 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/mind-vm/tabler-templ/badge"
+	"github.com/mind-vm/tabler-templ/blocks/layout"
+	"github.com/mind-vm/tabler-templ/card"
+	"github.com/mind-vm/tabler-templ/chart"
+	"github.com/mind-vm/tabler-templ/htmx"
+	"github.com/mind-vm/tabler-templ/icon"
+)
+
+templ topologyLink() {
+	<a href="/topology" class="btn">
+		@icon.Icon("ti-topology-ring-3")
+		Topology
+	</a>
+}
+
+templ topologyPage(st starState) {
+	{{ p := frameProps("", "Topology") }}
+	{{ p.Head = templ.Join(htmx.Library(), assets()) }}
+	{{ p.Scripts = templ.Join(p.Scripts, htmx.Setup()) }}
+	{{
+		p.Header = layout.PageHeader(layout.PageHeaderProps{Title: "Topology",
+			Description: "chart.Topology: an ECharts graph with fixed positions (layout none) and lines with an effect on one cartesian2d plot. Example values, not measured."})
+	}}
+	@layout.Page(p) {
+		<div class="row row-cards">
+			<div class="col-12">
+				@section("Network", "Links carry their rate; the dots run faster the more traffic a link has. Hover a node to see its neighbours.") {
+					@chart.Chart(chart.RawProps(chart.Props{ID: "network", Label: "Network topology with example rates", Height: 22}, chart.Topology(networkTopology()), nil))
+				}
+			</div>
+			<div class="col-12">
+				@section("Star map", "Services by team, provider or region around a gateway. A click on a node dispatches chart.ClickEvent; the form around the chart sends the node's id (Props.ClickInput) and the server answers with map and panel.") {
+					@starMap(st)
+				}
+			</div>
+		</div>
+	}
+}
+
+// starMap is the star map with its controls and panel, a form that htmx swaps as a whole: a click on a node,
+// another grouping or the switch ask the server for it again.
+templ starMap(st starState) {
+	{{ gs := st.groups() }}
+	{{ sel := st.selected() }}
+	<form id="topology-star" action="/topology" method="get" hx-get="/topology/star" hx-trigger={ chart.ClickEvent + ", change" } hx-target="this" hx-swap="outerHTML">
+		<div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+			<span class="text-secondary">Group by</span>
+			<div class="btn-group" role="group" aria-label="Group by">
+				for _, g := range starGroupings {
+					<input type="radio" class="btn-check" name="group" id={ "star-group-" + g.Key } value={ g.Key } checked?={ st.Group == g.Key } autocomplete="off"/>
+					<label class="btn btn-sm" for={ "star-group-" + g.Key }>{ g.Label }</label>
+				}
+			</div>
+			<label class="form-check form-switch mb-0">
+				<input class="form-check-input" type="checkbox" name="open" value="1" checked?={ st.OpenOnly }/>
+				<span class="form-check-label">Only open</span>
+			</label>
+			<span class="ms-auto text-secondary small">{ fmt.Sprintf("%d groups · %d services", len(gs), starCount(gs)) }</span>
+			<noscript><button type="submit" class="btn btn-sm">Apply</button></noscript>
+		</div>
+		<input type="hidden" name="node" id="star-node" value={ sel }/>
+		<div class="row g-3">
+			<div class="col-lg-8">
+				@chart.Chart(chart.RawProps(chart.Props{ID: "star", Label: "Star map of the services, example values", Height: 26, ClickInput: "star-node"}, chart.Topology(starTopology(st)), nil))
+				<div class="d-flex flex-wrap gap-3 mt-2 small text-secondary">
+					for _, s := range serviceStatus {
+						<span><span class={ "legend me-1 bg-" + s.Color }></span>{ s.Text }</span>
+					}
+				</div>
+			</div>
+			<div class="col-lg-4">
+				@card.Card(card.Props{Attributes: templ.Attributes{"aria-live": "polite"}}) {
+					@card.Body() {
+						@starPanel(st, gs, sel)
+					}
+				}
+			</div>
+		</div>
+	</form>
+}
+
+func starCount(gs []starGroup) int {
+	n := 0
+	for _, g := range gs {
+		n += len(g.Services)
+	}
+	return n
+}
+
+templ starPanel(st starState, gs []starGroup, sel string) {
+	if sel == starHub {
+		<div class="subheader">Overview</div>
+		<h3 class="mt-1">Gateway</h3>
+		<dl class="row mb-0">
+			<dt class="col-7 fw-normal text-secondary">Services</dt>
+			<dd class="col-5">{ fmt.Sprint(len(services)) }</dd>
+			<dt class="col-7 fw-normal text-secondary">Unknown</dt>
+			<dd class="col-5">{ fmt.Sprint(countStatus("unknown")) }</dd>
+			<dt class="col-7 fw-normal text-secondary">Blocked</dt>
+			<dd class="col-5">{ fmt.Sprint(countStatus("blocked")) }</dd>
+		</dl>
+		<div class="subheader mt-3">To do</div>
+		@starList(st, starTodo())
+	} else {
+		for _, g := range gs {
+			if g.ID == sel {
+				<div class="subheader">{ starGroupLabel(st.Group) }</div>
+				<h3 class="mt-1">{ g.Name }</h3>
+				<p class="text-secondary mb-2">{ fmt.Sprintf("%d services, %d open", len(g.Services), starOpen(g.Services)) }</p>
+				@starList(st, g.Services)
+			}
+			for _, s := range g.Services {
+				if s.ID == sel {
+					<div class="subheader">{ s.Kind }</div>
+					<h3 class="mt-1">{ s.Name }</h3>
+					<dl class="row mb-0">
+						<dt class="col-5 fw-normal text-secondary">Team</dt>
+						<dd class="col-7">{ s.Team }</dd>
+						<dt class="col-5 fw-normal text-secondary">Provider</dt>
+						<dd class="col-7">{ s.Provider }</dd>
+						<dt class="col-5 fw-normal text-secondary">Region</dt>
+						<dd class="col-7">{ s.Region }</dd>
+						<dt class="col-5 fw-normal text-secondary">Status</dt>
+						<dd class="col-7">
+							@statusBadge(s.Status)
+						</dd>
+					</dl>
+					<a class="btn btn-sm mt-3" href={ templ.SafeURL(starHref(st, starHub)) } hx-get={ starFragmentHref(st, starHub) } hx-target="#topology-star" hx-swap="outerHTML">Back to the overview</a>
+				}
+			}
+		}
+	}
+}
+
+templ starList(st starState, ss []service) {
+	<div class="list-group list-group-flush">
+		for _, s := range ss {
+			<a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0" href={ templ.SafeURL(starHref(st, s.ID)) } hx-get={ starFragmentHref(st, s.ID) } hx-target="#topology-star" hx-swap="outerHTML">
+				<span>{ s.Name }</span>
+				@statusBadge(s.Status)
+			</a>
+		}
+	</div>
+}
+
+templ statusBadge(status string) {
+	{{ text, color := statusOf(status) }}
+	@badge.Badge(badge.Props{Color: color, Light: true}) {
+		{ text }
+	}
+}
+
+func starGroupLabel(key string) string {
+	for _, g := range starGroupings {
+		if g.Key == key {
+			return g.Label
+		}
+	}
+	return key
+}
+
+func starOpen(ss []service) int {
+	n := 0
+	for _, s := range ss {
+		if s.Status != "ok" {
+			n++
+		}
+	}
+	return n
+}
