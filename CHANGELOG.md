@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.40.0
+
+Modern alerts, text contrast after WCAG 2.1 AA in every theme with a browser check, and network charts: `chart.Graph` with a star layout, pulses and a click that reaches the server through htmx. ECharts 6.1.0.
+No API breaks. Breaking (look): alerts look different everywhere `alert.Alert` renders; apps that load `themes.SignalStyles` get darker secondary text, darker signal fills and black or white text on fills, whichever reaches AA.
+
+- **Breaking (look), `alert`, a modern look (#247, #248):** one tint of the variant colour instead of Tabler's twice-mixed pastel (8 % light, 12 % dark), a border in the variant colour, larger corners, a hairline shadow, a semibold heading and the description in the alert's colour. Important alerts stay filled, with black or white text, whichever reaches AA; minor ones stay on the surface. A CSS sheet through `internal/csp`; markup and classes stay Tabler's.
+- **Breaking (look), `themes.SignalCSS`, AA contrast on every element (#249, #250):** the text on fills of every Tabler colour and gray is black or white by WCAG luminance (Tabler switches at an OKLCH lightness of 0.669, where white has about 3:1, and sets `--tblr-gray-*-fg` to the gray itself). Signal fills (filled badges, buttons, important alerts) take the dark text tone in both modes with white text. Secondary gray, the text tones in dark mode, the active page of a pagination, ribbons, the description of a price and form validation reach AA. The demo and Kontor load `SignalStyles`.
+- **New, `themes.On` and `themes.FgColors` (#250):** `On(c)` is the CSS of black or white text on the colour `c`, whichever reaches AA; it follows `light-dark()`.
+- **New, `scripts/contrast.sh`, a contrast check (#250):** starts the demo and measures every text against the ground it is painted on, in every theme, light and dark (`--pages`, `--themes`); known cases of the Tabler preview are listed with their reason. 0 failures on 660 pages.
+- **Fix, `themes.Graphite` (#250):** without its `PrimaryFg`, which gave white on near-white in dark mode.
+- **New, `chart.Graph`, a network chart (#251):** an ECharts graph on hidden axes with `GraphNode` (kind hub, group or item, Tabler colour, tooltip lines, `Href`), `GraphEdge`, `GraphPulse` (dots along a path of nodes) and layouts fixed, force and circular. `chart.StarLayout(hub, groups)` places a hub, groups on an oval and their items in fans. Hovering shows a node's neighbours; with `prefers-reduced-motion` the pulses stand still.
+- **New, `chart.ClickEvent` and `Props.ClickInput` (#252, #257):** a click on a point, slice, node or edge dispatches `kit:chart-click` (it bubbles) with the item's id; `ClickInput` names an input the id is written to first, so a form with `hx-trigger="kit:chart-click"` sends it without script.
+- **New, `chart.Graph` options (#252, #257):** `GraphEdge.Label` and `Tooltip`, `GraphPulse.Period`, `GraphProps.Curve`, `Arrows` and `Selected`. Every edge has the id `from>to`. The demo has a page `/topology` with a network and a star map whose side panel the server sends on a click (example values).
+- **Changed, ECharts 6.1.0 (#254, #255):** `versions.ECharts` 6.0.0 → 6.1.0. Apps that vendor ECharts themselves update their copy.
+
 ## v0.39.0
 
 A color mode shared between apps: light, dark or auto in a cookie, so apps on other ports or subdomains of the same site show the same mode.
