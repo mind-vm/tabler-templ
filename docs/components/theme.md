@@ -12,6 +12,24 @@ Package theme holds Tabler's theme settings: the accent color, the gray base, th
 
 	layout.PageProps{Appearance: theme.Settings{Primary: theme.Teal, Font: theme.Serif, Radius: theme.Radius2}}
 
+Cookie shares the color mode (light, dark, auto) between apps on other ports or subdomains: the browser script (part of assets.Theme and static.Theme) writes it, Cookie.Mode reads it on the server so the first paint is right, and Carry marks links to apps on another host that pass the mode as ?theme=.
+
+	ck := theme.Cookie{Domain: "example.com"} // zero value: cookie "tabler-theme", host-only
+	props.Theme = ck.PageTheme(r)             // ?theme= before the cookie; "" for auto
+	props.HTMLAttributes = ck.Attrs()         // name and domain for the script
+
+## Components
+
+Use as `@theme.Name(...)`; children go in `{ children... }` where the component takes them.
+
+### Script
+
+```go
+func Script() templ.Component
+```
+
+Script keeps the color mode in step with the cookie (Cookie) in the browser. It belongs in <head> before Tabler's theme script; assets.Theme and static.Theme render it. At load, ?theme= (written to the cookie) wins over the cookie, which wins over localStorage tabler-theme; the winner goes to localStorage, where Tabler's theme script reads it, and a mode only in localStorage seeds the cookie. window.kitTheme.save(mode) and clear() write both (layout.ThemeToggle and layout.ThemeSettings call them). A click on a link with data-kit-theme-carry appends the current mode as ?theme= to its target. The cookie's name and domain come from data-kit-theme-cookie and data-kit-theme-domain on <html> (Cookie.Attrs).
+
 ## Types
 
 ### Base
@@ -25,6 +43,17 @@ Constants: `Gray`, `Mist`, `Neutral`, `Slate`, `Stone`, `Zinc`.
 Color is an accent color.
 
 Constants: `Azure`, `Blue`, `Cyan`, `Green`, `Indigo`, `Inverted`, `Lime`, `Orange`, `Pink`, `Purple`, `Red`, `Teal`, `Yellow`.
+
+### Cookie
+
+Cookie shares the color mode (light, dark or auto) between apps: a cookie the apps read on the server (Mode) and keep in step in the browser (Script, part of assets.Theme and static.Theme). The zero value is the default: the cookie "tabler-theme", host-only. A host-only cookie is sent to every port of the host (cookies do not know ports), so apps on localhost:8400 and localhost:8480 share it. Set Domain (e.g. "example.com") to share it between subdomains, and put Attrs on <html> so the script uses the same name and domain.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Name` | `string` | default CookieName |
+| `Domain` | `string` | empty: host-only; "example.com" also covers its subdomains |
+
+Methods: `Attrs`, `Mode`, `PageTheme`, `Set`.
 
 ### Font
 
@@ -50,5 +79,11 @@ Settings is a theme; empty fields keep Tabler's defaults.
 | `Radius` | `Radius` |  |
 
 Methods: `Attrs`.
+
+## Functions
+
+- `func Carry() templ.Attributes`: Carry are the attributes for a link to another app whose address differs in the host (127.0.0.1 instead of localhost, where no cookie is shared): on click the script appends the current mode as ?theme= to the target, keeping its query.
+- `func CarryHref(href, mode string) string`: CarryHref is href with theme set to mode in its query, for links built on the server.
+- `func Valid(mode string) bool`: Valid reports whether mode is "light", "dark" or "auto".
 
 Source: [`theme`](../../theme)

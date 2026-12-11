@@ -203,7 +203,7 @@ in front compresses already.
 | `iconlist` | `List` (inline, marker color, size, row gap), `Item` (icon, color) |
 | `accordion` | `Accordion(Props, []Item)`: chevron or plus toggle, icons, flush, inverted, tabs, several open |
 | `carousel` | `Carousel(Props, []Slide)`: captions, controls, line/dot/thumbnail/vertical indicators, fade, interval |
-| `theme`, `themes` | Tabler's theme settings as typed values (`theme.Settings`: accent color, base, font, radius); 13 ready-made themes (`themes.Rose` …) with `Apply`, `Head`, `Section` for the settings panel, and your own via `themes.Theme` |
+| `theme`, `themes` | Tabler's theme settings as typed values (`theme.Settings`: accent color, base, font, radius); `theme.Cookie` shares the color mode between apps; 13 ready-made themes (`themes.Rose` …) with `Apply`, `Head`, `Section` for the settings panel, and your own via `themes.Theme` |
 | `vectormap` | Tabler's vector map: `Map` (world and other maps, values, selected regions, markers, lines, legend, zoom), `Library` |
 | `chart` | Apache ECharts the Tabler way: `Chart` (line, area, bar, pie, donut, radial bar, radar, polar area, heatmap, treemap, timeline, box plot, bubble, scatter, candlestick; sparkline, stacked, horizontal bars, funnel, two y-axes, a value unit (`Unit`), German or other number formats (`Format`), annotations, brush, synced groups, legend toggles; options built in Go, any ECharts option on top), `Radial` (one percentage), `Library`, `Toggle` |
 | `chart/svg` | Simple charts drawn as SVG on the server, without a chart library or JavaScript: `Chart` (bar vertical, horizontal or stacked, line straight, smooth or stepped, area, mixed columns and lines, pie, donut, radial bar and gauge; axes, grid, legend, value labels, target lines, tooltips as `<title>`, a hidden data table), `FromChart` (from `chart.Props`), `Number`/`German`/`English` (number formats), `Supported`; see [SVG charts](#svg-charts-without-javascript) |
@@ -832,6 +832,22 @@ The kit never hardcodes colors, radii or fonts. All appearance comes from Tabler
    Tabler's theme script (`assets.Theme()`, in the head) applies them on every page before it paints. It also
    makes `layout.ThemeToggle` (dark/light) stick. Pass your own `Sections` to translate the panel, or only
    `layout.AppearanceSection()` for an app with one layout.
+   **Share the color mode between apps.** `assets.Theme()` (and `static.Theme`) also renders `theme.Script`,
+   which keeps the choice in a cookie `tabler-theme` (`light`, `dark`, `auto`; Path=/, SameSite=Lax, one
+   year, Secure on https) next to localStorage. By default the cookie is host-only, which is shared by every
+   port of a host (`localhost:8400` and `localhost:8480`); apps without configuration behave as before, they
+   only also write the cookie. On the server read it for the first paint, without flicker:
+
+   ```go
+   ck := theme.Cookie{Domain: "example.com"}   // Name defaults to "tabler-theme"; Domain "" = host-only
+   props.Theme = ck.PageTheme(r)               // ?theme= before the cookie, ignores invalid values; "" = auto
+   props.HTMLAttributes = ck.Attrs()           // tells the script name and domain (empty for the defaults)
+   ck.Set(w, r, "dark")                        // for apps that save the choice on the server
+   ```
+
+   `?theme=` in the address wins over the cookie and is written to it. For a link to an app on another
+   host name (`127.0.0.1` instead of `localhost`, where cookies are not shared) add `theme.Carry()` to its
+   attributes (`data-kit-theme-carry`): on click the script appends the current mode as `?theme=`.
 3. **Ready-made themes.** Package `themes` has 13 looks in the spirit of shadcn/ui (below).
 4. **Tabler's custom properties.** Override `--tblr-primary`, `--tblr-border-radius`, `--tblr-body-bg`,
    `--tblr-font-sans-serif` … in your own stylesheet loaded after Tabler. This restyles every component.

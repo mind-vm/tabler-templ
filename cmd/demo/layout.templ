@@ -14,6 +14,7 @@ import (
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/dropdown"
 	"github.com/mind-vm/tabler-templ/internal/catalog"
+	"github.com/mind-vm/tabler-templ/theme"
 	"github.com/mind-vm/tabler-templ/themes"
 )
 
@@ -29,6 +30,7 @@ templ assets() {
 	// The ready-made themes, so the settings panel can switch between them.
 	@themes.Head()
 	// Applies the theme settings saved in the browser before the page paints.
+	@theme.Script()
 	<script src={ cdn.URL("@tabler/core", tablerVersion, "dist/js/tabler-theme.min.js") }></script>
 	// Rules of the preview's own demo.scss (not part of Tabler's CSS), e.g. menus shown open in the page.
 	<style>.dropdown-menu-demo{display:inline-block;width:100%;position:relative;top:0;margin-bottom:1rem!important}</style>
