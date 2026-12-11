@@ -100,12 +100,14 @@ GaugeOptions describe a single percentage drawn as a ring from -120° to 120°.
 
 ### GraphEdge
 
-GraphEdge connects two nodes by ID.
+GraphEdge connects two nodes by ID. It stays comparable (==).
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `From` | `string` |  |
 | `To` | `string` |  |
+| `Label` | `string` | Label is written on the edge, e.g. "620 Mbit/s" (plain text); empty writes none. |
+| `Tooltip` | `string` | Tooltip is the edge's tooltip, plain text (escaped; a line break starts a new line, the first line is bold); empty shows none. |
 
 ### GraphGroup
 
@@ -149,6 +151,9 @@ GraphProps are the props of Graph.
 | `Nodes` | `[]GraphNode` |  |
 | `Edges` | `[]GraphEdge` |  |
 | `Pulses` | `[]GraphPulse` |  |
+| `Curve` | `float64` | Curve bends the edges, 0 (straight, the default) to 1. A pulse along a single edge follows the bend; a pulse over more nodes runs straight from node to node, so keep Curve 0 for those. |
+| `Arrows` | `bool` | Arrows draws an arrow at the To end of every edge. |
+| `Selected` | `string` | Selected is the ID of a node drawn as chosen: a ring in the text color, a larger symbol and its label shown. |
 
 ### GraphPulse
 
@@ -158,6 +163,7 @@ GraphPulse sends a moving dot along Path (node IDs) again and again; Color is li
 | --- | --- | --- |
 | `Path` | `[]string` |  |
 | `Color` | `string` |  |
+| `Period` | `float64` | Period is the seconds of one run, 0 for 2.4; shorter is faster, e.g. for more traffic. |
 
 ### NodeKind
 
@@ -225,6 +231,7 @@ Point is one point of a serie that needs more than a number: x and y for a heatm
 | `BrushTarget` | `string` | BrushTarget makes this chart the range selector of the chart with that ID, selecting SelectionFrom to SelectionTo (Unix milliseconds) at first. |
 | `SelectionFrom` | `float64` |  |
 | `SelectionTo` | `float64` |  |
+| `ClickInput` | `string` | ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script. |
 | `Options` | `map[string]any` | Options are ECharts options merged over the built ones (maps merge key by key; a list, such as series or yAxis, replaces the built one). |
 
 Methods: `SerieColor`.
@@ -282,7 +289,7 @@ YAxis is one of several y axes; the second one usually sits on the right (Opposi
 - `func Gauge(g GaugeOptions) map[string]any`: Gauge is the ECharts option of a single percentage as a ring, for RawProps (chart.Radial and the Gauge card of blocks/metric use it).
 - `func LibraryURL() string`: LibraryURL is ECharts (on cdn.Base).
 - `func Number(maxDecimals int, decimal, group string) Format`: Number is a Format with up to maxDecimals decimals, decimal as the decimal separator and group between groups of three digits ("" for none).
-- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group and Format stay in use), with formatters named by path, e.g.
+- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group, Format and ClickInput stay in use), with formatters named by path, e.g.
 - `func StarLayout(hub GraphNode, groups []GraphGroup) ([]GraphNode, []GraphEdge)`: StarLayout places hub in the middle, the groups on an oval around it and each group's items in a fan pointing outwards.
 - `func Toggle(id, serie string) templ.Attributes`: Toggle makes an element, e.g.
 
