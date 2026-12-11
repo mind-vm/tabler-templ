@@ -153,7 +153,7 @@ GraphProps are the props of Graph.
 | `Pulses` | `[]GraphPulse` |  |
 | `Curve` | `float64` | Curve bends the edges, 0 (straight, the default) to 1. A pulse along a single edge follows the bend; a pulse over more nodes runs straight from node to node, so keep Curve 0 for those. |
 | `Arrows` | `bool` | Arrows draws an arrow at the To end of every edge. |
-| `Selected` | `string` | Selected is the ID of a node drawn as chosen: a ring in the text color, a larger symbol and its label shown. |
+| `Selected` | `string` | Selected is the ID of a node drawn as chosen: ECharts' selected state, a ring in the text color, a stronger glow and its label shown. A click on a node selects it too (a second click keeps it), and SelectEvent selects one from outside, so the server can steer the choice. |
 
 ### GraphPulse
 
@@ -290,6 +290,7 @@ YAxis is one of several y axes; the second one usually sits on the right (Opposi
 - `func LibraryURL() string`: LibraryURL is ECharts (on cdn.Base).
 - `func Number(maxDecimals int, decimal, group string) Format`: Number is a Format with up to maxDecimals decimals, decimal as the decimal separator and group between groups of three digits ("" for none).
 - `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group, Format and ClickInput stay in use), with formatters named by path, e.g.
+- `func SelectDetail(chartID, nodeID string) map[string]any`: SelectDetail is the detail of SelectEvent that selects the node nodeID in the chart with that ID (an empty nodeID selects none).
 - `func StarLayout(hub GraphNode, groups []GraphGroup) ([]GraphNode, []GraphEdge)`: StarLayout places hub in the middle, the groups on an oval around it and each group's items in a fan pointing outwards.
 - `func Toggle(id, serie string) templ.Attributes`: Toggle makes an element, e.g.
 
