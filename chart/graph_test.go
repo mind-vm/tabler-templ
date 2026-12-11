@@ -129,16 +129,57 @@ func TestGraphEdgeOptions(t *testing.T) {
 	}
 }
 
-// The selected node stands out and shows its label, also an item whose label shows only on hover.
+// The graph has ECharts' select state for nodes (single mode, a ring, the label), and Selected marks the
+// node as selected in the data instead of styling it itself.
 func TestGraphSelected(t *testing.T) {
 	nodes := []GraphNode{{ID: "a"}, {ID: "b"}}
-	data := graphSeries(t, graphOption(t, GraphProps{Props: Props{ID: "g"}, Nodes: nodes, Selected: "b"}))[0]["data"].([]any)
+	g := graphSeries(t, graphOption(t, GraphProps{Props: Props{ID: "g"}, Nodes: nodes, Selected: "b"}))[0]
+	data := g["data"].([]any)
 	a, b := data[0].(map[string]any), data[1].(map[string]any)
-	if b["symbolSize"].(float64) <= a["symbolSize"].(float64) {
-		t.Error("the selected node is not larger")
+	if g["selectedMode"] != "single" {
+		t.Errorf("selectedMode %v", g["selectedMode"])
 	}
-	if a["label"].(map[string]any)["show"] != false || b["label"].(map[string]any)["show"] != true {
-		t.Error("labels: an item shows its label, or the selected one does not")
+	sel := g["select"].(map[string]any)
+	if sel["itemStyle"].(map[string]any)["borderWidth"] == nil || sel["label"].(map[string]any)["show"] != true {
+		t.Errorf("select state %v", sel)
+	}
+	if a["selected"] != nil || b["selected"] != true {
+		t.Errorf("selected flags: a %v, b %v", a["selected"], b["selected"])
+	}
+	if a["symbolSize"] != b["symbolSize"] {
+		t.Error("the selected node changes its size")
+	}
+}
+
+// ECharts selects by name: nodes with the same label need different names, and keep their label.
+func TestGraphNameIsID(t *testing.T) {
+	nodes := []GraphNode{{ID: "m:a:x", Label: "Fast"}, {ID: "m:b:x", Label: "Fast"}}
+	data := graphSeries(t, graphOption(t, GraphProps{Props: Props{ID: "g"}, Nodes: nodes}))[0]["data"].([]any)
+	a, b := data[0].(map[string]any), data[1].(map[string]any)
+	if a["name"] == b["name"] || a["name"] != "m:a:x" {
+		t.Errorf("names %v %v", a["name"], b["name"])
+	}
+	if a["text"] != "Fast" || a["label"].(map[string]any)["formatter"] != "Fast" {
+		t.Errorf("label %v", a)
+	}
+}
+
+// Nothing is selected without Selected.
+func TestGraphNoSelected(t *testing.T) {
+	data := graphSeries(t, graphOption(t, GraphProps{Props: Props{ID: "g"}, Nodes: []GraphNode{{ID: "a"}}}))[0]["data"].([]any)
+	if data[0].(map[string]any)["selected"] != nil {
+		t.Error("a node is selected")
+	}
+}
+
+// SelectDetail names the chart's element for htmx and carries the node id.
+func TestSelectDetail(t *testing.T) {
+	d := SelectDetail("star", "n1")
+	if d["target"] != "#chart-star" || d["id"] != "n1" {
+		t.Errorf("detail %v", d)
+	}
+	if !strings.Contains(chartJS, "'"+SelectEvent+"'") {
+		t.Error("the script does not listen for SelectEvent")
 	}
 }
 
