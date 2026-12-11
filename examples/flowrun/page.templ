@@ -1,0 +1,94 @@
+package main
+
+import (
+	"github.com/mind-vm/tabler-templ/assets"
+	"github.com/mind-vm/tabler-templ/blocks/shell"
+	"github.com/mind-vm/tabler-templ/flowit"
+	"github.com/mind-vm/tabler-templ/internal/plugin"
+	"github.com/mind-vm/tabler-templ/static"
+)
+
+// editorProps: blueprint mode with the palette, the runner over SSE against /runs/ (Flowit's Go engine), the
+// status of a run on the nodes and the output values as badges.
+func editorProps(doc flowit.Doc) flowit.Props {
+	runner := flowit.RunnerSSE(pathRuns)
+	runner.LockWhileRunning = true
+	runner.OutputBadge = true
+	return flowit.Props{ID: "flow", Name: fieldFlow, Doc: doc, Height: "460px", FitView: true,
+		Blueprint: true, PinTypes: pinTypes, Palette: palette, ReconnectToEmpty: flowit.ReconnectPalette,
+		Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.Clipboard, flowit.ContextMenu, flowit.Runner},
+		PluginOptions: map[flowit.Plugin]map[string]any{flowit.Runner: runner.Map()}}
+}
+
+templ head(files *static.Files) {
+	@static.Head(files, assets.Props{})
+	@static.Theme(files)
+	@flowit.Library()
+	<link rel="icon" href="data:,"/>
+}
+
+templ scripts(files *static.Files) {
+	@static.Scripts(files)
+	@plugin.Once("flowrun-runner", runJS)
+}
+
+templ brand() {
+	<a href="/" class="navbar-brand">flowrun</a>
+}
+
+// runButtons drive the runner through the element's methods (runJS); the badge and the line next to them
+// show the state of the run and its result.
+templ runButtons() {
+	<div class="btn-list">
+		<button type="button" class="btn btn-primary" id="run-run">Run</button>
+		<button type="button" class="btn" id="run-step">Step</button>
+		<button type="button" class="btn" id="run-stop" disabled>Stop</button>
+	</div>
+}
+
+templ Page(files *static.Files, doc flowit.Doc, flash *shell.Flash) {
+	@shell.Page(shell.Props{Title: "Flow runner", AppName: "flowrun", Head: head(files), Scripts: scripts(files),
+		Brand: brand(), Flash: flash, Actions: runButtons()}) {
+		<div class="row row-cards">
+			<div class="col-12">
+				<div class="card">
+					<div class="card-header">
+						<h2 class="card-title">Flow</h2>
+						<div class="card-actions d-flex align-items-center gap-3">
+							<span class="text-secondary" id="run-result" aria-live="polite"></span>
+							<span class="badge bg-secondary-lt" id="run-state">idle</span>
+						</div>
+					</div>
+					<div class="card-body">
+						<form method="post" action="/" id="flow-form">
+							<div class="mb-3">
+								@flowit.Editor(editorProps(doc))
+							</div>
+							<div class="btn-list">
+								<button type="submit" class="btn btn-primary">Save</button>
+								<button type="submit" class="btn" form="reset-form">Reset to the start flow</button>
+							</div>
+						</form>
+						<form method="post" action={ templ.SafeURL(pathReset) } id="reset-form"></form>
+					</div>
+				</div>
+			</div>
+			<div class="col-12">
+				<div class="card">
+					<div class="card-body">
+						<p>
+							The flow runs on this server, in Flowit's Go engine: Run sends it to <code>POST /runs/</code>, the
+							editor follows the run over Server-Sent Events and shows each node's state, and the output values
+							as badges. Step runs one node at a time, Run continues freely, Stop ends the run.
+						</p>
+						<p class="mb-0">
+							Nodes: Number, Add, Multiply, Divide (a divisor of 0 fails), Wait (slow on purpose) and Result.
+							Press space on the canvas or drag a pin into empty space to add one; a number field takes a value
+							while its input is not connected. Save keeps the flow on the server until it restarts.
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+}

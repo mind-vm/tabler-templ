@@ -155,6 +155,8 @@ type BlueprintData struct {
 	Pins     []Pin          `json:"pins"`
 	Fields   []Field        `json:"fields,omitempty"`
 	Values   map[string]any `json:"values,omitempty"` // inline values of unconnected data pins
+	// Op names the engine node type that runs the node (data.op, plugin Runner); empty runs the type "blueprint".
+	Op string `json:"op,omitempty"`
 }
 
 // Map is b as the free JSON object of Node.Data.
