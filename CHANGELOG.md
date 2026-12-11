@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.42.0
+
+The selected node of a `chart.Graph` is ECharts' own select state, and the server can steer it.
+No API breaks. Breaking (look): the selected node is no longer drawn larger.
+
+- **Changed behaviour, `chart.Graph` selection (#260):** the graph series has `selectedMode: 'single'` and a `select` state (ring in the text color, stronger glow, label shown); `Selected` marks the data point `selected` instead of styling it, so the choice looks the same whether the server or a click made it, and nothing is redrawn. The symbol is no longer enlarged. A node's ECharts `name` is now its ID (ECharts selects by name, so nodes with the same label were selected together); the label is drawn by its own formatter and `ClickEvent`'s `detail.name` stays the label.
+- **New, `chart.SelectEvent` and `chart.SelectDetail` (#260):** `kit:chart-select` with `detail.id` on a chart's element selects that node (others deselected, an empty or unknown id selects none); it is remembered when the chart is not drawn yet. `htmx.Trigger(chart.SelectEvent, chart.SelectDetail("star", id))` lets a handler steer the choice.
+- **Changed behaviour, `chart.Graph` click (#260):** a click on a node selects it at once and a second click keeps it; `ClickInput` is written only for nodes (not for edges or pulses); `ClickEvent` still fires for everything, `detail.dataType` tells them apart.
+
 ## v0.41.0
 
 Gaps in the list and create blocks closed while building Kontor, and Kontor's dashboard, which completes the back-office example (#214).

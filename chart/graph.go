@@ -79,8 +79,9 @@ type GraphProps struct {
 	Curve float64
 	// Arrows draws an arrow at the To end of every edge.
 	Arrows bool
-	// Selected is the ID of a node drawn as chosen: a ring in the text color, a larger symbol and its
-	// label shown.
+	// Selected is the ID of a node drawn as chosen: ECharts' selected state, a ring in the text color, a
+	// stronger glow and its label shown. A click on a node selects it too (a second click keeps it), and
+	// SelectEvent selects one from outside, so the server can steer the choice.
 	Selected string
 }
 
@@ -125,6 +126,7 @@ func (n GraphNode) data(fixed, selected bool) obj {
 		size = n.Size
 	}
 	label := obj{
+		"formatter":       templateText(n.label()),
 		"backgroundColor": surface, "borderColor": gridColor, "borderWidth": 1,
 		"color": bodyColor, "fontSize": 12,
 	}
@@ -145,15 +147,15 @@ func (n GraphNode) data(fixed, selected bool) obj {
 		label["show"], label["position"], label["fontSize"], label["padding"] = false, pos, 11, []int{2, 6}
 	}
 	d := obj{
-		"id": n.ID, "name": n.label(), "symbol": symbol, "symbolSize": size, "tip": n.tip(),
+		// The name is the ID: ECharts selects by name, so two nodes with the same label (one model of several
+		// departments) would be selected together. The label is drawn from its own formatter.
+		"id": n.ID, "name": n.ID, "text": n.label(), "symbol": symbol, "symbolSize": size, "tip": n.tip(),
 		"itemStyle": obj{"color": color, "shadowColor": color, "shadowBlur": glow, "borderColor": "transparent", "borderWidth": 1.5},
 		"label":     label,
 		"emphasis":  obj{"label": obj{"show": true}, "itemStyle": obj{"borderColor": bodyColor}},
 	}
 	if selected {
-		d["symbolSize"] = size * 1.3
-		d["itemStyle"].(obj)["borderColor"], d["itemStyle"].(obj)["borderWidth"] = bodyColor, 2
-		label["show"] = true
+		d["selected"] = true
 	}
 	if fixed {
 		d["value"] = []float64{n.X, n.Y}
@@ -197,7 +199,11 @@ func (p GraphProps) option() obj {
 		"lineStyle": obj{"color": colorVar(edge), "opacity": 0.22, "width": 1, "curveness": p.Curve},
 		"emphasis": obj{"focus": "adjacency", "label": obj{"show": true},
 			"lineStyle": obj{"opacity": 0.7, "width": 1.5}},
-		"blur": obj{"itemStyle": obj{"opacity": 0.15}, "lineStyle": obj{"opacity": 0.05}, "label": obj{"opacity": 0.2}},
+		// Only nodes are selectable: ECharts' select state is the same for a click, an action and the
+		// server's choice, and shows the label of a node whose label is otherwise hover-only.
+		"selectedMode": "single",
+		"select":       obj{"itemStyle": obj{"borderColor": bodyColor, "borderWidth": 2.5, "shadowBlur": 36}, "label": obj{"show": true}},
+		"blur":         obj{"itemStyle": obj{"opacity": 0.15}, "lineStyle": obj{"opacity": 0.05}, "label": obj{"opacity": 0.2}},
 	}
 	if p.Arrows {
 		g["edgeSymbol"], g["edgeSymbolSize"] = []string{"none", "arrow"}, 7

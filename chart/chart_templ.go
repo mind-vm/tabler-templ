@@ -468,8 +468,24 @@ func Gauge(g GaugeOptions) map[string]any {
 
 // ClickEvent is dispatched on a chart's element (it bubbles) when a point, slice, node or edge is
 // clicked; its detail is {id, name, dataType, seriesId, seriesType}: id is the item's data id (a
-// GraphNode's ID, "from>to" for a GraphEdge), else its name.
+// GraphNode's ID, "from>to" for a GraphEdge), else its name; a node's name is its label.
 const ClickEvent = "kit:chart-click"
+
+// SelectEvent selects a node of a Graph from outside: dispatched on the chart's element (the one with the
+// id chart-<ID>) with detail {id}, it selects the node with that ID and deselects the others; an empty
+// or unknown id selects none. It works before the chart is drawn too (charts draw when they come near
+// the screen): the choice is remembered and applied after drawing. A server sends it in a response
+// header, see SelectDetail.
+const SelectEvent = "kit:chart-select"
+
+// SelectDetail is the detail of SelectEvent that selects the node nodeID in the chart with that ID (an
+// empty nodeID selects none). htmx 2 dispatches an HX-Trigger event with a "target" in its detail on
+// that element, so a handler selects from the server (package htmx):
+//
+//	htmx.Respond(w, r, view, htmx.Trigger(chart.SelectEvent, chart.SelectDetail("star", id)))
+func SelectDetail(chartID, nodeID string) map[string]any {
+	return map[string]any{"target": "#chart-" + chartID, "id": nodeID}
+}
 
 // Toggle makes an element, e.g. a legend.Legend with Button, show and hide a serie of the chart with
 // that ID; it also toggles legend-off on the element.
@@ -514,7 +530,7 @@ func Library() templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(LibraryURL()).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 315, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 331, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -767,19 +783,42 @@ const chartJS = `(function () {
 		}
 		return calendar[name] ? name : undefined;
 	}
+	// graphSeries is the graph series of a drawn chart, with its index.
+	function graphSeries(c) {
+		var s = c.getOption().series || [];
+		for (var i = 0; i < s.length; i++) if (s[i].type === 'graph') return { index: i, data: s[i].data || [] };
+		return null;
+	}
+	// choose selects the graph node with that id (none for an empty or unknown id) through ECharts'
+	// own selected state, so it looks the same whoever asked: the server or a click.
+	function choose(el, id) {
+		el.tablerChosen = id;
+		var c = el.tablerChart, g = c && graphSeries(c);
+		if (!g) return;
+		var all = [], want = -1;
+		g.data.forEach(function (n, i) { all.push(i); if (id !== '' && n && String(n.id) === id) want = i; });
+		if (want < 0) c.dispatchAction({ type: 'unselect', seriesIndex: g.index, dataIndex: all });
+		else c.dispatchAction({ type: 'select', seriesIndex: g.index, dataIndex: [want] });
+	}
 	function draw(el) {
 		if (el.tablerChart || !el.isConnected) return;
 		var d = data(el);
 		var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas', locale: calendar(d.locale) });
 		c.setOption(option(el));
+		if (el.tablerChosen != null) choose(el, el.tablerChosen);
 		// A click writes the item's id to Props.ClickInput and dispatches ClickEvent; a graph node with an
 		// href navigates there.
 		c.on('click', function (p) {
 			var id = p.data && p.data.id != null ? String(p.data.id) : String(p.name || '');
-			var input = d.click && document.getElementById(d.click);
+			// Graph: only a node is an answer (an edge or a pulse leaves the input as it is). A node click
+			// selects it and a second click keeps it: the server shows it until another is chosen.
+			var graph = p.seriesType === 'graph' || p.seriesType === 'lines';
+			var node = p.dataType === 'node';
+			var input = d.click && (!graph || node) && document.getElementById(d.click);
 			if (input) input.value = id;
+			if (node) choose(el, id);
 			el.dispatchEvent(new CustomEvent('kit:chart-click', { bubbles: true, detail: {
-				id: id, name: String(p.name || ''), dataType: p.dataType || '', seriesId: p.seriesId || '', seriesType: p.seriesType || '' } }));
+				id: id, name: String(p.data && p.data.text != null ? p.data.text : p.name || ''), dataType: p.dataType || '', seriesId: p.seriesId || '', seriesType: p.seriesType || '' } }));
 			if (p.dataType === 'node' && p.data && p.data.href) window.location.assign(p.data.href);
 		});
 		el.tablerResize = new ResizeObserver(function () { c.resize(); });
@@ -856,7 +895,9 @@ const chartJS = `(function () {
 		requestAnimationFrame(function () {
 			restyling = false;
 			document.querySelectorAll('[data-tabler-chart]').forEach(function (el) {
-				if (el.tablerChart) el.tablerChart.setOption(option(el), { notMerge: true });
+				if (!el.tablerChart) return;
+				el.tablerChart.setOption(option(el), { notMerge: true });
+				if (el.tablerChosen != null) choose(el, el.tablerChosen);
 			});
 		});
 	}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme', 'data-bs-theme-primary', 'data-bs-theme-base', 'data-bs-theme-pack', 'data-bs-navbar-theme'] });
@@ -868,6 +909,12 @@ const chartJS = `(function () {
 		if (!el || !el.tablerChart) return;
 		el.tablerChart.dispatchAction({ type: 'legendToggleSelect', name: t.getAttribute('data-series') });
 		t.classList.toggle('legend-off');
+	});
+	// SelectEvent: select a graph node from outside (the script runs once per page, so one listener).
+	document.addEventListener('kit:chart-select', function (e) {
+		var el = e.target;
+		if (!el || !el.matches || !el.matches('[data-tabler-chart]')) return;
+		choose(el, e.detail && e.detail.id != null ? String(e.detail.id) : '');
 	});
 	// MCP Apps: package mcpapp's bridge swaps a tool's result in and announces it.
 	document.addEventListener('mcp:swapped', function (e) { init(e.target); });
