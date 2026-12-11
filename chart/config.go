@@ -28,6 +28,8 @@ type config struct {
 	Percent string `json:"percent,omitempty"`
 	// Locale is the page's month and weekday names for time axes; nil is ECharts' English.
 	Locale *calendarNames `json:"locale,omitempty"`
+	// Click is Props.ClickInput: the id of the input a click writes the item's id to.
+	Click string `json:"click,omitempty"`
 }
 
 // unit is a unit the script writes after the numbers at Paths (formatters, or none yet).
@@ -164,10 +166,10 @@ func (p Props) build() config {
 		f[k] = v
 	}
 	if p.raw != nil {
-		return config{Option: p.raw, Formatters: f, Group: p.Group, Number: p.number(), Percent: p.percent, Locale: p.names()}
+		return config{Option: p.raw, Formatters: f, Group: p.Group, Number: p.number(), Percent: p.percent, Locale: p.names(), Click: p.ClickInput}
 	}
 	c := p.option(f)
-	c.Number, c.Percent, c.Locale = p.number(), p.percent, p.names()
+	c.Number, c.Percent, c.Locale, c.Click = p.number(), p.percent, p.names(), p.ClickInput
 	c.Unit = p.unit(c.Option)
 	merge(c.Option, p.Options)
 	return c

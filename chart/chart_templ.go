@@ -201,6 +201,10 @@ type Props struct {
 	// SelectionFrom to SelectionTo (Unix milliseconds) at first.
 	BrushTarget                string
 	SelectionFrom, SelectionTo float64
+	// ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a
+	// point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is
+	// dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script.
+	ClickInput string
 	// Options are ECharts options merged over the built ones (maps merge key by key; a list, such as
 	// series or yAxis, replaces the built one).
 	Options map[string]any
@@ -269,7 +273,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.elementID()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 220, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 224, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 			if templ_7745c5c3_Err != nil {
@@ -311,7 +315,7 @@ func Chart(p Props) templ.Component {
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.Label).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 226, Col: 23}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 230, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var5)
 				if templ_7745c5c3_Err != nil {
@@ -329,7 +333,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues(templ.SafeCSS(p.style()))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 228, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 232, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -342,7 +346,7 @@ func Chart(p Props) templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(p.json()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 229, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 233, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
@@ -462,6 +466,11 @@ func Gauge(g GaugeOptions) map[string]any {
 	}
 }
 
+// ClickEvent is dispatched on a chart's element (it bubbles) when a point, slice, node or edge is
+// clicked; its detail is {id, name, dataType, seriesId, seriesType}: id is the item's data id (a
+// GraphNode's ID, "from>to" for a GraphEdge), else its name.
+const ClickEvent = "kit:chart-click"
+
 // Toggle makes an element, e.g. a legend.Legend with Button, show and hide a serie of the chart with
 // that ID; it also toggles legend-off on the element.
 func Toggle(id, serie string) templ.Attributes {
@@ -505,7 +514,7 @@ func Library() templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(LibraryURL()).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 306, Col: 49}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `chart/chart.templ`, Line: 315, Col: 49}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -570,8 +579,8 @@ const chartJS = `(function () {
 		thousands: function (v) { return Number(v).toLocaleString('en-US'); },
 		'suffix-k': function (v) { return v + 'K'; },
 		percent: function (v) { return v + '%'; },
-		// graph is the tooltip of a graph node (its tip, escaped HTML made in Go); edges have none.
-		graph: function (p) { return p.dataType === 'node' && p.data && p.data.tip || ''; },
+		// graph is the tooltip of a graph node or edge (its tip, escaped HTML made in Go); an edge without one shows none.
+		graph: function (p) { return p.data && p.data.tip || ''; },
 		// timeline draws a range [start, end] on row value(0), for the timeline chart type.
 		timeline: function (params, api) {
 			var row = api.value(0), s = api.coord([api.value(1), row]), e = api.coord([api.value(2), row]);
@@ -763,8 +772,16 @@ const chartJS = `(function () {
 		var d = data(el);
 		var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas', locale: calendar(d.locale) });
 		c.setOption(option(el));
-		// A graph node with an href navigates there.
-		c.on('click', function (p) { if (p.dataType === 'node' && p.data && p.data.href) window.location.assign(p.data.href); });
+		// A click writes the item's id to Props.ClickInput and dispatches ClickEvent; a graph node with an
+		// href navigates there.
+		c.on('click', function (p) {
+			var id = p.data && p.data.id != null ? String(p.data.id) : String(p.name || '');
+			var input = d.click && document.getElementById(d.click);
+			if (input) input.value = id;
+			el.dispatchEvent(new CustomEvent('kit:chart-click', { bubbles: true, detail: {
+				id: id, name: String(p.name || ''), dataType: p.dataType || '', seriesId: p.seriesId || '', seriesType: p.seriesType || '' } }));
+			if (p.dataType === 'node' && p.data && p.data.href) window.location.assign(p.data.href);
+		});
 		el.tablerResize = new ResizeObserver(function () { c.resize(); });
 		el.tablerResize.observe(el);
 		if (d.group) { c.group = d.group; echarts.connect(d.group); }
