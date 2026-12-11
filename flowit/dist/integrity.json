@@ -1,0 +1,21 @@
+{
+  "flowit.js": "sha384-4hljTDjDapfK5lh/+kVvHVp4kvD58dLrNtI0X9ihhLv4GdRuHF5798bsn0VAKsD4",
+  "flowit.iife.js": "sha384-aoiPvIHtzdcvEiJHAzVTNk4N/wUvxLfuj0il8Ntlyeu5nmlQzAyewOYt3ySj7CEr",
+  "flowit.core.iife.js": "sha384-4oChBD4ri78Ott8QoG8WxfA+MylCYI4xIxpmoTKi3Or1ffEAGY3Un/WGQWBI3Z3O",
+  "flowit.css": "sha384-/1qDwQYtPAmI/+jPC8vVhqFZ+sbl8gM0gia189zw2RslExmMKB1Uio3AitD+dqV6",
+  "plugins/blueprint.iife.js": "sha384-AOMfKGDC72Xp2p08CdhasFE7JMVnpdSynWiIue+GAdaIymfL8OVxcQ8jb/gzCcIr",
+  "plugins/box-select.iife.js": "sha384-lCJ5onVCfxBUyL/L/VP10Rrz2rSd/DOSndmzEUdIsODQfhxZxUgDt8dqyfQLFVCR",
+  "plugins/clipboard.iife.js": "sha384-F3tKRiBzTjepVJBVWWMuByJk3LFutmzITKzKyDsO58yZ+bPD0duxEVvh3B3xIqZM",
+  "plugins/comment.iife.js": "sha384-JTEaLDlMPiZnP21AdUoDrBK1JagoQzGeJcwsmsGWu49lSZh6/nW6kOlw5fIH7Jzt",
+  "plugins/context-menu.iife.js": "sha384-SKRqb25/Dgi30/VNyYKua/dlS4gWY52IsrZ8KZRzJa6cwbO0AzTxWovzXJpfPgSg",
+  "plugins/controls.iife.js": "sha384-gjxXSWPySpe/r/Sbnyr9PTFZ4xABkpnl7c5hH3klJ6Daxk36Nn+PydIfQE2NhH4y",
+  "plugins/format.iife.js": "sha384-l/ymsQd9n3vyiAj7inz66BYLlk/JPgJWap6woWV1MC4EgueGPo/4O0/T6I2HukMf",
+  "plugins/helper-lines.iife.js": "sha384-tUuQ/z0Sk0z0ptZ6b0FGVAYmUZkJueXqidjooDfJbAcUBv9J4QN54JKFoykc+nNi",
+  "plugins/history.iife.js": "sha384-8CxcSDP9C0IGqQ3XvsvaPPmz+R39rbjLhk1GITAF42zaeEcACjj0TCaXj7vKn4em",
+  "plugins/layout.iife.js": "sha384-ESjfRNGRq79d7LdZgbsrpB8HExUngPL2wZqYs0pKv1q7fqRE6J+m6XNLJjv+Pu90",
+  "plugins/lod.iife.js": "sha384-eWWKgGhTjaRR9l3048G53HHe9EH5yCdSPw0HhJOjoi3obbILjgzghUlW4Ra3I/qo",
+  "plugins/minimap.iife.js": "sha384-tGslTUmS8NxmG3E275PhIUBRziVDoIEAAzXHzdTQ5Bq7VetIJFmdTuFTND4jZm86",
+  "plugins/node-resizer.iife.js": "sha384-j/AHnY1A+bIy26gGKag/DHdPmScFdLqPzFem0tQIRQikjJnOL3JziWInWezad1aO",
+  "plugins/node-toolbar.iife.js": "sha384-3/Xy0IAF4JDEbNm1FyeYTUOc9qT+AOB986C0utfPk2I63KhCi5IDgWMZ527Uujc6",
+  "plugins/status.iife.js": "sha384-I5H9yepVfdZC8JC7Qfl9ZZp+otRcDKZqiakDw/NTCxbLdd//L8RwWe2clr3hgKX8"
+}

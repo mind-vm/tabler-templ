@@ -1,5 +1,63 @@
 # Changelog
 
+## v0.40.0
+
+Modern alerts, text contrast after WCAG 2.1 AA in every theme with a browser check, and network charts: `chart.Graph` with a star layout, pulses and a click that reaches the server through htmx. ECharts 6.1.0.
+No API breaks. Breaking (look): alerts look different everywhere `alert.Alert` renders; apps that load `themes.SignalStyles` get darker secondary text, darker signal fills and black or white text on fills, whichever reaches AA.
+
+- **Breaking (look), `alert`, a modern look (#247, #248):** one tint of the variant colour instead of Tabler's twice-mixed pastel (8 % light, 12 % dark), a border in the variant colour, larger corners, a hairline shadow, a semibold heading and the description in the alert's colour. Important alerts stay filled, with black or white text, whichever reaches AA; minor ones stay on the surface. A CSS sheet through `internal/csp`; markup and classes stay Tabler's.
+- **Breaking (look), `themes.SignalCSS`, AA contrast on every element (#249, #250):** the text on fills of every Tabler colour and gray is black or white by WCAG luminance (Tabler switches at an OKLCH lightness of 0.669, where white has about 3:1, and sets `--tblr-gray-*-fg` to the gray itself). Signal fills (filled badges, buttons, important alerts) take the dark text tone in both modes with white text. Secondary gray, the text tones in dark mode, the active page of a pagination, ribbons, the description of a price and form validation reach AA. The demo and Kontor load `SignalStyles`.
+- **New, `themes.On` and `themes.FgColors` (#250):** `On(c)` is the CSS of black or white text on the colour `c`, whichever reaches AA; it follows `light-dark()`.
+- **New, `scripts/contrast.sh`, a contrast check (#250):** starts the demo and measures every text against the ground it is painted on, in every theme, light and dark (`--pages`, `--themes`); known cases of the Tabler preview are listed with their reason. 0 failures on 660 pages.
+- **Fix, `themes.Graphite` (#250):** without its `PrimaryFg`, which gave white on near-white in dark mode.
+- **New, `chart.Graph`, a network chart (#251):** an ECharts graph on hidden axes with `GraphNode` (kind hub, group or item, Tabler colour, tooltip lines, `Href`), `GraphEdge`, `GraphPulse` (dots along a path of nodes) and layouts fixed, force and circular. `chart.StarLayout(hub, groups)` places a hub, groups on an oval and their items in fans. Hovering shows a node's neighbours; with `prefers-reduced-motion` the pulses stand still.
+- **New, `chart.ClickEvent` and `Props.ClickInput` (#252, #257):** a click on a point, slice, node or edge dispatches `kit:chart-click` (it bubbles) with the item's id; `ClickInput` names an input the id is written to first, so a form with `hx-trigger="kit:chart-click"` sends it without script.
+- **New, `chart.Graph` options (#252, #257):** `GraphEdge.Label` and `Tooltip`, `GraphPulse.Period`, `GraphProps.Curve`, `Arrows` and `Selected`. Every edge has the id `from>to`. The demo has a page `/topology` with a network and a star map whose side panel the server sends on a click (example values).
+- **Changed, ECharts 6.1.0 (#254, #255):** `versions.ECharts` 6.0.0 → 6.1.0. Apps that vendor ECharts themselves update their copy.
+
+## v0.39.0
+
+A color mode shared between apps: light, dark or auto in a cookie, so apps on other ports or subdomains of the same site show the same mode.
+No API breaks. Behaviour change: `assets.Theme` and `static.Theme` render a small script before Tabler's theme script that keeps localStorage `tabler-theme` in step with the cookie `tabler-theme` (host-only by default); `layout.ThemeToggle` and `layout.ThemeSettings` write the cookie too.
+
+- **New, `theme.Cookie`, shared color mode (#245):** `Mode(r)` (`?theme=` before the cookie), `PageTheme(r)` for `PageProps.Theme` without a flash, `Set(w, r, mode)` for apps that store the choice on the server, `Attrs()` for a custom name or a `Domain` (e.g. `example.com`, shared by its subdomains). Modes `theme.Light`, `theme.Dark`, `theme.Auto`, `theme.Valid`.
+- **New, `theme.Script` and `window.kitTheme` (#245):** at load `?theme=` wins and is written to the cookie, then the cookie, then localStorage; `kitTheme.save`, `clear` and `mode`.
+- **New, `theme.Carry` and `theme.CarryHref` (#245):** links to an app on another host (e.g. `127.0.0.1` instead of `localhost`) get the current mode as `?theme=` on click, keeping their query.
+
+## v0.38.0
+
+A new package for Flowit's node and blueprint editor, and Control Room set in IBM Plex.
+No API breaks. Behaviour change: `themes.ControlRoom` is set in IBM Plex Sans and IBM Plex Mono instead of Inter and JetBrains Mono; apps that bundle the theme's fonts fetch `theme:control-room` again (`cmd/vendor`).
+
+- **New, `flowit`, node and blueprint editor (#238, #240, #242):** Flowit's `<flowit-editor>` web component (v0.2.0, MIT), its release files embedded and served by `flowit.Handler` (no CDN, SRI from the embedded bytes). `flowit.Editor` renders it with the start document, plugins, height, blueprint mode and pin types; `Doc`, `Node`, `Edge` and `BlueprintData` with `Parse`, `ParseForm` and `Validate`. `Library()` loads the core and the plugins an editor uses on demand, `LibraryAll()` the whole bundle; plugins `LOD`, `Status` and `Layout` (auto layout with `Node.Layout`, `PlaceBefore`, `PlaceAfter`, `PlaceBelow`, `RankAt`), culling from 1000 nodes on. Texts in `kit.Messages.FlowEditor`, demo page `/flowit`.
+- **Change, `themes.ControlRoom` in IBM Plex (#243):** IBM Plex Sans for the text, IBM Plex Mono for labels and figures.
+- **New, `themes.Font` with static weights (#243):** a font with `Weights` loads `@fontsource/<Package>` with one stylesheet per weight, for families Fontsource has no variable font of; `Font.NPM`, `Font.Stylesheets`, `Font.URLs` (`Font.URL` is the first). New fonts `themes.IBMPlexSans` and `themes.IBMPlexMono` (400 to 700).
+
+## v0.37.0
+
+A dark console theme, Control Room, two new form parts (time input and repeater), a generated Markdown page per component for agents, linked field errors in the sign-in and sign-up cards, and more of the example back office "Kontor".
+No API breaks. Behaviour change: the font registration of a theme (`cdn` name `theme:<name>`) and `cmd/new -theme` use the theme's `Name`; for all existing themes this is the same as before.
+
+- **New, `themes.ControlRoom`, a dark console look (#235):** dark by default, near-black surfaces, one turquoise accent, square corners, hairlines instead of shadows, labels in uppercase monospace and tabular figures, set in Inter and JetBrains Mono (vendor entry `theme:control-room`). Selected like the other themes (`themes.ControlRoom.ApplyShell`, `themes.Find("control-room")`, `?theme-pack=control-room`, `cmd/new -theme control-room`); contrast tested to WCAG AA in light and dark.
+- **New, `form.TimeInput`, `form.TimeRange` and `form.Repeater` (#222):** a time field with steps, min and max and a 24-hour text field per locale (native `<input type="time">` without JavaScript), a range of two times, and repeatable rows with add, remove and reorder that work without JavaScript (`form.ParseRepeater` applies the buttons and enforces min and max on the server). Helpers `form.ParseTime`, `FormatTime`, `ParseTimeRange`; texts in `kit.Messages.Time` and `kit.Messages.Repeater`.
+- **New, `docs/components/*.md`, one generated page per package (#218):** import path, props tables, constants, methods, links and screenshots for every package, linked from `llms.txt`, so agents can load the documentation of one component. Generator `go run ./internal/catalog/componentmd`, checked by `TestComponentPagesUpToDate`.
+- **Fix, `blocks/auth` (#225):** the password error of `SignInForm` and the terms error of `SignUpCard` are linked to their controls (`aria-describedby`, `aria-invalid`), like the other fields.
+- **Example, `examples/admin` "Kontor" (#226, #227, #228, #232):** orders with filters, sorting and bulk status, order detail with status changes, products with form errors, customers with order history.
+
+## v0.36.0
+
+Flash messages across redirects in `blocks/shell`, a remembered language with a language menu, precompressed static files, lighter `cmd/new` apps, the first two parts of the example back office "Kontor", and three fixes that came back from an app built on the kit.
+No API breaks. Behaviour changes: `static` serves `.br`/`.gz` siblings built by `go tool static` (no runtime brotli), `themes.Head()` links the fonts of the active theme only, `Charts` no longer implies `Vendors`, and `apikeys` drops the permissions column when no key has scopes.
+
+- **New, `blocks/shell`, flash messages (#219):** `shell.SetFlash(w, r, Flash)` and `shell.TakeFlash(w, r)` carry a one-time message across a redirect in a short-lived cookie (HttpOnly, SameSite=Lax, 60 s, Secure on TLS).
+- **New, `locale`, remembered language (#220):** `locale.Lookup`, `locale.Pick(cookie, ...)` for `locale.Middleware` (cookie, then `Accept-Language`, then the first locale), `locale.SetCookie`, `locale.Switch` (POST endpoint), `Locale.Name`; `blocks/language.Menu` is a language menu without JavaScript of its own.
+- **Changed behaviour, `static` and `cmd/static`, precompressed files (#217):** `go tool static` writes `.br` and `.gz` next to text files where gzip saves at least 10 %; `-compress` writes only these; `-check` also fails on a missing, stale or orphaned sibling. `static` serves br, then gzip, then identity, with an ETag per encoding, and no longer links the brotli encoder. Run `go tool static -compress` once after upgrading.
+- **Changed behaviour, `themes` and `cmd/new` (#221):** `themes.Head()` no longer links the font stylesheets of all themes; the theme script adds them when a theme is applied. `assets.Head`, `static.Head` and `static.Stylesheets`: `Charts` no longer implies `Vendors`. Apps from `cmd/new` load ECharts only on chart pages and make no failed font requests with `-self-host`.
+- **Fix, `cmd/static -dir` (#231):** reads every text file in the directory, not only templates and scripts, so icons named in config files (HCL, YAML, JSON) are kept.
+- **Fix, `blocks/apikeys` (#230):** no empty permissions column when no key has scopes.
+- **Fix, `cmd/new` (#229):** the delete confirmation in the starter uses `data-kit-confirm` instead of an inline handler, so it works under the strict CSP.
+- **Example, `examples/admin` "Kontor" (#223, #224):** the skeleton of a back office (SQLite, sqlc, seed, shell frame) with sign-in via authit, sessions, roles and the language menu.
+
 ## v0.35.0
 
 Page metadata (`meta`), accessible links between a form field and its hint and error, an assistant with attachments,

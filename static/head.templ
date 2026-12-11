@@ -2,6 +2,7 @@ package static
 
 import (
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/theme"
 	"github.com/mind-vm/tabler-templ/assets"
 	"github.com/mind-vm/tabler-templ/chart"
 )
@@ -67,8 +68,9 @@ templ Kit(files *Files) {
 	}
 }
 
-// Theme is assets.Theme served from files: Tabler's theme script; put it in Head, after the stylesheets.
+// Theme is assets.Theme served from files: theme.Script and Tabler's theme script; put it in Head, after the stylesheets.
 templ Theme(files *Files) {
+	@theme.Script()
 	@script(files.URL(CoreDir + "js/tabler-theme.min.js"))
 }
 

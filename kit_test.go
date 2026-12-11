@@ -207,9 +207,11 @@ func TestTabler17Variants(t *testing.T) {
 	assert.Equal(t, `<span class="badge badge-sm bg-blue text-blue-fg badge-notification badge-pill">1</span>`,
 		render(t, ctx, mit(badge.Badge(badge.Props{Color: "blue", Size: badge.SizeSmall, Notification: true, Pill: true}), "1")))
 
+	// The alert's sheet renders once before the first alert of a page; the markup after it is Tabler's.
 	h = render(t, ctx, mit(alert.Alert(alert.Props{Variant: alert.VariantDanger, Important: true, Title: "T", Dismissible: true}), "d"))
+	h = h[strings.Index(h, "<div"):]
 	assert.Equal(t, `<div class="alert alert-important alert-danger alert-dismissible" role="alert"><div class="alert-icon"><i class="ti ti-alert-circle icon alert-icon" aria-hidden="true"></i></div><div><h3 class="alert-heading">T</h3><div class="alert-description">d</div></div><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>`, h)
-	assert.NotContains(t, render(t, ctx, alert.Alert(alert.Props{NoIcon: true})), "alert-icon")
+	assert.NotContains(t, render(t, ctx, alert.Alert(alert.Props{NoIcon: true})), `class="alert-icon"`)
 
 	href := func(n int) string { return "#" }
 	h = render(t, ctx, pagination.Pagination(pagination.Props{Page: 1, Pages: 5, Href: href, Text: true, FirstLast: true}))

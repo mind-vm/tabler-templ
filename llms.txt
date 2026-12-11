@@ -111,6 +111,7 @@ Package [htmx](htmx) is opt-in. The page needs `@htmx.Library()` in `<head>` and
 ## Themes
 
 - Tabler's settings ([theme](theme)): `theme.Settings{Primary, Base, Font, Radius}` become `data-bs-theme-*` on `<html>`; set `Appearance` on `layout.PageProps`/`shell.Props` and load `assets.Props{Themes: true}`. Dark mode: `Theme: "dark"`, `layout.ThemeToggle`.
+- Shared color mode: a cookie `tabler-theme` (`light`, `dark`, `auto`) that `assets.Theme()`/`static.Theme()` keep in step with `layout.ThemeToggle` in the browser (host-only by default: shared by all ports of a host). Server: `ck := theme.Cookie{Domain: "example.com"}` (zero value is fine; `Domain` shares it between subdomains), `props.Theme = ck.PageTheme(r)` (`?theme=` before the cookie; `ck.Mode(r)` also returns `auto`), `props.HTMLAttributes = ck.Attrs()` when name or domain are set, `ck.Set(w, r, mode)` to save on the server. Links to an app on another host (`127.0.0.1` vs `localhost`) get `theme.Carry()` attributes (`data-kit-theme-carry`): the click appends `?theme=<mode>`.
 - User choice: `layout.ThemeSettings` (offcanvas panel; `Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}`), saved in the browser and applied by `assets.Theme()` before paint.
 - Ready-made looks ([themes](themes)): `themes.Rose.Apply(&props)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing`); `Fixed()` for apps whose users do not switch. A theme only sets Tabler custom properties, markup stays Tabler's. Own theme: a `themes.Theme` value. Names are listed at the end of the generated section.
 - Everything else: override `--tblr-*` in your own stylesheet after Tabler, or pass `Class`.
@@ -139,6 +140,7 @@ Plugin packages wrap JavaScript libraries Tabler uses: [datepicker](datepicker),
 - Each loads its library from jsDelivr (`cdn.URL`, versions in [versions/versions.go](versions/versions.go)) with `Library()` in the `<head>` before Tabler's CSS and script, where the package has one.
 - Each renders a small start script once per page (`internal/plugin.Start`) that runs on DOM ready and again on content swapped in by htmx; it skips elements marked `data-kit-ready`. The script carries the CSP nonce.
 - Plugins whose files you serve yourself: register them with `cdn.Register`, download with `cmd/vendor` (`cdn.Groups()` lists groups).
+- [flowit](flowit) (node and graph editor, blueprint mode): Flowit is not on a CDN, its files are embedded. Mount `mux.Handle("GET "+flowit.Prefix, flowit.Handler())`, put `@flowit.Library()` in the `<head>` after Tabler's CSS (the script loads with `defer`), render `@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard})` in a form and read it back with `flowit.ParseForm(r, "flow")` (`ErrEmpty`, `ErrVersion`, `ErrInvalid`). Height is `Props.Height`, never `style=`.
 - Charts: [chart](chart) (ECharts, needs `assets.Props{Charts: true}`) and [chart/svg](chart/svg) (bar, line, area, pie, donut, gauge as server-rendered SVG, no JavaScript).
 
 ## Page metadata
@@ -168,7 +170,7 @@ package with props, types and doc comments (index: [docs/components/index.md](do
 
 Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status per entry in [ROADMAP.md](ROADMAP.md)).
 
-### Component and support packages (91)
+### Component and support packages (93)
 
 - [`accordion`](accordion) ([page](docs/components/accordion.md)) templ: Accordion.
 - [`alert`](alert) ([page](docs/components/alert.md)) templ: Action, Alert, Link, List.
@@ -181,7 +183,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`card`](card) ([page](docs/components/card.md)) templ: Actions, Body, Button, Card, Code, Cover, Dropdown, Footer, Header, Image, Meta, Overlay, … (+4). Go: Classes.
 - [`carousel`](carousel) ([page](docs/components/carousel.md)) templ: Carousel.
 - [`cdn`](cdn) ([page](docs/components/cdn.md)): cdn is where the browser loads Tabler, its icons, ECharts, the plugins and the theme fonts from: npm packages on jsDelivr by default, or the app's …. Go: Groups, Register, Registered, URL.
-- [`chart`](chart) ([page](docs/components/chart.md)) templ: Chart, Library, Radial, Script. Go: Gauge, LibraryURL, Number, RawProps, Toggle.
+- [`chart`](chart) ([page](docs/components/chart.md)) templ: Chart, Graph, Library, Radial, Script. Go: Gauge, LibraryURL, Number, RawProps, StarLayout, Toggle.
 - [`chat`](chat) ([page](docs/components/chat.md)) templ: Bubble, Chat, Message, ScrollAnchor, ScrollScript, Typing.
 - [`clipboard`](clipboard) ([page](docs/components/clipboard.md)) templ: Button.
 - [`colorpicker`](colorpicker) ([page](docs/components/colorpicker.md)) templ: Input, Library, Script. Go: LibraryURL, StylesheetURL.
@@ -198,6 +200,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`dropzone`](dropzone) ([page](docs/components/dropzone.md)) templ: Dropzone, Library, Script. Go: LibraryURL, StylesheetURL.
 - [`empty`](empty) ([page](docs/components/empty.md)) templ: Empty.
 - [`flag`](flag) ([page](docs/components/flag.md)) templ: Flag.
+- [`flowit`](flowit) ([page](docs/components/flowit.md)): flowit draws a node and graph editor with Flowit (github.com/mind-vm/flowit), a small dependency-free web component: nodes with handles, edges, zoom …. templ: Editor, Library, LibraryAll. Go: BlueprintNode, BundleURL, DefaultNode, FS, Handler, Integrity, Parse, ParseBlueprintData, ParseForm, PluginURL, RankAt, ScriptURL, … (+1).
 - [`form`](form) ([page](docs/components/form.md)) templ: Addon, AddonButton, AddonLink, Check, CheckInput, ColorCheck, Combobox, ComboboxGroup, ComboboxOption, ComboboxScript, Datalist, Feedback, … (+25). Go: FormatTime, ParseRepeater, ParseTime, ParseTimeRange, RowBlank.
 - [`hovergallery`](hovergallery) ([page](docs/components/hovergallery.md)) templ: Gallery.
 - [`htmx`](htmx) ([page](docs/components/htmx.md)): htmx is the kit's support for htmx (https://htmx.org): it loads htmx (Library), sets up the page's client (Setup: toasts, a dialog, …. templ: DialogBody, DialogClose, DialogFooter, DialogHeader, Library, SSE, Setup. Go: CheckRoutes, CheckSelectors, CloseDialog, Error, ErrorLog, Fail, FullPage, ID, Is, IsHTMX, LibraryURL, LocalPath, … (+19).
@@ -250,7 +253,8 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`switchicon`](switchicon) ([page](docs/components/switchicon.md)) templ: SwitchIcon.
 - [`table`](table) ([page](docs/components/table.md)) templ: Empty, SelectCheck, SortHeader, SortLink, Table. Go: AriaSort, Classes.
 - [`tag`](tag) ([page](docs/components/tag.md)) templ: List, Tag.
-- [`themes`](themes) ([page](docs/components/themes.md)): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, Section, SignalCSS, Tailwind, TailwindGrays.
+- [`theme`](theme) ([page](docs/components/theme.md)): theme holds Tabler's theme settings: the accent color, the gray base, the font and the corner radius. templ: Script. Go: Carry, CarryHref, Valid.
+- [`themes`](themes) ([page](docs/components/themes.md)): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, On, Section, SignalCSS, Tailwind, TailwindGrays.
 - [`timeline`](timeline) ([page](docs/components/timeline.md)) templ: Event, Timeline.
 - [`toast`](toast) ([page](docs/components/toast.md)) templ: Container, Toast. Go: Dismiss, Trigger.
 - [`tooltip`](tooltip) ([page](docs/components/tooltip.md)): tooltip adds Tabler (Bootstrap) tooltips to any element: spread the attributes on it, e.g. Go: Attrs, HTML.
@@ -322,6 +326,6 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 
 ### Ready-made themes (`themes.All`)
 
-Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade. Apply with `themes.<Name>.Apply(&layout.PageProps)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing` for the others); `themes.Find(name)` looks one up.
+Tabler, Zinc, Slate, Ocean, Forest, Paper, Rose, Violet, Amber, Emerald, Graphite, Sunset, Midnight, Arcade, ControlRoom. Apply with `themes.<Name>.Apply(&layout.PageProps)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing` for the others); `themes.Find(name)` looks one up.
 
 <!-- END GENERATED: packages -->

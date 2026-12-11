@@ -49,16 +49,21 @@ func (p page) explanation() (pattern, bool) {
 	return patternOf(p.Key)
 }
 
-func (a *App) fontURL(f themes.Font) string {
-	return a.files.URL("npm/@fontsource-variable/" + f.Package + "@" + themes.FontsVersion + "/index.css")
+// fontURLs are the stylesheets of one font in the bundle (a static font has one per weight).
+func (a *App) fontURLs(f themes.Font) []string {
+	var us []string
+	for _, s := range f.Stylesheets() {
+		us = append(us, a.files.URL("npm/"+f.NPM()+"@"+themes.FontsVersion+"/"+s))
+	}
+	return us
 }
 
-// fontURLs are the font stylesheets of each theme, for the switcher.
-func (a *App) fontURLs() map[string][]string {
+// themeFontURLs are the font stylesheets of each theme, for the switcher.
+func (a *App) themeFontURLs() map[string][]string {
 	m := map[string][]string{}
 	for _, t := range themes.All {
 		for _, f := range fontsOf(t) {
-			m[themeName(t)] = append(m[themeName(t)], a.fontURL(f))
+			m[themeName(t)] = append(m[themeName(t)], a.fontURLs(f)...)
 		}
 	}
 	return m
@@ -83,7 +88,9 @@ templ (a *App) head(p page) {
 	@static.Head(a.files, assets.Props{Themes: true})
 	if t, ok := themeNamed(p.theme); ok {
 		for _, f := range fontsOf(t) {
-			<link rel="stylesheet" href={ a.fontURL(f) } data-ref-font/>
+			for _, u := range a.fontURLs(f) {
+				<link rel="stylesheet" href={ u } data-ref-font/>
+			}
 		}
 	}
 	if p.withHTMX {
@@ -94,7 +101,7 @@ templ (a *App) head(p page) {
 	<link rel="icon" href="data:,"/>
 	@themes.Styles()
 	@themes.SignalStyles()
-	@inlineScript(themeScript(p.theme, a.fontURLs()))
+	@inlineScript(themeScript(p.theme, a.themeFontURLs()))
 	<link rel="stylesheet" href={ a.files.URL("reference.css") }/>
 }
 

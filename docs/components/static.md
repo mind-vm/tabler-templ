@@ -62,7 +62,7 @@ Scripts is assets.Scripts served from files: Tabler's script; put it at the end 
 func Theme(files *Files) templ.Component
 ```
 
-Theme is assets.Theme served from files: Tabler's theme script; put it in Head, after the stylesheets.
+Theme is assets.Theme served from files: theme.Script and Tabler's theme script; put it in Head, after the stylesheets.
 
 ## Types
 

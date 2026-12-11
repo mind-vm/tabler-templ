@@ -38,7 +38,8 @@ Browser checks need Node and a Chromium for Playwright (`CHROMIUM=/path/to/chrom
 
 - `scripts/screenshots.sh` starts the demo and takes the screenshots in `docs/screenshots/pages.txt` (`--all`: every rebuilt page).
 - `node scripts/screenshots/compare-all.mjs http://localhost:8080 http://localhost:8081` compares every rebuilt demo page with the Tabler preview; `compare.mjs` and `crop.mjs` look at one page.
-- `scripts/reference.sh` checks the reference app at desktop and phone width: no sideways scroll, no browser errors, nothing loaded from outside. Other scripts in `scripts/screenshots/*.mjs` cover single behaviours (sidebar, command palette, combobox, chat scroll, shell boost, MCP app).
+- `scripts/reference.sh` checks the reference app at desktop and phone width: no sideways scroll, no browser errors, nothing loaded from outside. Other scripts in `scripts/screenshots/*.mjs` cover single behaviours (sidebar, command palette, combobox, chat scroll, shell boost, MCP app, theme cookie across two demo instances).
+- `scripts/contrast.sh` checks the text contrast of the demo after WCAG 2.1 AA in every theme, light and dark (`contrast.mjs`: every text against the ground it is painted on; `--pages`, `--themes`). Run it after a change to colours, a theme or `themes.SignalCSS`; known cases of the Tabler preview are listed in the script with their reason.
 - When a change alters a component's look, check the demo page against the Tabler original this way; unit tests cannot see it.
 
 ## Rules for code

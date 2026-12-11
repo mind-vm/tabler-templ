@@ -46,6 +46,7 @@ templ Alert(props ...Props) {
 		p.Icon = kit.Or(p.Icon, DefaultIcons[p.Variant])
 		p.CloseLabel = kit.Or(p.CloseLabel, kit.T(ctx).Close)
 	}}
+	@styles
 	<div
 		class={ kit.Classes("alert", kit.If(p.Important, "alert-important"), kit.If(p.Minor, "alert-minor"), "alert-"+string(p.Variant), kit.If(p.Dismissible, "alert-dismissible"), p.Class) }
 		if !kit.Has(p.Attributes, "role") {

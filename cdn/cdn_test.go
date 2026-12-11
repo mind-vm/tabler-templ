@@ -17,6 +17,7 @@ import (
 	"github.com/mind-vm/tabler-templ/datatable"
 	"github.com/mind-vm/tabler-templ/datepicker"
 	"github.com/mind-vm/tabler-templ/dropzone"
+	"github.com/mind-vm/tabler-templ/flowit"
 	"github.com/mind-vm/tabler-templ/icon"
 	"github.com/mind-vm/tabler-templ/inputmask"
 	"github.com/mind-vm/tabler-templ/lightbox"
@@ -46,7 +47,7 @@ func TestSelfHosted(t *testing.T) {
 		chart.Library(), calendar.Library(), colorpicker.Library(), datatable.Library(), datepicker.Library(),
 		dropzone.Library(), inputmask.Library(), lightbox.Library(), mapview.Library(), player.Library(),
 		rangeslider.Library(), rating.Library(), selectbox.Library(), signature.Library(), sortable.Library(),
-		tour.Library(), vectormap.Library("world", "europe"), wysiwyg.Library(), marketing.TypedLibrary(), motion.Library(),
+		tour.Library(), vectormap.Library("world", "europe"), wysiwyg.Library(), marketing.TypedLibrary(), motion.Library(), flowit.Library(),
 		player.Player(player.Props{ID: "v", Src: "/movie.mp4"}),
 		mapview.Map(mapview.Props{ID: "m"}),
 	)
