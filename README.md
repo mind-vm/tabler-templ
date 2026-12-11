@@ -1234,7 +1234,7 @@ MIT, see [LICENSE](LICENSE). Tabler and the Tabler icons (also MIT) are not part
 
 The `chart` package (and everything built on it: `blocks/metric`'s gauge, the chart block of
 `blocks/assistant`, `assets.Props{Charts: true}`, `chart` in `cmd/vendor`, `cmd/new` with charts) loads
-**Apache ECharts** (`versions.ECharts`, now 6.0.0) under the **Apache License 2.0**: free for any use,
+**Apache ECharts** (`versions.ECharts`, now 6.1.0) under the **Apache License 2.0**: free for any use,
 commercial included, with no revenue limit. `cmd/vendor` and `-self-host` copy ECharts into the app; keep its
 `LICENSE` and `NOTICE` files with it.
 
