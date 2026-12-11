@@ -131,6 +131,7 @@ func TestPage(t *testing.T) {
 	assert.Equal(t, "sse", got["runner"]["transport"])
 	assert.Equal(t, pathRuns, got["runner"]["startUrl"])
 	assert.Equal(t, pathRuns+"stream", got["runner"]["url"])
+	assert.Equal(t, pathRuns+"{runId}/{cmd}", got["runner"]["controlUrl"], "stop, step and resume go to the engine's back channel")
 	assert.NotEmpty(t, got["blueprint"]["palette"])
 }
 

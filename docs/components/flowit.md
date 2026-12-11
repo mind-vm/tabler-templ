@@ -254,13 +254,14 @@ Constants: `ReconnectCancel`, `ReconnectDelete`, `ReconnectPalette`.
 
 ### RunnerOptions
 
-RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.PluginOptions[Runner]. Options that are functions (control, a transport of one's own) need a page script. Over SSE Flowit 0.5.0's runner names the run itself (runId) and, with StartURL, creates it first by POST {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the query of URL. Stop works without a script (the stream is closed, the server stops the run); step and resume need control, a function the page gives the runner (see examples/flowrun).
+RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.PluginOptions[Runner]. Options that are functions (control, a transport of one's own) need a page script. Over SSE the runner names the run itself (runId) and, with StartURL, creates it first by POST {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the query of URL. With ControlURL (Flowit 0.5.1) it posts stop, step and resume there, so all three work without a script; without it only stop does (the stream is closed, the server stops the run).
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `Transport` | `string` | TransportLocal (default), TransportSSE or TransportWebSocket |
 | `URL` | `string` | the stream (SSE) or socket (WebSocket) address |
 | `StartURL` | `string` | SSE only: create the run by POST here first |
+| `ControlURL` | `string` | SSE only: POST stop, step and resume here; {runId} and {cmd} are replaced |
 | `LockWhileRunning` | `bool` | read-only while a run lasts |
 | `KeepStatus` | `bool` | keep the status of the last run when a new one starts (clearOnRun false) |
 | `OutputBadge` | `bool` | the output values as a badge on each finished node |
@@ -290,7 +291,7 @@ Viewport is the pan and zoom of the canvas.
 - `func ParseForm(r *http.Request, name string) (Doc, error)`: ParseForm reads and validates the document in the form field name (Props.Name) of the request.
 - `func PluginURL(p Plugin) string`: PluginURL is the address of the file of a plugin (plugins/<name>.iife.js).
 - `func RankAt(n int) any`: RankAt is the value of NodeLayout.Rank for a fixed rank n (from 0).
-- `func RunnerSSE(base string) RunnerOptions`: RunnerSSE are the options for a server that serves SSE runs the way Flowit's Go engine does under base ("/runs/"): POST base to create a run, GET base+"stream" to stream it.
+- `func RunnerSSE(base string) RunnerOptions`: RunnerSSE are the options for a server that serves SSE runs the way Flowit's Go engine does under base ("/runs/"): POST base to create a run, GET base+"stream" to stream it, POST base+"{runId}/{cmd}" to stop, step or resume it.
 - `func ScriptURL() string`: ScriptURL is the address of flowit.core.iife.js, the script Library loads.
 - `func StylesheetURL() string`: StylesheetURL is the address of flowit.css.
 - `func SubflowNode(id string, x, y float64, flowID, label string) Node`: SubflowNode is a node of type "subflow" (plugin Subflows) that opens the document flowID; the editor gets it from the page's el.subflowResolver.
