@@ -322,6 +322,8 @@ const chartJS = `(function () {
 		thousands: function (v) { return Number(v).toLocaleString('en-US'); },
 		'suffix-k': function (v) { return v + 'K'; },
 		percent: function (v) { return v + '%'; },
+		// graph is the tooltip of a graph node (its tip, escaped HTML made in Go); edges have none.
+		graph: function (p) { return p.dataType === 'node' && p.data && p.data.tip || ''; },
 		// timeline draws a range [start, end] on row value(0), for the timeline chart type.
 		timeline: function (params, api) {
 			var row = api.value(0), s = api.coord([api.value(1), row]), e = api.coord([api.value(2), row]);
@@ -456,7 +458,11 @@ const chartJS = `(function () {
 			if (f == null || typeof f === 'function') set(o, path, withUnit(f, d.unit.text, d.number));
 		});
 		fitLabels(o);
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) o.animation = false;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			o.animation = false;
+			// moving pulses (lines with an effect) stand still
+			[].concat(o.series || []).forEach(function (s) { if (s && s.effect) s.effect.show = false; });
+		}
 		return o;
 	}
 	// fitLabels gives the axis labels the page's font: ECharts measures a label for containLabel in
@@ -509,6 +515,8 @@ const chartJS = `(function () {
 		var d = data(el);
 		var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas', locale: calendar(d.locale) });
 		c.setOption(option(el));
+		// A graph node with an href navigates there.
+		c.on('click', function (p) { if (p.dataType === 'node' && p.data && p.data.href) window.location.assign(p.data.href); });
 		el.tablerResize = new ResizeObserver(function () { c.resize(); });
 		el.tablerResize.observe(el);
 		if (d.group) { c.group = d.group; echarts.connect(d.group); }
