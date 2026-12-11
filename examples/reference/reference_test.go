@@ -623,8 +623,10 @@ func TestGS15_ThemeInOnePlace(t *testing.T) {
 	}
 	assert.Contains(t, body, `<option value="graphite" selected>`)
 	for _, f := range themeFonts() {
-		got, _ := c.get(c.app.files.URL("npm/@fontsource-variable/" + f.Package + "@" + themes.FontsVersion + "/index.css"))
-		assert.Equal(t, http.StatusOK, got, f.Package)
+		for _, u := range c.app.fontURLs(f) {
+			got, _ := c.get(u)
+			assert.Equal(t, http.StatusOK, got, u)
+		}
 	}
 	got, _ := c.get(c.app.files.URL("core/css/tabler-themes.min.css"))
 	assert.Equal(t, http.StatusOK, got)
