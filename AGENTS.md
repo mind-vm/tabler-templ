@@ -32,13 +32,14 @@ go vet ./...
 go test ./...                          # full suite, includes the slow examples/reference tests
 ```
 
-CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver` and `examples/admin`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite. For `examples/admin` also run locally: `go tool templ generate && go tool sqlc generate && git diff --exit-code .` and `scripts/admin.sh` (browser check; its README is the guide).
+CI (`.github/workflows/build.yml`) builds, vets, checks the generated templ files, runs `go test -short ./...` and, in `examples/mcpserver` and `examples/admin`, `go vet ./... && go test ./...`. GitHub Actions only builds; the full suite runs locally. `-short` skips the slow `examples/reference` suite. For `examples/admin` also run locally: `go tool templ generate && go tool sqlc generate && git diff --exit-code .` and `scripts/admin.sh` (browser check at desktop and phone width, German and English, with a fixed `-today`; it refreshes `examples/admin/docs/screenshots`; the example's README is the guide, its "Checks" section lists all of them).
 
 Browser checks need Node and a Chromium for Playwright (`CHROMIUM=/path/to/chrome`; the only place that uses Node):
 
 - `scripts/screenshots.sh` starts the demo and takes the screenshots in `docs/screenshots/pages.txt` (`--all`: every rebuilt page).
 - `node scripts/screenshots/compare-all.mjs http://localhost:8080 http://localhost:8081` compares every rebuilt demo page with the Tabler preview; `compare.mjs` and `crop.mjs` look at one page.
-- `scripts/reference.sh` checks the reference app at desktop and phone width: no sideways scroll, no browser errors, nothing loaded from outside. Other scripts in `scripts/screenshots/*.mjs` cover single behaviours (sidebar, command palette, combobox, chat scroll, shell boost, MCP app).
+- `scripts/reference.sh` checks the reference app at desktop and phone width: no sideways scroll, no browser errors, nothing loaded from outside. Other scripts in `scripts/screenshots/*.mjs` cover single behaviours (sidebar, command palette, combobox, chat scroll, shell boost, MCP app, theme cookie across two demo instances).
+- `scripts/contrast.sh` checks the text contrast of the demo after WCAG 2.1 AA in every theme, light and dark (`contrast.mjs`: every text against the ground it is painted on; `--pages`, `--themes`). Run it after a change to colours, a theme or `themes.SignalCSS`; known cases of the Tabler preview are listed in the script with their reason.
 - When a change alters a component's look, check the demo page against the Tabler original this way; unit tests cannot see it.
 
 ## Rules for code

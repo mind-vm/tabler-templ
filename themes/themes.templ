@@ -32,7 +32,9 @@ templ Head(ts ...Theme) {
 		for _, f := range t.fonts() {
 			if !all && !seen[f.Package] {
 				{{ seen[f.Package] = true }}
-				<link rel="stylesheet" href={ f.URL() }/>
+				for _, u := range f.URLs() {
+					<link rel="stylesheet" href={ u }/>
+				}
 			}
 		}
 		{{ css.WriteString(t.CSS()) }}
@@ -48,7 +50,9 @@ templ Head(ts ...Theme) {
 // fontLinks links the font stylesheets of one theme.
 templ fontLinks(t Theme) {
 	for _, f := range t.fonts() {
-		<link rel="stylesheet" href={ f.URL() }/>
+		for _, u := range f.URLs() {
+			<link rel="stylesheet" href={ u }/>
+		}
 	}
 }
 
@@ -57,7 +61,7 @@ func fontMap(ts []Theme) string {
 	m := map[string][]string{}
 	for _, t := range ts {
 		for _, f := range t.fonts() {
-			m[t.Name] = append(m[t.Name], f.URL())
+			m[t.Name] = append(m[t.Name], f.URLs()...)
 		}
 	}
 	b, _ := json.Marshal(m)
@@ -129,7 +133,9 @@ func (t Theme) head(prev templ.Component) templ.Component {
 
 templ fixedHead(t Theme) {
 	for _, f := range t.fonts() {
-		<link rel="stylesheet" href={ f.URL() }/>
+		for _, u := range f.URLs() {
+			<link rel="stylesheet" href={ u }/>
+		}
 	}
 	if csp.External() {
 		@Styles()

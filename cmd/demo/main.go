@@ -108,12 +108,14 @@ func handler() http.Handler {
 	mcpappdemo.Register(mux)
 	reference.Register(mux)
 	motionRoutes(mux)
+	flowitRoutes(mux)
 	gameRoutes(mux)
 	soundRoutes(mux)
 	commandRoutes(mux)
 	comboboxRoutes(mux)
 	apikeysRoutes(mux)
 	formRowsRoutes(mux)
+	topologyRoutes(mux)
 	if vendorDir != "" {
 		mux.Handle("GET /npm/", http.StripPrefix("/npm/", http.FileServer(http.Dir(vendorDir))))
 	}

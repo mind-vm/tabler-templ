@@ -4,6 +4,14 @@
 // layout.ThemeSettings lets users change them in the browser.
 //
 //	layout.PageProps{Appearance: theme.Settings{Primary: theme.Teal, Font: theme.Serif, Radius: theme.Radius2}}
+//
+// Cookie shares the color mode (light, dark, auto) between apps on other ports or subdomains: the browser
+// script (part of assets.Theme and static.Theme) writes it, Cookie.Mode reads it on the server so the first
+// paint is right, and Carry marks links to apps on another host that pass the mode as ?theme=.
+//
+//	ck := theme.Cookie{Domain: "example.com"} // zero value: cookie "tabler-theme", host-only
+//	props.Theme = ck.PageTheme(r)             // ?theme= before the cookie; "" for auto
+//	props.HTMLAttributes = ck.Attrs()         // name and domain for the script
 package theme
 
 import "github.com/a-h/templ"

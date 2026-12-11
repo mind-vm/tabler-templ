@@ -138,7 +138,7 @@ ThemeSettings is Tabler's theme panel: a floating button and an offcanvas where 
 func ThemeToggle(p ThemeToggleProps) templ.Component
 ```
 
-ThemeToggle switches between light and dark mode. With JavaScript it switches in the browser without a reload (ThemeToggleScript): it sets data-bs-theme on <html> and saves the choice where Tabler's theme script reads it (localStorage tabler-theme). The links (?theme=, keeping the page's other query parameters when URL is set) are the fallback, read by Tabler's theme script or handled by the app.
+ThemeToggle switches between light and dark mode. With JavaScript it switches in the browser without a reload (ThemeToggleScript): it sets data-bs-theme on <html> and saves the choice where Tabler's theme script reads it (localStorage tabler-theme) and in the theme cookie (theme.Cookie). The links (?theme=, keeping the page's other query parameters when URL is set) are the fallback, read by Tabler's theme script or handled by the app.
 
 ### ThemeToggleScript
 

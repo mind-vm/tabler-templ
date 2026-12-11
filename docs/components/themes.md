@@ -55,14 +55,15 @@ Styles is the CSS of all themes as one of the kit's sheets: inline once per page
 
 ### Font
 
-Font is a web font from Fontsource (@fontsource-variable/<Package>), loaded from cdn.Base (jsDelivr or the app's own copy).
+Font is a web font from Fontsource, loaded from cdn.Base (jsDelivr or the app's own copy): the variable font @fontsource-variable/<Package>, or with Weights the static font @fontsource/<Package> in those weights, for families Fontsource has no variable font of.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `Family` | `string` | the CSS family, e.g. "Inter Variable" |
 | `Package` | `string` | e.g. "inter" |
+| `Weights` | `[]int` | static weights, e.g. 400, 600; empty for a variable font |
 
-Methods: `URL`.
+Methods: `NPM`, `Stylesheets`, `URL`, `URLs`.
 
 ### Marking
 
@@ -130,6 +131,7 @@ Tier is a medal or rarity colour of the game blocks (package blocks/game): gold,
 
 - `func Contrast(fg, bg string) float64`: Contrast is the contrast ratio of two colours (#rrggbb) after WCAG 2.1, from 1 to 21.
 - `func Find(name string) (Theme, bool)`: Find returns the theme with that name ("" or "tabler" is Tabler's own look).
+- `func On(c string) string`: On is the text colour on a fill of the CSS colour c: black or white, whichever reaches AA.
 - `func Section(ts ...Theme) layout.ThemeSection`: Section is the panel section where users pick a theme (layout.ThemeSettingsProps.Sections); picking one also sets the accent color, base, font and radius it brings, which the user can still change after.
 - `func SignalCSS() string`: SignalCSS sets the signal colours and makes Tabler's coloured text use their dark tones: pills (bg-*-lt), statuses, text-*, alerts, filled badges and buttons.
 - `func Tailwind(name string, shade int) string`: Tailwind is a color of Tailwind CSS's palettes, e.g.

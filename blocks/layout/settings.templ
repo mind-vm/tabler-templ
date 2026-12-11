@@ -186,7 +186,10 @@ const themeSettingsJS = `function (root) {
 			hide(cfg.sidebarOnly, !vertical);
 			hide(cfg.navbarOnly, vertical);
 		}
-		function set(key, value) { apply(key, value); store.set('tabler-' + key, value); url.searchParams.set(key, value); }
+		function set(key, value) {
+			apply(key, value); store.set('tabler-' + key, value); url.searchParams.set(key, value);
+			if (key === 'theme' && window.kitTheme) window.kitTheme.save(value);
+		}
 		function matches(values) { return Object.keys(values).every(function (k) { return current(k) === values[k]; }); }
 		function check() {
 			Object.keys(defaults).forEach(function (key) {
@@ -211,6 +214,7 @@ const themeSettingsJS = `function (root) {
 		});
 		form.querySelector('[data-theme-reset]').addEventListener('click', function () {
 			Object.keys(defaults).forEach(function (key) { apply(key, defaults[key]); store.remove('tabler-' + key); url.searchParams.delete(key); });
+			if (window.kitTheme) window.kitTheme.clear();
 			check();
 			window.dispatchEvent(new Event('resize'));
 			history.pushState({}, '', url);

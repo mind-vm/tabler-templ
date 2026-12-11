@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"net/http"
+	"strings"
 
 	"github.com/mind-vm/tabler-templ/badge"
 	"github.com/mind-vm/tabler-templ/blocks/layout"
@@ -42,7 +43,7 @@ func themeName(t themes.Theme) string {
 }
 
 func themeCode(t themes.Theme) string {
-	return "themes." + t.Label + ".Apply(&props)"
+	return "themes." + strings.ReplaceAll(t.Label, " ", "") + ".Apply(&props)"
 }
 
 templ themesPage() {

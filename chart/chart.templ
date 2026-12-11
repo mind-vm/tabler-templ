@@ -175,6 +175,10 @@ type Props struct {
 	// SelectionFrom to SelectionTo (Unix milliseconds) at first.
 	BrushTarget                string
 	SelectionFrom, SelectionTo float64
+	// ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a
+	// point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is
+	// dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script.
+	ClickInput string
 	// Options are ECharts options merged over the built ones (maps merge key by key; a list, such as
 	// series or yAxis, replaces the built one).
 	Options map[string]any
@@ -295,6 +299,11 @@ func Gauge(g GaugeOptions) map[string]any {
 	}
 }
 
+// ClickEvent is dispatched on a chart's element (it bubbles) when a point, slice, node or edge is
+// clicked; its detail is {id, name, dataType, seriesId, seriesType}: id is the item's data id (a
+// GraphNode's ID, "from>to" for a GraphEdge), else its name.
+const ClickEvent = "kit:chart-click"
+
 // Toggle makes an element, e.g. a legend.Legend with Button, show and hide a serie of the chart with
 // that ID; it also toggles legend-off on the element.
 func Toggle(id, serie string) templ.Attributes {
@@ -322,6 +331,8 @@ const chartJS = `(function () {
 		thousands: function (v) { return Number(v).toLocaleString('en-US'); },
 		'suffix-k': function (v) { return v + 'K'; },
 		percent: function (v) { return v + '%'; },
+		// graph is the tooltip of a graph node or edge (its tip, escaped HTML made in Go); an edge without one shows none.
+		graph: function (p) { return p.data && p.data.tip || ''; },
 		// timeline draws a range [start, end] on row value(0), for the timeline chart type.
 		timeline: function (params, api) {
 			var row = api.value(0), s = api.coord([api.value(1), row]), e = api.coord([api.value(2), row]);
@@ -456,7 +467,11 @@ const chartJS = `(function () {
 			if (f == null || typeof f === 'function') set(o, path, withUnit(f, d.unit.text, d.number));
 		});
 		fitLabels(o);
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) o.animation = false;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			o.animation = false;
+			// moving pulses (lines with an effect) stand still
+			[].concat(o.series || []).forEach(function (s) { if (s && s.effect) s.effect.show = false; });
+		}
 		return o;
 	}
 	// fitLabels gives the axis labels the page's font: ECharts measures a label for containLabel in
@@ -509,6 +524,16 @@ const chartJS = `(function () {
 		var d = data(el);
 		var c = el.tablerChart = echarts.init(el, null, { renderer: 'canvas', locale: calendar(d.locale) });
 		c.setOption(option(el));
+		// A click writes the item's id to Props.ClickInput and dispatches ClickEvent; a graph node with an
+		// href navigates there.
+		c.on('click', function (p) {
+			var id = p.data && p.data.id != null ? String(p.data.id) : String(p.name || '');
+			var input = d.click && document.getElementById(d.click);
+			if (input) input.value = id;
+			el.dispatchEvent(new CustomEvent('kit:chart-click', { bubbles: true, detail: {
+				id: id, name: String(p.name || ''), dataType: p.dataType || '', seriesId: p.seriesId || '', seriesType: p.seriesType || '' } }));
+			if (p.dataType === 'node' && p.data && p.data.href) window.location.assign(p.data.href);
+		});
 		el.tablerResize = new ResizeObserver(function () { c.resize(); });
 		el.tablerResize.observe(el);
 		if (d.group) { c.group = d.group; echarts.connect(d.group); }

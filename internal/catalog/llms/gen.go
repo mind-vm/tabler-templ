@@ -187,7 +187,7 @@ func Generated(root string) (string, error) {
 	}
 	var tn []string
 	for _, t := range themes.All {
-		tn = append(tn, t.Label)
+		tn = append(tn, strings.ReplaceAll(t.Label, " ", "")) // the Go name
 	}
 	w("")
 	w("### Ready-made themes (`themes.All`)")

@@ -29,6 +29,14 @@ func Chart(p Props) templ.Component
 
 Chart is a chart.
 
+### Graph
+
+```go
+func Graph(p GraphProps) templ.Component
+```
+
+Graph is a network chart: a star map or topology of nodes and edges, with moving pulses along paths. It is drawn like Chart (same element, started lazily by the same script) from an ECharts graph series on hidden axes, so a node keeps its place at every width. The nodes' colors are Tabler colors and follow the color mode. Hovering a node shows its neighbors and blurs the rest; a node with Href navigates on click; with prefers-reduced-motion the pulses stand still. StarLayout places a hub with groups and items. nodes, edges := chart.StarLayout(hub, groups) @chart.Graph(chart.GraphProps{Props: chart.Props{ID: "net", Label: "Network"}, Nodes: nodes, Edges: edges, Pulses: []chart.GraphPulse{{Path: []string{"a1", "g1", "hub"}, Color: "green"}}})
+
 ### Library
 
 ```go
@@ -90,6 +98,79 @@ GaugeOptions describe a single percentage drawn as a ring from -120° to 120°.
 | `StartAngle` | `float64` | ECharts angles, default 210 and -30 |
 | `EndAngle` | `float64` | ECharts angles, default 210 and -30 |
 
+### GraphEdge
+
+GraphEdge connects two nodes by ID. It stays comparable (==).
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `From` | `string` |  |
+| `To` | `string` |  |
+| `Label` | `string` | Label is written on the edge, e.g. "620 Mbit/s" (plain text); empty writes none. |
+| `Tooltip` | `string` | Tooltip is the edge's tooltip, plain text (escaped; a line break starts a new line, the first line is bold); empty shows none. |
+
+### GraphGroup
+
+GraphGroup is a group of a star map with its items.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Node` | `GraphNode` |  |
+| `Items` | `[]GraphNode` |  |
+
+### GraphLayout
+
+GraphLayout says where the nodes of a Graph are placed.
+
+Constants: `LayoutCircular`, `LayoutFixed`, `LayoutForce`.
+
+### GraphNode
+
+GraphNode is a node of a Graph. X and Y are 0..1 (left and top are 0) when Layout is LayoutFixed.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `ID` | `string` |  |
+| `Label` | `string` |  |
+| `X` | `float64` |  |
+| `Y` | `float64` |  |
+| `Kind` | `NodeKind` | Kind sets the default size, symbol (circle, circle, diamond), glow and label: hub and group show their label always, an item only on hover. |
+| `Color` | `string` | Color is a Tabler color name ("green", "yellow", "red", "secondary", "primary", ...), or empty for the kind's default. |
+| `Size` | `float64` | Size is the symbol size in px, 0 for the kind's default. |
+| `Tooltip` | `[]string` | Tooltip are the lines of the tooltip (plain text, escaped); the first is bold. Empty shows Label. |
+| `Href` | `string` | Href is where a click on the node goes (optional). |
+
+### GraphProps
+
+GraphProps are the props of Graph.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `(embedded)` | `Props` | ID, Label, Height (default 28 = 448px), Class and Attributes |
+| `Layout` | `GraphLayout` |  |
+| `Nodes` | `[]GraphNode` |  |
+| `Edges` | `[]GraphEdge` |  |
+| `Pulses` | `[]GraphPulse` |  |
+| `Curve` | `float64` | Curve bends the edges, 0 (straight, the default) to 1. A pulse along a single edge follows the bend; a pulse over more nodes runs straight from node to node, so keep Curve 0 for those. |
+| `Arrows` | `bool` | Arrows draws an arrow at the To end of every edge. |
+| `Selected` | `string` | Selected is the ID of a node drawn as chosen: a ring in the text color, a larger symbol and its label shown. |
+
+### GraphPulse
+
+GraphPulse sends a moving dot along Path (node IDs) again and again; Color is like GraphNode.Color, empty for "azure". Pulses start one after another, not in step.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `Path` | `[]string` |  |
+| `Color` | `string` |  |
+| `Period` | `float64` | Period is the seconds of one run, 0 for 2.4; shorter is faster, e.g. for more traffic. |
+
+### NodeKind
+
+NodeKind is the role of a GraphNode; it sets the default size, symbol, glow and label.
+
+Constants: `NodeGroup`, `NodeHub`, `NodeItem`.
+
 ### Point
 
 Point is one point of a serie that needs more than a number: x and y for a heatmap or treemap cell, y = [start, end] for a timeline row, [open, high, low, close] for a candlestick, [min, q1, median, q3, max] for a box plot, and z, the size, for a bubble.
@@ -150,6 +231,7 @@ Point is one point of a serie that needs more than a number: x and y for a heatm
 | `BrushTarget` | `string` | BrushTarget makes this chart the range selector of the chart with that ID, selecting SelectionFrom to SelectionTo (Unix milliseconds) at first. |
 | `SelectionFrom` | `float64` |  |
 | `SelectionTo` | `float64` |  |
+| `ClickInput` | `string` | ClickInput is the id of an input (e.g. a hidden one in a form around the chart) that a click on a point, slice or node writes the item's id to (its data id, else its name) before ClickEvent is dispatched, so <form hx-get="…" hx-trigger="kit:chart-click"> sends it without script. |
 | `Options` | `map[string]any` | Options are ECharts options merged over the built ones (maps merge key by key; a list, such as series or yAxis, replaces the built one). |
 
 Methods: `SerieColor`.
@@ -207,7 +289,8 @@ YAxis is one of several y axes; the second one usually sits on the right (Opposi
 - `func Gauge(g GaugeOptions) map[string]any`: Gauge is the ECharts option of a single percentage as a ring, for RawProps (chart.Radial and the Gauge card of blocks/metric use it).
 - `func LibraryURL() string`: LibraryURL is ECharts (on cdn.Base).
 - `func Number(maxDecimals int, decimal, group string) Format`: Number is a Format with up to maxDecimals decimals, decimal as the decimal separator and group between groups of three digits ("" for none).
-- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group and Format stay in use), with formatters named by path, e.g.
+- `func RawProps(p Props, option map[string]any, formatters map[string]string) Props`: RawProps gives p a complete ECharts option instead of the one built from its fields (only ID, Label, Class, Attributes, Height, Size, Group, Format and ClickInput stay in use), with formatters named by path, e.g.
+- `func StarLayout(hub GraphNode, groups []GraphGroup) ([]GraphNode, []GraphEdge)`: StarLayout places hub in the middle, the groups on an oval around it and each group's items in a fan pointing outwards.
 - `func Toggle(id, serie string) templ.Attributes`: Toggle makes an element, e.g.
 
 Source: [`chart`](../../chart)

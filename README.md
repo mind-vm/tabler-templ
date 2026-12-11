@@ -95,6 +95,15 @@ The routes carry the `/crud` prefix of the demo; to mount the components elsewhe
 duplicate id and no target pointing nowhere (`htmx.CheckSelectors`), and that no template holds a URL as a
 string literal.
 
+**Kontor (`examples/admin`).** A back office on SQLite, built from the blocks of this module and the largest example
+here: staff sign in with a role (admin, staff, viewer), a dashboard with figures and SVG charts, an order list with
+search, filters, sorting and bulk changes, an order page with status changes and a history, products with forms
+and validation, customers with their order history, German and English, a strict Content-Security-Policy and
+everything served from the app itself. It is a nested Go module (clone the repository to run it); the README
+of the example has the demo accounts, the flags and the map of the code: [examples/admin](examples/admin).
+
+![Kontor dashboard](examples/admin/docs/screenshots/dashboard-desktop.png)
+
 **MCP App demo (`/mcpapp`).** `examples/mcpapp` is an order list as an [MCP App](https://modelcontextprotocol.io/docs/extensions/apps)
 (formerly MCP-UI): a tool of an MCP server returns tabler-templ HTML, and the host (Claude, ChatGPT, VS Code …)
 shows it beside the conversation. The page plays the host, loads the resource into a sandboxed iframe with its CSP
@@ -203,7 +212,7 @@ in front compresses already.
 | `iconlist` | `List` (inline, marker color, size, row gap), `Item` (icon, color) |
 | `accordion` | `Accordion(Props, []Item)`: chevron or plus toggle, icons, flush, inverted, tabs, several open |
 | `carousel` | `Carousel(Props, []Slide)`: captions, controls, line/dot/thumbnail/vertical indicators, fade, interval |
-| `theme`, `themes` | Tabler's theme settings as typed values (`theme.Settings`: accent color, base, font, radius); 13 ready-made themes (`themes.Rose` …) with `Apply`, `Head`, `Section` for the settings panel, and your own via `themes.Theme` |
+| `theme`, `themes` | Tabler's theme settings as typed values (`theme.Settings`: accent color, base, font, radius); `theme.Cookie` shares the color mode between apps; 13 ready-made themes (`themes.Rose` …) with `Apply`, `Head`, `Section` for the settings panel, and your own via `themes.Theme` |
 | `vectormap` | Tabler's vector map: `Map` (world and other maps, values, selected regions, markers, lines, legend, zoom), `Library` |
 | `chart` | Apache ECharts the Tabler way: `Chart` (line, area, bar, pie, donut, radial bar, radar, polar area, heatmap, treemap, timeline, box plot, bubble, scatter, candlestick; sparkline, stacked, horizontal bars, funnel, two y-axes, a value unit (`Unit`), German or other number formats (`Format`), annotations, brush, synced groups, legend toggles; options built in Go, any ECharts option on top), `Radial` (one percentage), `Library`, `Toggle` |
 | `chart/svg` | Simple charts drawn as SVG on the server, without a chart library or JavaScript: `Chart` (bar vertical, horizontal or stacked, line straight, smooth or stepped, area, mixed columns and lines, pie, donut, radial bar and gauge; axes, grid, legend, value labels, target lines, tooltips as `<title>`, a hidden data table), `FromChart` (from `chart.Props`), `Number`/`German`/`English` (number formats), `Supported`; see [SVG charts](#svg-charts-without-javascript) |
@@ -296,6 +305,37 @@ after htmx swaps.
 | `mapview` | `Map` (MapLibre via Tabler's map script: style, dark style, globe, route, GeoJSON, bubbles, clusters, arcs), `Marker` (dot, circle, pin, pulse, draggable, popup), `Popup`, `FlyTo` |
 | `lightbox` | `Link` around a thumbnail, galleries (fslightbox) |
 | `player` | `Player` for YouTube, Vimeo or a file (Plyr) |
+| `flowit` | `Editor` for nodes and graphs, with a blueprint mode of typed pins (Flowit web component, embedded, no CDN); `Library`, `Handler`, `ParseForm` |
+
+### Flowit: nodes and blueprints
+
+`flowit` draws a node and graph editor (workflows, pipelines, visual programming) with [Flowit](https://github.com/mind-vm/flowit), a small
+web component without dependencies (MIT). Unlike the other plugin packages it has no CDN: Flowit is not on npm, so its two files are
+embedded in the program (about 120 KB, only in apps that import `flowit`) and served from your own origin. A strict policy needs
+nothing but `'self'` and the nonce, and the script and the stylesheet carry an `integrity` attribute.
+
+```go
+mux.Handle("GET "+flowit.Prefix, flowit.Handler()) // /static/flowit/v<hash>/flowit.css, cached for a year
+```
+
+```templ
+<head> … @flowit.Library() </head>
+<form method="post" action="/flows">
+	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, SnapGrid: 20, FitView: true, Height: "480px"})
+	<button class="btn btn-primary">Save</button>
+</form>
+```
+
+```go
+doc, err := flowit.ParseForm(r, "flow") // JSON in the form field, parsed and checked (errors.Is: ErrEmpty, ErrVersion, ErrInvalid)
+```
+
+`Doc`, `Node`, `Edge` are the document (`Props.Raw` takes a stored one as it is), `Plugins` switch on controls, minimap, undo, clipboard
+and more, and with `Blueprint: true` and `PinTypes` nodes get typed pins (`BlueprintNode`, `BlueprintData`). Light and dark theme and
+theme packs apply by themselves, and the editor speaks English or German after `<html lang>`. The height is an attribute, never `style=`.
+`scripts/flowit-update.sh <tag>` moves the embedded files to another Flowit release. Demo: `/flowit`.
+
+![Flowit workflow editor](docs/screenshots/flowit-desktop.png)
 
 ## Blocks
 
@@ -801,6 +841,22 @@ The kit never hardcodes colors, radii or fonts. All appearance comes from Tabler
    Tabler's theme script (`assets.Theme()`, in the head) applies them on every page before it paints. It also
    makes `layout.ThemeToggle` (dark/light) stick. Pass your own `Sections` to translate the panel, or only
    `layout.AppearanceSection()` for an app with one layout.
+   **Share the color mode between apps.** `assets.Theme()` (and `static.Theme`) also renders `theme.Script`,
+   which keeps the choice in a cookie `tabler-theme` (`light`, `dark`, `auto`; Path=/, SameSite=Lax, one
+   year, Secure on https) next to localStorage. By default the cookie is host-only, which is shared by every
+   port of a host (`localhost:8400` and `localhost:8480`); apps without configuration behave as before, they
+   only also write the cookie. On the server read it for the first paint, without flicker:
+
+   ```go
+   ck := theme.Cookie{Domain: "example.com"}   // Name defaults to "tabler-theme"; Domain "" = host-only
+   props.Theme = ck.PageTheme(r)               // ?theme= before the cookie, ignores invalid values; "" = auto
+   props.HTMLAttributes = ck.Attrs()           // tells the script name and domain (empty for the defaults)
+   ck.Set(w, r, "dark")                        // for apps that save the choice on the server
+   ```
+
+   `?theme=` in the address wins over the cookie and is written to it. For a link to an app on another
+   host name (`127.0.0.1` instead of `localhost`, where cookies are not shared) add `theme.Carry()` to its
+   attributes (`data-kit-theme-carry`): on click the script appends the current mode as `?theme=`.
 3. **Ready-made themes.** Package `themes` has 13 looks in the spirit of shadcn/ui (below).
 4. **Tabler's custom properties.** Override `--tblr-primary`, `--tblr-border-radius`, `--tblr-body-bg`,
    `--tblr-font-sans-serif` … in your own stylesheet loaded after Tabler. This restyles every component.
@@ -821,6 +877,10 @@ markup stays Tabler's; a theme only sets Tabler's CSS custom properties.
   night-blue grays, set in Rubik, with `Rules` beyond the custom properties — a dotted page ground, glowing
   primary buttons and progress bars as a blue-to-violet gradient (an XP bar). An app's own theme can bring rules
   the same way: `Rules: "& body{…}"`, where `&` is the theme's selector.
+- **Control Room** (`themes.ControlRoom`, name `control-room`) is the look of operations consoles: dark by default,
+  near-black surfaces, one turquoise accent, square corners, 1px hairlines instead of card shadows, labels
+  (subheaders, pretitles, table heads) in uppercase JetBrains Mono, metric figures in JetBrains Mono, tabular digits
+  in tables, body in Inter. Light mode keeps the same structure on white with a dark teal accent.
 
 ```go
 props := layout.PageProps{Title: "Orders", Head: head(), …}
@@ -1183,7 +1243,7 @@ MIT, see [LICENSE](LICENSE). Tabler and the Tabler icons (also MIT) are not part
 
 The `chart` package (and everything built on it: `blocks/metric`'s gauge, the chart block of
 `blocks/assistant`, `assets.Props{Charts: true}`, `chart` in `cmd/vendor`, `cmd/new` with charts) loads
-**Apache ECharts** (`versions.ECharts`, now 6.0.0) under the **Apache License 2.0**: free for any use,
+**Apache ECharts** (`versions.ECharts`, now 6.1.0) under the **Apache License 2.0**: free for any use,
 commercial included, with no revenue limit. `cmd/vendor` and `-self-host` copy ECharts into the app; keep its
 `LICENSE` and `NOTICE` files with it.
 

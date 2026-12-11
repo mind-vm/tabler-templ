@@ -73,10 +73,16 @@ func TestScripts(t *testing.T) {
 	if got := render(t, Scripts(f)); got != `<script src="`+v+`tabler.min.js"></script>` {
 		t.Errorf("Scripts: %s", got)
 	}
-	if got := render(t, Theme(f)); got != `<script src="`+v+`tabler-theme.min.js"></script>` {
-		t.Errorf("Theme: %s", got)
+	// Theme is the cookie script and then Tabler's theme script: the cookie goes to localStorage first.
+	got := render(t, Theme(f))
+	tabler := `<script src="` + v + `tabler-theme.min.js"></script>`
+	if !strings.HasSuffix(got, tabler) {
+		t.Errorf("Theme ends with Tabler's script: %s", got)
 	}
-	got := render(t, Scripts(f), templ.WithNonce(context.Background(), "n0nce"))
+	if !strings.Contains(strings.TrimSuffix(got, tabler), "kitTheme") {
+		t.Errorf("Theme has the cookie script before it: %s", got)
+	}
+	got = render(t, Scripts(f), templ.WithNonce(context.Background(), "n0nce"))
 	if got != `<script nonce="n0nce" src="`+v+`tabler.min.js"></script>` {
 		t.Errorf("nonce: %s", got)
 	}

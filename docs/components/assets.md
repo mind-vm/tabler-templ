@@ -38,7 +38,7 @@ Scripts is Tabler's script (dropdowns, modals, tooltips …); put it at the end 
 func Theme() templ.Component
 ```
 
-Theme is Tabler's theme script: it applies the settings saved in the browser (color mode, theme and layout settings, also from ?theme=dark and the like) before the page paints. Put it in Head, after the stylesheets; layout.ThemeToggle and layout.ThemeSettings need it.
+Theme is Tabler's theme script: it applies the settings saved in the browser (color mode, theme and layout settings, also from ?theme=dark and the like) before the page paints. Put it in Head, after the stylesheets; layout.ThemeToggle and layout.ThemeSettings need it. It first renders theme.Script, which shares the color mode between apps through a cookie (theme.Cookie) and carries it in links.
 
 ## Types
 
