@@ -61,9 +61,12 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   await ctx.close();
 }
 
-// 2. Stop while "Wait" works: the run ends stopped, Wait and everything after it do not finish.
+// 2. Stop while "Wait" works: the run ends stopped, Wait and everything after it do not finish; the stop goes to
+// the server's back channel (controlUrl), not only by closing the stream.
 {
   const { ctx, page, errors } = await open();
+  const stops = [];
+  page.on("request", (r) => { if (r.method() === "POST" && /\/runs\/[^/]+\/stop$/.test(r.url())) stops.push(r.url()); });
   await page.locator("#run-run").click();
   await page.waitForSelector("#flow .flowit-node[data-id=wait][data-flowit-status=running]");
   await page.locator("#run-stop").click();
@@ -71,13 +74,17 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   const st = await statuses(page);
   check(/stopped/.test(await text(page, "#run-result")), `Stop ends the run: ${await text(page, "#run-result")}`);
   check(st.add === "done" && st.wait !== "done" && st.result !== "done", `Wait and what follows did not finish (${JSON.stringify(st)})`);
+  check(stops.length === 1, `Stop posts to /runs/{runId}/stop (${stops.length})`);
   check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
 }
 
-// 3. Step: one node per step (the back channel control), then Run continues to the end.
+// 3. Step: one node per step, then Run continues to the end. The runner posts step and resume itself, to its
+// option controlUrl (no page script gives it a function).
 {
   const { ctx, page, errors } = await open();
+  const posted = [];
+  page.on("request", (r) => { const m = r.url().match(/\/runs\/[^/]+\/(stop|step|resume)$/); if (m && r.method() === "POST") posted.push(m[1]); });
   const done = async () => Object.values(await statuses(page)).filter((s) => s === "done").length;
   await page.locator("#run-step").click();
   await page.waitForFunction(() => document.querySelector("#run-state").textContent === "paused");
@@ -94,6 +101,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   await page.locator("#run-run").click();
   await idle(page);
   check((await done()) === 8 && (await text(page, "#run-result")) === "Result: 35", `Run continues to the end: ${await text(page, "#run-result")}`);
+  check(posted.filter((c) => c === "step").length >= 2 && posted.includes("resume"), `step and resume went to /runs/{runId}/{cmd} (${posted.join(", ")})`);
   check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
 }

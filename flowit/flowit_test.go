@@ -356,25 +356,28 @@ func TestRunnerOptions(t *testing.T) {
 	js, err := fs.ReadFile(flowit.FS(), "plugins/runner.iife.js")
 	require.NoError(t, err)
 	runner := string(js)
-	all := flowit.RunnerOptions{Transport: flowit.TransportSSE, URL: "/u", StartURL: "/s", LockWhileRunning: true, KeepStatus: true, OutputBadge: true}.Map()
-	assert.Len(t, all, 6, "every field is an option")
+	all := flowit.RunnerOptions{Transport: flowit.TransportSSE, URL: "/u", StartURL: "/s", ControlURL: "/c/{runId}/{cmd}", LockWhileRunning: true, KeepStatus: true, OutputBadge: true}.Map()
+	assert.Len(t, all, 7, "every field is an option")
 	for k := range all {
 		if k != "transport" && k != "url" { // short words the minifier keeps anyway; the others must match exactly
 			assert.Contains(t, runner, k, "option %s", k)
 		}
 	}
 	assert.Equal(t, false, all["clearOnRun"], "KeepStatus turns clearing off")
+	assert.Contains(t, runner, `{(runId|cmd)\}`, "the runner replaces {runId} and {cmd} in controlUrl (a regexp in the minified file)")
 	for _, tr := range []string{flowit.TransportLocal, flowit.TransportSSE, flowit.TransportWebSocket} {
 		assert.Contains(t, runner, `"`+tr+`"`, "transport %s", tr)
 	}
 	assert.Empty(t, flowit.RunnerOptions{}.Map(), "the zero value leaves Flowit's defaults")
 
-	// RunnerSSE: POST to the base creates the run, the stream is below it (the routes of Flowit's Go engine).
+	// RunnerSSE: POST to the base creates the run, the stream and the back channel are below it (the routes of
+	// Flowit's Go engine: GET /stream, POST /{runId}/{cmd}).
 	for _, base := range []string{"/runs/", "/runs"} {
 		o := flowit.RunnerSSE(base)
 		assert.Equal(t, flowit.TransportSSE, o.Transport)
 		assert.Equal(t, "/runs/", o.StartURL)
 		assert.Equal(t, "/runs/stream", o.URL)
+		assert.Equal(t, "/runs/{runId}/{cmd}", o.ControlURL)
 	}
 
 	// In an editor the options are JSON under "runner".
@@ -386,7 +389,7 @@ func TestRunnerOptions(t *testing.T) {
 			require.NoError(t, json.Unmarshal([]byte(m[2]), &got))
 		}
 	}
-	assert.Equal(t, map[string]any{"transport": "sse", "startUrl": "/runs/", "url": "/runs/stream"}, got["runner"])
+	assert.Equal(t, map[string]any{"transport": "sse", "startUrl": "/runs/", "url": "/runs/stream", "controlUrl": "/runs/{runId}/{cmd}"}, got["runner"])
 }
 
 func TestHandler(t *testing.T) {

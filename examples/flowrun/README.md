@@ -46,14 +46,14 @@ browser                                         server (this module)
   `ctx.Context()`, so Stop ends it at once.
 - **The editor** (`page.templ`, `editorProps`): blueprint mode with typed pins, a palette of the node types
   (`Props.Palette`, also opened by dropping an edge end in empty space: `ReconnectPalette`) and the runner over SSE:
-  `flowit.RunnerSSE("/runs/")` gives `{"transport": "sse", "startUrl": "/runs/", "url": "/runs/stream"}`. The flow
+  `flowit.RunnerSSE("/runs/")` gives `{"transport": "sse", "startUrl": "/runs/", "url": "/runs/stream",
+  "controlUrl": "/runs/{runId}/{cmd}"}`. The flow
   goes in the body of the POST, not in the URL, so its size does not matter.
 - **The page script** (`runJS` in `script.go`, rendered by `plugin.Once` with the page's nonce) wires the buttons to the element's methods `run()`,
-  `step()`, `stop()` and shows `flowit:runstatechange` and `flowit:runmessage`. It also gives the runner its back
-  channel: Flowit 0.5.0's element takes the runner's JSON options but not `control`, which is a function, and Step
-  and Resume over SSE need it. The script registers a runner factory that adds `control` (a `fetch` to
-  `/runs/{runId}/{cmd}`) through `Flowit.defineFlowitEditor`; it works because the editor loads its plugin files
-  first and builds afterwards. Stop alone would work without it (closing the stream stops the run on the server).
+  `step()`, `stop()` and shows `flowit:runstatechange` and `flowit:runmessage`. That is all it does: the runner's
+  back channel is JSON too. `RunnerSSE` sets `controlUrl: "/runs/{runId}/{cmd}"` (Flowit 0.5.1), so the runner
+  posts stop, step and resume to the engine's route `POST /runs/{runId}/{cmd}` by itself. (With Flowit 0.5.0 this
+  took a `control` function that a page script had to inject; that workaround is gone.)
 - **Security**: a Content-Security-Policy with a nonce per response (`script-src 'nonce-…'`, `connect-src 'self'`
   for the stream and its posts), `http.CrossOriginProtection` for every POST (the form and the run routes), Tabler
   and its icons from the bundle of `examples/reference` (`reference.StaticFS`), Flowit from `flowit.Handler`:
@@ -69,7 +69,7 @@ browser                                         server (this module)
 | `nodes.go` | the engine node types: number, add, multiply, divide, wait, result |
 | `flow.go` | the pin types, the palette and the start flow, built with `flowit.BlueprintNode` |
 | `page.templ` | the page in `blocks/shell`, the editor's props, the run buttons |
-| `script.go` | the page script: buttons, state and result, the runner's back channel `control` |
+| `script.go` | the page script: buttons, state and result |
 | `app_test.go` | the start flow and the failing divide in the engine, the page (nonce on every script, the runner options), save and load, the run routes |
 | `../../scripts/flowrun.sh` | the browser check (below) |
 
