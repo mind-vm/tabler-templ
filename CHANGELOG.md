@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.41.0
+
+Gaps in the list and create blocks closed while building Kontor, and Kontor's dashboard, which completes the back-office example (#214).
+No API breaks. Behaviour change: a list without an active sort no longer sorts a search by its first column.
+
+- **New, `listpage.FoldSQLite` (#233):** folds Ä, Ö, Ü and ẞ before `FoldSQL`, since SQLite's `lower()` is ASCII-only, so "mueller", "müller" and "MÜLLER" find Müller on SQLite too.
+- **New, `(*listpage.List).SwapAttrs` (#233):** the htmx attributes of the list's own boost (target, select, swap, indicator, push-url) for controls of your own, e.g. a Reset button in an empty state; nil without htmx.
+- **New, `listpage.Config.NoSearch` and `listpage.OrderSQL` (#233):** `Card` without the search bar; `OrderSQL(sort, desc, allow, tiebreak...)` builds the ORDER BY without a `List`, `(*List).OrderSQL` delegates to it.
+- **New, `create.FooterProps.NoSubmit` (#233):** a footer with Cancel and hint but no submit button, for read-only forms.
+- **Fix, `listpage` sort in the search form (#233):** with no sort active the sort select had no selected option, so a search sorted by the first column; a disabled placeholder is now selected and nothing is sent.
+- **New, Kontor's dashboard (#234):** four metric cards with trend and sparkline, a revenue chart and a status donut (inline SVG), "Waiting for you" and "Low in stock" lists, refreshed every 30 s by htmx; figures from real orders. The example README, root README and `AGENTS.md` describe the finished example; `scripts/admin.sh` walks the dashboard.
+
 ## v0.40.0
 
 Modern alerts, text contrast after WCAG 2.1 AA in every theme with a browser check, and network charts: `chart.Graph` with a star layout, pulses and a click that reaches the server through htmx. ECharts 6.1.0.
