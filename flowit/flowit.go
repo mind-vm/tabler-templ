@@ -148,10 +148,8 @@ func Library() templ.Component { return library(ScriptURL(), coreFile) }
 // one request, nothing is fetched later, but also the plugins no editor on the page uses.
 func LibraryAll() templ.Component { return library(BundleURL(), bundleFile) }
 
-// Plugin is a feature of the editor, switched on with Props.Plugins. The release also holds the files of the
-// plugins routing (edge type "orthogonal") and export (SVG and PNG); Flowit 0.3.0's element does not take them
-// in its plugins attribute, so they have no constant here. A page script can install them:
-// Flowit.loadPlugins(["routing"]) and then el.flow.use(Flowit.plugins.routing.routing()).
+// Plugin is a feature of the editor, switched on with Props.Plugins. Options of a plugin go in Props.PluginOptions
+// (JSON); options that are functions need a script on the page, see Subflows and Runner.
 type Plugin string
 
 const (
@@ -166,6 +164,35 @@ const (
 	LOD         Plugin = "lod"          // levels of detail: simpler nodes zoomed out, an overview far out
 	Status      Plugin = "status"       // run state of nodes and edges, set by script (see the plugin's methods)
 	Layout      Plugin = "layout"       // auto layout (Ctrl+Shift+L, context menu, el.flow.layout()); see Node.Layout
+	// Routing adds the edge type "orthogonal": right-angled edges that go around nodes. Use it per edge
+	// (Edge.Type) or for every edge without a type (Props.DefaultEdgeType = EdgeOrthogonal).
+	Routing Plugin = "routing"
+	// Export draws the graph as SVG or PNG; the element then has the methods toSVG(), toSVGString(), toPNG() and
+	// download(name), where a name ending in .svg saves SVG and any other PNG. A button needs a page script.
+	Export Plugin = "export"
+	// Subflows opens nodes of type "subflow" (SubflowNode) in the same editor, with a breadcrumb back. The flows
+	// behind them come from the host: a page script sets el.subflowResolver = {resolve(flowId), save(flowId, json)},
+	// functions that load and store a document (for example by fetch to the app). The form field always holds
+	// the start document. JSON options under "subflows": breadcrumb, rootId, rootTitle, fitView.
+	Subflows Plugin = "subflows"
+	// Runner runs the flow and shows the run with the status plugin (it brings status along). With the default
+	// local transport it runs Flowit's reference engine in the browser: a page script sets el.engineNodeTypes
+	// (functions) and calls el.run(), el.step() and el.stop(); events flowit:runmessage and flowit:runstatechange.
+	// With {"runner": {"transport": "sse", "url": "/runs"}} in PluginOptions the run comes from the server
+	// instead. JSON options under "runner": transport, url, lockWhileRunning, clearOnRun, outputBadge.
+	Runner Plugin = "runner"
+	// Engine only loads the file of the reference engine (Flowit.plugins.engine.createEngine) for a page script
+	// of its own; Runner loads it by itself for the local transport.
+	Engine Plugin = "engine"
+)
+
+// Edge types of Edge.Type and Props.DefaultEdgeType.
+const (
+	EdgeBezier     = "bezier" // Flowit's default
+	EdgeStraight   = "straight"
+	EdgeStep       = "step"
+	EdgeSmoothStep = "smoothstep"
+	EdgeOrthogonal = "orthogonal" // needs Routing in Props.Plugins
 )
 
 // Standard is the usual set of plugins.
@@ -191,14 +218,14 @@ const (
 )
 
 // ReconnectToEmpty is what a dragged edge end does when it is dropped on empty canvas (Props.ReconnectToEmpty).
-// Flowit also knows "palette" (blueprint mode: the node search opens and the new node takes the end), but the
-// search needs node templates that the element cannot be given (it builds blueprint mode with the pin types
-// only), so through Editor it acts like ReconnectCancel and has no constant here.
 type ReconnectToEmpty string
 
 const (
 	ReconnectCancel ReconnectToEmpty = ""       // the default: the edge stays as it was
 	ReconnectDelete ReconnectToEmpty = "delete" // the edge is deleted (one undo step; a beforedelete listener can veto it)
+	// ReconnectPalette opens the node search of blueprint mode (Props.Palette); the picked node takes the dragged
+	// end. Without Blueprint and a palette it acts like ReconnectCancel.
+	ReconnectPalette ReconnectToEmpty = "palette"
 )
 
 // LayoutDirection is the direction in which the layout plugin lays out the ranks.

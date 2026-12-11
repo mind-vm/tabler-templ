@@ -94,6 +94,25 @@ func flowitScattered() flowit.Doc {
 	}
 }
 
+// flowitRouted is a pipeline whose long edges have to go around the nodes in between: the routing plugin draws
+// them at right angles (default edge type orthogonal).
+func flowitRouted() flowit.Doc {
+	edge := func(id, from, to string) flowit.Edge {
+		return flowit.Edge{ID: id, Source: from, SourceHandle: "out", Target: to, TargetHandle: "in"}
+	}
+	return flowit.Doc{
+		Nodes: []flowit.Node{
+			flowit.DefaultNode("load", 0, 60, "Load"),
+			flowit.DefaultNode("clean", 220, 60, "Clean"),
+			flowit.DefaultNode("check", 440, 60, "Check"),
+			flowit.DefaultNode("report", 660, 60, "Report"),
+			flowit.DefaultNode("audit", 330, 180, "Audit"),
+		},
+		Edges: []flowit.Edge{edge("r1", "load", "clean"), edge("r2", "clean", "check"), edge("r3", "check", "report"),
+			edge("r4", "load", "report"), edge("r5", "load", "audit"), edge("r6", "audit", "report")},
+	}
+}
+
 // The workflow is a small graph that fills its editor: without the minimap, which would sit on a node. The
 // blueprint editor has the whole standard set.
 var flowitFlowPlugins = []flowit.Plugin{flowit.Controls, flowit.History, flowit.BoxSelect, flowit.HelperLines, flowit.Clipboard, flowit.ContextMenu}
@@ -105,13 +124,42 @@ var flowitPinTypes = []flowit.PinType{
 	{ID: "string", Label: "Text", Accepts: []string{"number", "boolean"}},
 }
 
+func flowitIn(id, dt, label string) flowit.Pin {
+	return flowit.Pin{ID: id, Kind: "target", Side: "left", DataType: dt, Label: label}
+}
+
+func flowitOut(id, dt, label string) flowit.Pin {
+	return flowit.Pin{ID: id, Kind: "source", Side: "right", DataType: dt, Label: label}
+}
+
+// The nodes of the blueprint editor, also offered by its search menu.
+func flowitLLM() flowit.BlueprintData {
+	return flowit.BlueprintData{Title: "LLM call", Subtitle: "Language model", Color: "purple", Icon: "ti ti-sparkles",
+		Pins:   []flowit.Pin{flowitIn("exec", "exec", ""), flowitIn("prompt", "string", "Prompt"), flowitOut("then", "exec", ""), flowitOut("answer", "string", "Answer")},
+		Fields: []flowit.Field{{Pin: "prompt", Kind: "text"}}, Values: map[string]any{"prompt": "Summarise the message"}}
+}
+
+func flowitBranch() flowit.BlueprintData {
+	return flowit.BlueprintData{Title: "Branch", Color: "orange", Icon: "ti ti-git-fork",
+		Pins:   []flowit.Pin{flowitIn("exec", "exec", ""), flowitIn("condition", "boolean", "Condition"), flowitOut("true", "exec", "True"), flowitOut("false", "exec", "False")},
+		Fields: []flowit.Field{{Pin: "condition", Kind: "checkbox"}}, Values: map[string]any{"condition": true}}
+}
+
+func flowitSend() flowit.BlueprintData {
+	return flowit.BlueprintData{Title: "Send answer", Color: "blue", Icon: "ti ti-send",
+		Pins: []flowit.Pin{flowitIn("exec", "exec", ""), flowitIn("text", "string", "Text")}}
+}
+
+// flowitPalette is the search menu of the blueprint editor: a pin dragged into empty space, the space key or an
+// edge end dropped there (ReconnectPalette) opens it.
+var flowitPalette = []flowit.BlueprintTemplate{
+	{ID: "llm", Title: "LLM call", Category: "AI", Keywords: []string{"model", "prompt"}, Data: flowitLLM()},
+	{ID: "branch", Title: "Branch", Category: "Flow", Keywords: []string{"if"}, Data: flowitBranch()},
+	{ID: "send", Title: "Send answer", Category: "Output", Keywords: []string{"reply"}, Data: flowitSend()},
+}
+
 func flowitBlueprint() flowit.Doc {
-	in := func(id, dt, label string) flowit.Pin {
-		return flowit.Pin{ID: id, Kind: "target", Side: "left", DataType: dt, Label: label}
-	}
-	out := func(id, dt, label string) flowit.Pin {
-		return flowit.Pin{ID: id, Kind: "source", Side: "right", DataType: dt, Label: label}
-	}
+	out := flowitOut
 	link := func(id, from, fromPin, to, toPin string) flowit.Edge {
 		return flowit.Edge{ID: id, Source: from, SourceHandle: fromPin, Target: to, TargetHandle: toPin}
 	}
@@ -119,14 +167,9 @@ func flowitBlueprint() flowit.Doc {
 		Nodes: []flowit.Node{
 			flowit.BlueprintNode("start", 0, 40, flowit.BlueprintData{Title: "On request", Subtitle: "Event", Color: "green", Icon: "ti ti-bolt",
 				Pins: []flowit.Pin{out("then", "exec", ""), out("message", "string", "Message")}}),
-			flowit.BlueprintNode("llm", 300, 20, flowit.BlueprintData{Title: "LLM call", Subtitle: "Language model", Color: "purple", Icon: "ti ti-sparkles",
-				Pins:   []flowit.Pin{in("exec", "exec", ""), in("prompt", "string", "Prompt"), out("then", "exec", ""), out("answer", "string", "Answer")},
-				Fields: []flowit.Field{{Pin: "prompt", Kind: "text"}}, Values: map[string]any{"prompt": "Summarise the message"}}),
-			flowit.BlueprintNode("branch", 620, 20, flowit.BlueprintData{Title: "Branch", Color: "orange", Icon: "ti ti-git-fork",
-				Pins:   []flowit.Pin{in("exec", "exec", ""), in("condition", "boolean", "Condition"), out("true", "exec", "True"), out("false", "exec", "False")},
-				Fields: []flowit.Field{{Pin: "condition", Kind: "checkbox"}}, Values: map[string]any{"condition": true}}),
-			flowit.BlueprintNode("send", 920, 20, flowit.BlueprintData{Title: "Send answer", Color: "blue", Icon: "ti ti-send",
-				Pins: []flowit.Pin{in("exec", "exec", ""), in("text", "string", "Text")}}),
+			flowit.BlueprintNode("llm", 300, 20, flowitLLM()),
+			flowit.BlueprintNode("branch", 620, 20, flowitBranch()),
+			flowit.BlueprintNode("send", 920, 20, flowitSend()),
 		},
 		Edges: []flowit.Edge{
 			link("b1", "start", "then", "llm", "exec"),

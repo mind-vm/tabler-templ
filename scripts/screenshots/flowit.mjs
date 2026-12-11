@@ -9,6 +9,8 @@
 // core (plugins/<name>.iife.js, same nonce and SRI), the layout button arranges scattered nodes in one undo step, and
 // the status plugin shows a run set by a nonced script. Not the bundle, not a plugin no editor asks for. A selected
 // edge moves to another handle by its grips or is deleted when dropped on empty canvas; a fixed edge has no grips.
+// Routed edges (default-edge-type orthogonal) bend around nodes, export saves SVG, and the blueprint palette opens
+// when an edge end is dropped on empty canvas.
 // Nothing is loaded from the network: Tabler and htmx come from examples/reference/static, Flowit from the demo (what
 // the demo's own frame fetches from outside is answered empty).
 // Usage: node flowit.mjs http://localhost:8080 [screenshot-dir]
@@ -130,7 +132,7 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   const fl = loaded.filter((r) => /flowit/i.test(r.url) && !/\.(css|woff2?)$/.test(r.url));
   const names = fl.map((r) => r.url.replace(/^.*\/static\/flowit\/v[0-9a-f]+\//, ""));
   check(names.includes("flowit.core.iife.js") && !names.includes("flowit.iife.js"), `the core is loaded, not the bundle (${names.join(", ")})`);
-  for (const p of ["controls", "minimap", "history", "layout", "status", "blueprint"])
+  for (const p of ["controls", "minimap", "history", "layout", "status", "blueprint", "routing", "export"])
     check(names.includes(`plugins/${p}.iife.js`), `the editors fetched plugins/${p}.iife.js themselves`);
   check(!names.includes("plugins/lod.iife.js") && !names.includes("plugins/format.iife.js"), "a plugin no editor names is not fetched");
   check(fl.every((r) => r.status === 200), "every Flowit file answered 200");
@@ -221,6 +223,59 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   const bad = flowit(violations);
   check(bad.length === 0, `no Content-Security-Policy violation by Flowit (${bad.join("; ")})`);
   check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1e. Routing and export (Flowit 0.4.0 tokens): default-edge-type="orthogonal" draws the edges at right angles,
+// the long edge bends around the nodes in between; the export plugin gives the element toSVGString and download,
+// and the SVG button saves flow.svg.
+{
+  const ctx = await context({ acceptDownloads: true });
+  const { page, errors, violations } = await open(ctx);
+  await page.waitForSelector("#flowit-routing .flowit-node");
+  await page.locator("#flowit-routing").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  const paths = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#flowit-routing .flowit-edge")].map((e) => [e.dataset.id, e.querySelector(".flowit-edge-path").getAttribute("d")])));
+  check(Object.keys(paths).length === 6 && Object.values(paths).every((d) => !/C/.test(d)), `every edge is orthogonal, no bezier curve (${Object.keys(paths).length} edges)`);
+  check((paths.r4.match(/L/g) || []).length >= 3, `the edge from Load to Report bends around the nodes between them (${paths.r4})`);
+  if (shots) await page.screenshot({ path: path.join(shots, "flowit-routing-desktop.png") });
+  const svg = await page.evaluate(() => document.querySelector("#flowit-routing").toSVGString());
+  check(typeof svg === "string" && svg.startsWith("<svg") && svg.includes("Report"), "the export plugin draws the graph as SVG with the node titles");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#flowit-export-svg").click()]);
+  check(file.suggestedFilename() === "flow.svg", `the SVG button downloads flow.svg (${file.suggestedFilename()})`);
+  const bad = flowit(violations);
+  check(bad.length === 0, `routing and export violate no policy (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1f. The blueprint palette (Props.Palette) with reconnect-to-empty="palette": an edge end dropped on empty canvas
+// opens the node search, the picked template becomes a node and takes the dragged end in one step.
+{
+  const ctx = await context();
+  const { page, errors, violations } = await open(ctx);
+  await page.locator("#flowit-blueprint").scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.querySelector("#flowit-blueprint").flow.setSelection({ edges: ["b4"] }));
+  const grip = "#flowit-blueprint .flowit-reconnect-grip[data-end=target] .flowit-reconnect-dot";
+  await page.waitForSelector(grip, { state: "visible" });
+  const box = await page.locator("#flowit-blueprint").boundingBox();
+  await drag(page, grip, { x: box.x + box.width / 2, y: box.y + box.height - 60 });
+  const menu = page.locator("#flowit-blueprint .flowit-palette");
+  await menu.waitFor({ state: "visible" });
+  const titles = await menu.locator(".flowit-palette-title").allTextContents();
+  check(titles.includes("Send answer") && titles.includes("Branch"), `the node search shows the palette's templates that take a flow input (${titles.join(", ")})`);
+  if (shots) await page.locator("#flowit-blueprint").screenshot({ path: path.join(shots, "flowit-palette-desktop.png") });
+  await page.keyboard.type("send");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  const d = await doc(page, "#flowit-blueprint");
+  const b4 = d.edges.find((e) => e.id === "b4");
+  const added = d.nodes.find((n) => n.id === b4?.target);
+  check(d.nodes.length === 5 && b4 && b4.target !== "send" && added?.data?.title === "Send answer", `the picked template is a new node and the edge now ends there (${b4?.target})`);
+  check(b4?.source === "branch" && b4?.targetHandle === "exec", "the edge keeps its fixed end and lands on the matching pin");
+  const bad = flowit(violations);
+  check(bad.length === 0, `the palette violates no policy (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
 }
 

@@ -52,14 +52,14 @@ func TestEditorAttributes(t *testing.T) {
 	html := render(t, context.Background(), flowit.Editor(flowit.Props{
 		ID: "f", Name: "flow", Height: "480px", Readonly: true, FitView: true, Blueprint: true, ReplaceOnMax: true,
 		SnapGrid: 20, MinZoom: 0.25, MaxZoom: 2, Background: flowit.Lines, Class: "mb-3",
-		Culling: flowit.CullingOff, LayoutDirection: flowit.TopToBottom, ReconnectToEmpty: flowit.ReconnectDelete,
+		Culling: flowit.CullingOff, LayoutDirection: flowit.TopToBottom, ReconnectToEmpty: flowit.ReconnectDelete, DefaultEdgeType: flowit.EdgeOrthogonal,
 		Plugins:    []flowit.Plugin{flowit.Controls, flowit.History, flowit.Controls, flowit.MiniMap, flowit.Layout, flowit.Status, flowit.LOD},
 		Attributes: templ.Attributes{"data-x": "1"},
 	}))
 	tag := editorTag.FindString(html)
 	for _, want := range []string{`id="f"`, `name="flow"`, `height="480px"`, ` readonly`, ` fit-view`, ` blueprint`, ` replace-on-max`,
 		`snap-grid="20"`, `min-zoom="0.25"`, `max-zoom="2"`, `background="lines"`, `class="mb-3"`, `data-x="1"`,
-		`plugins="controls history minimap layout status lod"`, `culling="off"`, `layout-direction="TB"`, `reconnect-to-empty="delete"`} {
+		`plugins="controls history minimap layout status lod"`, `culling="off"`, `layout-direction="TB"`, `reconnect-to-empty="delete"`, `default-edge-type="orthogonal"`} {
 		assert.Contains(t, tag, want)
 	}
 	assert.NotContains(t, tag, "style=", "a style attribute fails under a strict CSP; the height is an attribute")
@@ -67,7 +67,7 @@ func TestEditorAttributes(t *testing.T) {
 
 func TestEditorDefaultsAreBare(t *testing.T) {
 	tag := editorTag.FindString(render(t, context.Background(), flowit.Editor(flowit.Props{})))
-	for _, absent := range []string{"plugins=", "height=", "readonly", "fit-view", "blueprint", "replace-on-max", "snap-grid", "zoom=", "name=", "background=", "style=", "culling", "layout-direction", "reconnect-to-empty"} {
+	for _, absent := range []string{"plugins=", "height=", "readonly", "fit-view", "blueprint", "replace-on-max", "snap-grid", "zoom=", "name=", "background=", "style=", "culling", "layout-direction", "reconnect-to-empty", "default-edge-type"} {
 		assert.NotContains(t, tag, absent)
 	}
 	assert.Contains(t, tag, "aria-label=", "the editor has an accessible name")
@@ -191,6 +191,36 @@ func TestEditorPluginOptions(t *testing.T) {
 	assert.Equal(t, 0, strings.Count(render(t, context.Background(), flowit.Editor(flowit.Props{})), "data-plugin-options"))
 }
 
+// The palette goes to blueprint mode under "blueprint" in the plugin options, next to options given there by
+// hand, and only in blueprint mode.
+func TestEditorPalette(t *testing.T) {
+	branch := flowit.BlueprintTemplate{ID: "branch", Title: "Branch", Category: "Flow", Keywords: []string{"if"},
+		Data: flowit.BlueprintData{Title: "Branch", Pins: []flowit.Pin{{ID: "exec", Kind: "target", Side: "left", DataType: "exec"}}}}
+	options := func(p flowit.Props) map[string]map[string]any {
+		var got map[string]map[string]any
+		for _, m := range jsonScript.FindAllStringSubmatch(render(t, context.Background(), flowit.Editor(p)), -1) {
+			if strings.Contains(m[1], "data-plugin-options") {
+				require.NoError(t, json.Unmarshal([]byte(m[2]), &got))
+			}
+		}
+		return got
+	}
+	got := options(flowit.Props{Blueprint: true, Palette: []flowit.BlueprintTemplate{branch}, ReconnectToEmpty: flowit.ReconnectPalette,
+		PluginOptions: map[flowit.Plugin]map[string]any{"blueprint": {"quickAddKey": false}, flowit.Controls: {"showLayout": true}}})
+	require.NotNil(t, got["blueprint"])
+	assert.Equal(t, false, got["blueprint"]["quickAddKey"], "options given by hand stay")
+	assert.Equal(t, true, got["controls"]["showLayout"])
+	palette, ok := got["blueprint"]["palette"].([]any)
+	require.True(t, ok)
+	require.Len(t, palette, 1)
+	tpl := palette[0].(map[string]any)
+	assert.Equal(t, "branch", tpl["id"])
+	assert.Equal(t, "Branch", tpl["data"].(map[string]any)["title"])
+	assert.NotEmpty(t, tpl["data"].(map[string]any)["pins"], "the pins decide which drag the template fits")
+
+	assert.Nil(t, options(flowit.Props{Palette: []flowit.BlueprintTemplate{branch}}), "no palette without blueprint mode")
+}
+
 func TestLibrary(t *testing.T) {
 	ctx := templ.WithNonce(context.Background(), "n0nce")
 	// Twice in one page: one link and one script.
@@ -275,7 +305,7 @@ func TestEmbeddedMatchesRelease(t *testing.T) {
 	}))
 	// Core, bundle, CSS and at least the plugins the standard set and the demo need.
 	assert.GreaterOrEqual(t, embedded, 3+len(flowit.Standard))
-	for _, p := range append(append([]flowit.Plugin{}, flowit.Standard...), flowit.LOD, flowit.Status, flowit.Layout) {
+	for _, p := range append(append([]flowit.Plugin{}, flowit.Standard...), flowit.LOD, flowit.Status, flowit.Layout, flowit.Routing, flowit.Export, flowit.Subflows, flowit.Runner, flowit.Engine) {
 		_, ok := published["plugins/"+string(p)+".iife.js"]
 		assert.True(t, ok, "plugin file for %q is in the release", p)
 		assert.NotEmpty(t, flowit.Integrity("plugins/"+string(p)+".iife.js"), "%q is embedded", p)
@@ -304,13 +334,20 @@ func TestCoreKnowsAttributesAndPlugins(t *testing.T) {
 	js, err := fs.ReadFile(flowit.FS(), "flowit.core.iife.js")
 	require.NoError(t, err)
 	core := string(js)
-	for _, attr := range []string{"culling", "layout-direction", "reconnect-to-empty", "replace-on-max", "plugins"} {
+	for _, attr := range []string{"culling", "layout-direction", "reconnect-to-empty", "default-edge-type", "replace-on-max", "plugins"} {
 		assert.Contains(t, core, `"`+attr+`"`, "attribute %s", attr)
 	}
-	for _, p := range append(append([]flowit.Plugin{}, flowit.Standard...), flowit.NodeResizer, flowit.LOD, flowit.Status, flowit.Layout) {
+	for _, p := range append(append([]flowit.Plugin{}, flowit.Standard...), flowit.NodeResizer, flowit.LOD, flowit.Status, flowit.Layout,
+		flowit.Routing, flowit.Export, flowit.Subflows, flowit.Runner, flowit.Engine) {
 		assert.Contains(t, core, `"`+string(p)+`"`, "plugin token %s", p)
 	}
-	assert.Contains(t, core, `"`+string(flowit.ReconnectDelete)+`"`, "reconnect-to-empty value")
+	for _, v := range []flowit.ReconnectToEmpty{flowit.ReconnectDelete, flowit.ReconnectPalette} {
+		assert.Contains(t, core, `"`+string(v)+`"`, "reconnect-to-empty value %s", v)
+	}
+	// The edge type orthogonal is registered by the routing plugin.
+	routing, err := fs.ReadFile(flowit.FS(), "plugins/routing.iife.js")
+	require.NoError(t, err)
+	assert.Contains(t, string(routing), `"`+flowit.EdgeOrthogonal+`"`)
 }
 
 func TestHandler(t *testing.T) {
