@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.38.0
+
+A new package for Flowit's node and blueprint editor, and Control Room set in IBM Plex.
+No API breaks. Behaviour change: `themes.ControlRoom` is set in IBM Plex Sans and IBM Plex Mono instead of Inter and JetBrains Mono; apps that bundle the theme's fonts fetch `theme:control-room` again (`cmd/vendor`).
+
+- **New, `flowit`, node and blueprint editor (#238, #240, #242):** Flowit's `<flowit-editor>` web component (v0.2.0, MIT), its release files embedded and served by `flowit.Handler` (no CDN, SRI from the embedded bytes). `flowit.Editor` renders it with the start document, plugins, height, blueprint mode and pin types; `Doc`, `Node`, `Edge` and `BlueprintData` with `Parse`, `ParseForm` and `Validate`. `Library()` loads the core and the plugins an editor uses on demand, `LibraryAll()` the whole bundle; plugins `LOD`, `Status` and `Layout` (auto layout with `Node.Layout`, `PlaceBefore`, `PlaceAfter`, `PlaceBelow`, `RankAt`), culling from 1000 nodes on. Texts in `kit.Messages.FlowEditor`, demo page `/flowit`.
+- **Change, `themes.ControlRoom` in IBM Plex (#243):** IBM Plex Sans for the text, IBM Plex Mono for labels and figures.
+- **New, `themes.Font` with static weights (#243):** a font with `Weights` loads `@fontsource/<Package>` with one stylesheet per weight, for families Fontsource has no variable font of; `Font.NPM`, `Font.Stylesheets`, `Font.URLs` (`Font.URL` is the first). New fonts `themes.IBMPlexSans` and `themes.IBMPlexMono` (400 to 700).
+
 ## v0.37.0
 
 A dark console theme, Control Room, two new form parts (time input and repeater), a generated Markdown page per component for agents, linked field errors in the sign-in and sign-up cards, and more of the example back office "Kontor".
