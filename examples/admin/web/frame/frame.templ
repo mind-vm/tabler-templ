@@ -16,13 +16,16 @@ import (
 	"github.com/mind-vm/tabler-templ/internal/plugin"
 	"github.com/mind-vm/tabler-templ/sidebar"
 	"github.com/mind-vm/tabler-templ/static"
+	"github.com/mind-vm/tabler-templ/themes"
 )
 
 // head is Tabler and the icon subset from the bundle (nothing from a CDN, AD-15), Tabler's theme script that
-// keeps the chosen color mode, and the app's own stylesheet.
+// keeps the chosen color mode, the kit's signal colours (green, yellow, red, blue with AA contrast) and the
+// app's own stylesheet.
 templ head(f *Frame) {
 	@static.Head(f.Files, assets.Props{})
 	@static.Theme(f.Files)
+	@themes.SignalStyles()
 	// htmx from the bundle (npm/, written by cmd/vendor), without the inline indicator styles a CSP blocks.
 	@templ.Raw(`<meta name="htmx-config" content='{"includeIndicatorStyles":false}'/>`)
 	@plugin.Script(f.Files.URL("npm/htmx.org@" + htmx.Version + "/dist/htmx.min.js"))
