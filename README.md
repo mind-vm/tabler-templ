@@ -104,6 +104,11 @@ of the example has the demo accounts, the flags and the map of the code: [exampl
 
 ![Kontor dashboard](examples/admin/docs/screenshots/dashboard-desktop.png)
 
+**flowrun (`examples/flowrun`).** A flow editor whose flows run on the server: `flowit.Editor` in blueprint mode
+with the runner over SSE, and Flowit's Go engine (`github.com/mind-vm/flowit/go/engine`) behind `/runs/`. Run, Step
+and Stop, the state of each node while it runs, a failing node, save and load. A nested Go module: the engine is a
+dependency of the example, not of tabler-templ. See [examples/flowrun](examples/flowrun).
+
 **MCP App demo (`/mcpapp`).** `examples/mcpapp` is an order list as an [MCP App](https://modelcontextprotocol.io/docs/extensions/apps)
 (formerly MCP-UI): a tool of an MCP server returns tabler-templ HTML, and the host (Claude, ChatGPT, VS Code …)
 shows it beside the conversation. The page plays the host, loads the resource into a sandboxed iframe with its CSP
@@ -336,7 +341,8 @@ and more (auto layout, run status, levels of detail, right-angled edges with `Ro
 SVG/PNG with `Export`), and with `Blueprint: true` and `PinTypes` nodes get typed pins (`BlueprintNode`, `BlueprintData`) and with
 `Palette` a node search. A selected edge has grips at both ends to move it to other handles (`Edge.Reconnectable`,
 `Props.ReconnectToEmpty`). `Subflows` (nested documents, `SubflowNode`) and `Runner` (runs the flow) take their loader or engine
-from a short page script; the package renders the tokens and their JSON options. Light and dark theme and
+from a short page script; the package renders the tokens and their JSON options (`RunnerOptions`, `RunnerSSE` for a
+server that runs flows over SSE, as in [examples/flowrun](examples/flowrun)). Light and dark theme and
 theme packs apply by themselves, and the editor speaks English or German after `<html lang>`. The height is an attribute, never `style=`.
 `scripts/flowit-update.sh <tag>` moves the embedded files to another Flowit release. Demo: `/flowit`.
 

@@ -178,8 +178,9 @@ const (
 	// Runner runs the flow and shows the run with the status plugin (it brings status along). With the default
 	// local transport it runs Flowit's reference engine in the browser: a page script sets el.engineNodeTypes
 	// (functions) and calls el.run(), el.step() and el.stop(); events flowit:runmessage and flowit:runstatechange.
-	// With {"runner": {"transport": "sse", "url": "/runs"}} in PluginOptions the run comes from the server
-	// instead. JSON options under "runner": transport, url, lockWhileRunning, clearOnRun, outputBadge.
+	// With RunnerOptions in PluginOptions (TransportSSE) the run comes from a server instead, for example one
+	// with Flowit's Go engine (github.com/mind-vm/flowit/go/engine, see examples/flowrun); this package does not
+	// depend on it. Which engine node type runs a node is BlueprintData.Op (data.op), else the node's type.
 	Runner Plugin = "runner"
 	// Engine only loads the file of the reference engine (Flowit.plugins.engine.createEngine) for a page script
 	// of its own; Runner loads it by itself for the local transport.

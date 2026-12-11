@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"strconv"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -137,6 +138,49 @@ func pinTypesScript(p Props) templ.Component {
 		}
 		return writeJSON(w, " data-pin-types", body)
 	})
+}
+
+// Transports of RunnerOptions.Transport.
+const (
+	TransportLocal     = "local"     // Flowit's reference engine in the browser (el.engineNodeTypes), the default
+	TransportSSE       = "sse"       // a server streams the run as Server-Sent Events
+	TransportWebSocket = "websocket" // a server runs it over a WebSocket at URL
+)
+
+// RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.PluginOptions[Runner]. Options
+// that are functions (control, a transport of one's own) need a page script.
+//
+// Over SSE Flowit 0.5.0's runner names the run itself (runId) and, with StartURL, creates it first by
+// POST {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the
+// query of URL. Stop works without a script (the stream is closed, the server stops the run); step and resume
+// need control, a function the page gives the runner (see examples/flowrun).
+type RunnerOptions struct {
+	Transport        string `json:"transport,omitempty"`        // TransportLocal (default), TransportSSE or TransportWebSocket
+	URL              string `json:"url,omitempty"`              // the stream (SSE) or socket (WebSocket) address
+	StartURL         string `json:"startUrl,omitempty"`         // SSE only: create the run by POST here first
+	LockWhileRunning bool   `json:"lockWhileRunning,omitempty"` // read-only while a run lasts
+	KeepStatus       bool   `json:"-"`                          // keep the status of the last run when a new one starts (clearOnRun false)
+	OutputBadge      bool   `json:"outputBadge,omitempty"`      // the output values as a badge on each finished node
+}
+
+// RunnerSSE are the options for a server that serves SSE runs the way Flowit's Go engine does under base
+// ("/runs/"): POST base to create a run, GET base+"stream" to stream it.
+func RunnerSSE(base string) RunnerOptions {
+	if !strings.HasSuffix(base, "/") {
+		base += "/"
+	}
+	return RunnerOptions{Transport: TransportSSE, StartURL: base, URL: base + "stream"}
+}
+
+// Map is o as the plugin options of Runner.
+func (o RunnerOptions) Map() map[string]any {
+	raw, _ := json.Marshal(o)
+	m := map[string]any{}
+	_ = json.Unmarshal(raw, &m)
+	if o.KeepStatus {
+		m["clearOnRun"] = false
+	}
+	return m
 }
 
 // blueprintKey is the key of blueprint mode's options in data-plugin-options (blueprint is an attribute, not a

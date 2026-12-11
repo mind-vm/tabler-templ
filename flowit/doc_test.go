@@ -143,6 +143,16 @@ func TestParseReconnectable(t *testing.T) {
 	assert.NotContains(t, string(out), "reconnectable")
 }
 
+// The engine node type of a blueprint node (data.op) survives the round trip through Data.
+func TestBlueprintOp(t *testing.T) {
+	n := flowit.BlueprintNode("a", 0, 0, flowit.BlueprintData{Title: "Add", Op: "add"})
+	assert.Equal(t, "add", n.Data["op"])
+	b, err := flowit.ParseBlueprintData(n)
+	require.NoError(t, err)
+	assert.Equal(t, "add", b.Op)
+	assert.NotContains(t, flowit.BlueprintData{Title: "x"}.Map(), "op", "no op, no key")
+}
+
 func TestParseForm(t *testing.T) {
 	post := func(v string) *http.Request {
 		r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(url.Values{"flow": {v}}.Encode()))

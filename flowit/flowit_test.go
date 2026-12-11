@@ -350,6 +350,45 @@ func TestCoreKnowsAttributesAndPlugins(t *testing.T) {
 	assert.Contains(t, string(routing), `"`+flowit.EdgeOrthogonal+`"`)
 }
 
+// The runner options reach the plugin under the keys it reads: each key RunnerOptions writes is one the embedded
+// runner file knows (a misspelt key would be ignored in the browser), and the transports are its names.
+func TestRunnerOptions(t *testing.T) {
+	js, err := fs.ReadFile(flowit.FS(), "plugins/runner.iife.js")
+	require.NoError(t, err)
+	runner := string(js)
+	all := flowit.RunnerOptions{Transport: flowit.TransportSSE, URL: "/u", StartURL: "/s", LockWhileRunning: true, KeepStatus: true, OutputBadge: true}.Map()
+	assert.Len(t, all, 6, "every field is an option")
+	for k := range all {
+		if k != "transport" && k != "url" { // short words the minifier keeps anyway; the others must match exactly
+			assert.Contains(t, runner, k, "option %s", k)
+		}
+	}
+	assert.Equal(t, false, all["clearOnRun"], "KeepStatus turns clearing off")
+	for _, tr := range []string{flowit.TransportLocal, flowit.TransportSSE, flowit.TransportWebSocket} {
+		assert.Contains(t, runner, `"`+tr+`"`, "transport %s", tr)
+	}
+	assert.Empty(t, flowit.RunnerOptions{}.Map(), "the zero value leaves Flowit's defaults")
+
+	// RunnerSSE: POST to the base creates the run, the stream is below it (the routes of Flowit's Go engine).
+	for _, base := range []string{"/runs/", "/runs"} {
+		o := flowit.RunnerSSE(base)
+		assert.Equal(t, flowit.TransportSSE, o.Transport)
+		assert.Equal(t, "/runs/", o.StartURL)
+		assert.Equal(t, "/runs/stream", o.URL)
+	}
+
+	// In an editor the options are JSON under "runner".
+	html := render(t, context.Background(), flowit.Editor(flowit.Props{Plugins: []flowit.Plugin{flowit.Runner},
+		PluginOptions: map[flowit.Plugin]map[string]any{flowit.Runner: flowit.RunnerSSE("/runs/").Map()}}))
+	var got map[string]map[string]any
+	for _, m := range jsonScript.FindAllStringSubmatch(html, -1) {
+		if strings.Contains(m[1], "data-plugin-options") {
+			require.NoError(t, json.Unmarshal([]byte(m[2]), &got))
+		}
+	}
+	assert.Equal(t, map[string]any{"transport": "sse", "startUrl": "/runs/", "url": "/runs/stream"}, got["runner"])
+}
+
 func TestHandler(t *testing.T) {
 	h := flowit.Handler()
 	for url, typ := range map[string]string{flowit.ScriptURL(): "javascript", flowit.BundleURL(): "javascript", flowit.StylesheetURL(): "css", flowit.PluginURL(flowit.Layout): "javascript"} {
