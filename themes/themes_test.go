@@ -222,7 +222,7 @@ func TestControlRoom(t *testing.T) {
 	sel := `[data-bs-theme-pack="control-room"]`
 	for _, want := range []string{sel + `:not([data-bs-theme-radius]){--tblr-border-radius-scale:0}`,
 		sel + ` .card{--tblr-card-box-shadow:none;`, sel + ` :is(.subheader,`, `text-transform:uppercase`,
-		`font-variant-numeric:tabular-nums`, `--tblr-font-monospace:"JetBrains Mono Variable"`} {
+		`font-variant-numeric:tabular-nums`, `--tblr-font-sans-serif:"IBM Plex Sans Variable"`, `--tblr-font-monospace:"IBM Plex Mono"`} {
 		assert.Contains(t, css, want)
 	}
 	assert.NotContains(t, css, "&", "every & is the selector")
@@ -235,7 +235,8 @@ func TestControlRoom(t *testing.T) {
 	ControlRoom.ApplyShell(&p)
 	var b bytes.Buffer
 	require.NoError(t, shell.Page(p).Render(templ.InitializeContext(context.Background()), &b))
-	for _, want := range []string{`data-bs-theme-pack="control-room"`, `data-bs-theme="dark"`, `data-bs-theme-radius="0"`} {
+	for _, want := range []string{`data-bs-theme-pack="control-room"`, `data-bs-theme="dark"`, `data-bs-theme-radius="0"`,
+		`@fontsource-variable/ibm-plex-sans@` + FontsVersion + `/index.css`, `@fontsource/ibm-plex-mono@` + FontsVersion + `/600.css`} {
 		assert.Contains(t, b.String(), want)
 	}
 }

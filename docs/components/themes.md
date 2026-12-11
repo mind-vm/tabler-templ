@@ -55,14 +55,15 @@ Styles is the CSS of all themes as one of the kit's sheets: inline once per page
 
 ### Font
 
-Font is a web font from Fontsource (@fontsource-variable/<Package>), loaded from cdn.Base (jsDelivr or the app's own copy).
+Font is a web font from Fontsource, loaded from cdn.Base (jsDelivr or the app's own copy): the variable font @fontsource-variable/<Package>, or with Weights the static font @fontsource/<Package> in those weights, for families Fontsource has no variable font of.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `Family` | `string` | the CSS family, e.g. "Inter Variable" |
 | `Package` | `string` | e.g. "inter" |
+| `Weights` | `[]int` | static weights, e.g. 400, 600; empty for a variable font |
 
-Methods: `URL`.
+Methods: `NPM`, `Stylesheets`, `URL`, `URLs`.
 
 ### Marking
 

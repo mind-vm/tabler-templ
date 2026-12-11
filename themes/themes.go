@@ -27,31 +27,64 @@ const Attribute = "data-bs-theme-pack"
 // FontsVersion is the version of the Fontsource packages the fonts load from (jsDelivr).
 const FontsVersion = "5.3.0"
 
-// Font is a web font from Fontsource (@fontsource-variable/<Package>), loaded from cdn.Base (jsDelivr or
-// the app's own copy).
+// Font is a web font from Fontsource, loaded from cdn.Base (jsDelivr or the app's own copy): the variable
+// font @fontsource-variable/<Package>, or with Weights the static font @fontsource/<Package> in those weights,
+// for families Fontsource has no variable font of.
 type Font struct {
 	Family  string // the CSS family, e.g. "Inter Variable"
 	Package string // e.g. "inter"
+	Weights []int  // static weights, e.g. 400, 600; empty for a variable font
 }
 
-// URL is the font's stylesheet on cdn.Base; the browser downloads a font file only when the font is used.
+// NPM is the font's npm package: @fontsource-variable/<Package>, or @fontsource/<Package> for a static font.
+func (f Font) NPM() string {
+	if len(f.Weights) > 0 {
+		return "@fontsource/" + f.Package
+	}
+	return "@fontsource-variable/" + f.Package
+}
+
+// Stylesheets are the font's files in its package: index.css, or one <weight>.css per weight.
+func (f Font) Stylesheets() []string {
+	if len(f.Weights) == 0 {
+		return []string{"index.css"}
+	}
+	var ss []string
+	for _, w := range f.Weights {
+		ss = append(ss, strconv.Itoa(w)+".css")
+	}
+	return ss
+}
+
+// URLs are the font's stylesheets on cdn.Base; the browser downloads a font file only when the font is used.
+func (f Font) URLs() []string {
+	var us []string
+	for _, s := range f.Stylesheets() {
+		us = append(us, cdn.URL(f.NPM(), FontsVersion, s))
+	}
+	return us
+}
+
+// URL is the font's first stylesheet; a static font has one per weight (URLs).
 func (f Font) URL() string {
-	return cdn.URL("@fontsource-variable/"+f.Package, FontsVersion, "index.css")
+	return f.URLs()[0]
 }
 
 // Fonts the themes use.
 var (
-	Inter         = Font{"Inter Variable", "inter"}
-	Geist         = Font{"Geist Variable", "geist"}
-	GeistMono     = Font{"Geist Mono Variable", "geist-mono"}
-	DMSans        = Font{"DM Sans Variable", "dm-sans"}
-	Nunito        = Font{"Nunito Variable", "nunito"}
-	Manrope       = Font{"Manrope Variable", "manrope"}
-	Outfit        = Font{"Outfit Variable", "outfit"}
-	Figtree       = Font{"Figtree Variable", "figtree"}
-	Lora          = Font{"Lora Variable", "lora"}
-	JetBrainsMono = Font{"JetBrains Mono Variable", "jetbrains-mono"}
-	Rubik         = Font{"Rubik Variable", "rubik"}
+	Inter         = Font{Family: "Inter Variable", Package: "inter"}
+	Geist         = Font{Family: "Geist Variable", Package: "geist"}
+	GeistMono     = Font{Family: "Geist Mono Variable", Package: "geist-mono"}
+	DMSans        = Font{Family: "DM Sans Variable", Package: "dm-sans"}
+	Nunito        = Font{Family: "Nunito Variable", Package: "nunito"}
+	Manrope       = Font{Family: "Manrope Variable", Package: "manrope"}
+	Outfit        = Font{Family: "Outfit Variable", Package: "outfit"}
+	Figtree       = Font{Family: "Figtree Variable", Package: "figtree"}
+	Lora          = Font{Family: "Lora Variable", Package: "lora"}
+	JetBrainsMono = Font{Family: "JetBrains Mono Variable", Package: "jetbrains-mono"}
+	Rubik         = Font{Family: "Rubik Variable", Package: "rubik"}
+	IBMPlexSans   = Font{Family: "IBM Plex Sans Variable", Package: "ibm-plex-sans"}
+	IBMPlexMono   = Font{Family: "IBM Plex Mono", Package: "ibm-plex-mono", Weights: []int{400, 500, 600, 700}} // no variable font
 )
 
 // Theme is a look.
@@ -245,11 +278,11 @@ var (
 	// ControlRoom (Kontrollraum) is the look of operations consoles: dark by default, near-black surfaces,
 	// one turquoise accent, square corners, hairlines instead of shadows, labels in uppercase monospace and
 	// figures in tabular or monospace digits. Its Go name drops the space of its label.
-	ControlRoom = Theme{Name: "control-room", Label: "Control Room", Description: "Dark by default, for operations consoles: one turquoise accent on near-black, square corners, hairlines instead of shadows, labels in uppercase monospace and tabular figures, set in Inter and JetBrains Mono.",
+	ControlRoom = Theme{Name: "control-room", Label: "Control Room", Description: "Dark by default, for operations consoles: one turquoise accent on near-black, square corners, hairlines instead of shadows, labels in uppercase monospace and tabular figures, set in IBM Plex Sans and IBM Plex Mono.",
 		Mode: "dark", Settings: theme.Settings{Radius: theme.Radius0},
 		Primary: "oklch(48.4% 0.085 186.1deg)", PrimaryDark: "oklch(79.7% 0.124 188.4deg)", PrimaryFg: "light-dark(#FFFFFF, #08090A)",
 		Accent: "oklch(48.4% 0.085 186.1deg)", AccentDark: "oklch(81.6% 0.111 188.7deg)",
-		Grays: controlRoomGrays, Font: ptr(Inter), Mono: ptr(JetBrainsMono), Rules: controlRoomRules}
+		Grays: controlRoomGrays, Font: ptr(IBMPlexSans), Mono: ptr(IBMPlexMono), Rules: controlRoomRules}
 )
 
 // controlRoomGrays are near-neutral grays with a faint blue cast. In dark mode the page (900) and the
@@ -262,7 +295,7 @@ var controlRoomGrays = []string{
 }
 
 // controlRoomRules: no card shadows but a solid hairline, tabular digits in tables, datagrids and badges
-// (not in running text: Inter's tabular figures widen its hyphens too), labels (subheaders,
+// (not in running text: tabular figures widen the hyphens of some fonts too), labels (subheaders,
 // pretitles, datagrid titles, dropdown headers, table heads) in uppercase monospace, and the figures of
 // metric cards (.h1 and .display-* in a card body; .h2 and .h3 there are often headings) in the monospace
 // font. The primary colour is
@@ -301,7 +334,7 @@ const arcadeRules = `&{--kit-arcade-glow:color-mix(in oklab,var(--tblr-primary) 
 func init() {
 	for _, t := range All {
 		for _, f := range t.fonts() {
-			cdn.Register("theme:"+t.Name, "@fontsource-variable/"+f.Package, FontsVersion, "index.css")
+			cdn.Register("theme:"+t.Name, f.NPM(), FontsVersion, f.Stylesheets()...)
 		}
 	}
 }
