@@ -1,10 +1,16 @@
 package themes
 
 import (
+	"bytes"
+	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mind-vm/tabler-templ/alert"
 )
 
 // Tests of GS-07 of the design concept „Gestaltung“: contrast after WCAG 2.1 AA in every pair the signal
@@ -150,4 +156,32 @@ func TestTouchFields16px(t *testing.T) {
 	assert.Contains(t, css, ",select,textarea){font-size:max(16px,1rem)}")
 	assert.Contains(t, css, ".form-control-sm,.form-select-sm{min-height:36px}}")
 	assert.NotContains(t, css, "maximum-scale")
+}
+
+// On switches between white and black text where both reach AA: at its luminance threshold the better of
+// the two has 4.5:1, so any fill gets AA text. Tabler's own switch (OKLCH lightness 0.669) leaves white text
+// at about 3:1 just below it.
+func TestOnThreshold(t *testing.T) {
+	var y float64
+	_, err := fmt.Sscanf(On("c")[strings.Index(On("c"), "(0,(")+4:], "%f", &y)
+	require.NoError(t, err)
+	white := 1.05 / (y + 0.05)
+	black := (y + 0.05) / 0.05
+	assert.GreaterOrEqual(t, white, 4.5, "white text at Y=%.4f", y)
+	assert.GreaterOrEqual(t, black, 4.5, "black text at Y=%.4f", y)
+}
+
+// The important alert of package alert picks its text with the same formula (alert cannot import themes).
+func TestAlertImportantUsesOn(t *testing.T) {
+	var b bytes.Buffer
+	require.NoError(t, alert.Alert(alert.Props{Important: true}).Render(context.Background(), &b))
+	assert.Contains(t, b.String(), "--tblr-alert-color:"+On("var(--tblr-alert-variant-color)"))
+}
+
+// Every Tabler colour gets its text colour on fills from On, gray fills too (Tabler sets those to the gray).
+func TestFgColorsUseOn(t *testing.T) {
+	css := SignalCSS()
+	for _, c := range append(FgColors, "gray-50", "gray-500", "gray-950") {
+		assert.Contains(t, css, "--tblr-"+c+"-fg:"+On("var(--tblr-"+c+")"), c)
+	}
 }

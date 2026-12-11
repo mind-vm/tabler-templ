@@ -131,6 +131,7 @@ Tier is a medal or rarity colour of the game blocks (package blocks/game): gold,
 
 - `func Contrast(fg, bg string) float64`: Contrast is the contrast ratio of two colours (#rrggbb) after WCAG 2.1, from 1 to 21.
 - `func Find(name string) (Theme, bool)`: Find returns the theme with that name ("" or "tabler" is Tabler's own look).
+- `func On(c string) string`: On is the text colour on a fill of the CSS colour c: black or white, whichever reaches AA.
 - `func Section(ts ...Theme) layout.ThemeSection`: Section is the panel section where users pick a theme (layout.ThemeSettingsProps.Sections); picking one also sets the accent color, base, font and radius it brings, which the user can still change after.
 - `func SignalCSS() string`: SignalCSS sets the signal colours and makes Tabler's coloured text use their dark tones: pills (bg-*-lt), statuses, text-*, alerts, filled badges and buttons.
 - `func Tailwind(name string, shade int) string`: Tailwind is a color of Tailwind CSS's palettes, e.g.

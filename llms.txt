@@ -254,7 +254,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`table`](table) ([page](docs/components/table.md)) templ: Empty, SelectCheck, SortHeader, SortLink, Table. Go: AriaSort, Classes.
 - [`tag`](tag) ([page](docs/components/tag.md)) templ: List, Tag.
 - [`theme`](theme) ([page](docs/components/theme.md)): theme holds Tabler's theme settings: the accent color, the gray base, the font and the corner radius. templ: Script. Go: Carry, CarryHref, Valid.
-- [`themes`](themes) ([page](docs/components/themes.md)): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, Section, SignalCSS, Tailwind, TailwindGrays.
+- [`themes`](themes) ([page](docs/components/themes.md)): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, On, Section, SignalCSS, Tailwind, TailwindGrays.
 - [`timeline`](timeline) ([page](docs/components/timeline.md)) templ: Event, Timeline.
 - [`toast`](toast) ([page](docs/components/toast.md)) templ: Container, Toast. Go: Dismiss, Trigger.
 - [`tooltip`](tooltip) ([page](docs/components/tooltip.md)): tooltip adds Tabler (Bootstrap) tooltips to any element: spread the attributes on it, e.g. Go: Attrs, HTML.
