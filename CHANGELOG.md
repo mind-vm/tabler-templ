@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.39.0
+
+A color mode shared between apps: light, dark or auto in a cookie, so apps on other ports or subdomains of the same site show the same mode.
+No API breaks. Behaviour change: `assets.Theme` and `static.Theme` render a small script before Tabler's theme script that keeps localStorage `tabler-theme` in step with the cookie `tabler-theme` (host-only by default); `layout.ThemeToggle` and `layout.ThemeSettings` write the cookie too.
+
+- **New, `theme.Cookie`, shared color mode (#245):** `Mode(r)` (`?theme=` before the cookie), `PageTheme(r)` for `PageProps.Theme` without a flash, `Set(w, r, mode)` for apps that store the choice on the server, `Attrs()` for a custom name or a `Domain` (e.g. `example.com`, shared by its subdomains). Modes `theme.Light`, `theme.Dark`, `theme.Auto`, `theme.Valid`.
+- **New, `theme.Script` and `window.kitTheme` (#245):** at load `?theme=` wins and is written to the cookie, then the cookie, then localStorage; `kitTheme.save`, `clear` and `mode`.
+- **New, `theme.Carry` and `theme.CarryHref` (#245):** links to an app on another host (e.g. `127.0.0.1` instead of `localhost`) get the current mode as `?theme=` on click, keeping their query.
+
 ## v0.38.0
 
 A new package for Flowit's node and blueprint editor, and Control Room set in IBM Plex.
