@@ -95,6 +95,15 @@ The routes carry the `/crud` prefix of the demo; to mount the components elsewhe
 duplicate id and no target pointing nowhere (`htmx.CheckSelectors`), and that no template holds a URL as a
 string literal.
 
+**Kontor (`examples/admin`).** A back office on SQLite, built from the blocks of this module and the largest example
+here: staff sign in with a role (admin, staff, viewer), a dashboard with figures and SVG charts, an order list with
+search, filters, sorting and bulk changes, an order page with status changes and a history, products with forms
+and validation, customers with their order history, German and English, a strict Content-Security-Policy and
+everything served from the app itself. It is a nested Go module (clone the repository to run it); the README
+of the example has the demo accounts, the flags and the map of the code: [examples/admin](examples/admin).
+
+![Kontor dashboard](examples/admin/docs/screenshots/dashboard-desktop.png)
+
 **MCP App demo (`/mcpapp`).** `examples/mcpapp` is an order list as an [MCP App](https://modelcontextprotocol.io/docs/extensions/apps)
 (formerly MCP-UI): a tool of an MCP server returns tabler-templ HTML, and the host (Claude, ChatGPT, VS Code …)
 shows it beside the conversation. The page plays the host, loads the resource into a sandboxed iframe with its CSP

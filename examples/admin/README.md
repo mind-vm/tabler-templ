@@ -5,8 +5,10 @@ products, look at customers and watch a dashboard. It is the example that shows 
 module work **together** on a real database: `shell`, `sidebar`, `listpage`, `detail`, `form`, `locale`,
 `meta`, a strict Content-Security-Policy, German and English.
 
-The plan and the decisions are in [issue #214](https://github.com/mind-vm/tabler-templ/issues/214). The app is
-built in small pull requests; this is what exists so far.
+![The dashboard](docs/screenshots/dashboard-desktop.png)
+
+The plan and the decisions are in [issue #214](https://github.com/mind-vm/tabler-templ/issues/214). The app was
+built in small pull requests; all of them are done.
 
 | Done | Part |
 |---|---|
@@ -16,7 +18,7 @@ built in small pull requests; this is what exists so far.
 | A-4 | Order page: lines, history, status changes with optimistic concurrency (409) |
 | A-6 | Customers: list with totals, detail with order history |
 | A-5 | Products: list, edit and create forms |
-| later | A-7 dashboard |
+| A-7 | Dashboard: four figures against the previous period, revenue and status charts (SVG), what waits for you, what is low, refreshed every 30 s; this README, the full browser run |
 
 It is a **nested Go module** (own `go.mod`, `replace` to the repository root), like `examples/mcpserver`: the
 SQLite driver and sqlc stay out of the library's `go.mod`. So `go test ./...` at the repository root does not
@@ -76,7 +78,12 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `sqlc.yaml` | the sqlc configuration (engine `sqlite`, no shared interface) |
 | `web/frame/frame.templ` | the frame: head, sidebar with the areas, the empty state of an area |
 | `web/frame/frame.go` | `Frame.Render` (user menu, flash, read-only notice, language menu), `Allow`/`Require` (role check), the 404, 403 and 500 pages, panic recovery |
-| `web/dashboard/routes.go` | the start page (A-7) |
+| `web/dashboard/routes.go` | the dashboard (A-7): `GET /`, the page or, for htmx, the region alone (`htmx.Respond`, `Vary`), the helpers of the charts |
+| `web/dashboard/dashboard.templ` | the four `metric.Card`s, the `chart/svg` charts, the two tables with their empty states, `hx-trigger="every 30s"` on the region |
+| `web/dashboard/texts.go` | the texts of the dashboard in English and German, with their completeness test |
+| `internal/store/dashboard.go` | `Store.Dashboard`: per-day revenue, status counts, new customers, the waiting and the low lists, all in SQL from the real rows, relative to the app's today |
+| `internal/shop/dashboard.go` | the dashboard's types, `DashboardStore` and `Change` (percent against the previous period, none without a base) |
+| `dashboard_test.go` | every figure against sums computed in Go from the seeded orders for a fixed `-today`, the previous-period trend, the lists' rules, the htmx partial, viewer, empty shop |
 | `web/orders/routes.go` | orders: the routes (list, bulk, order page, status change) |
 | `web/orders/list.go` | the order list: state in the URL, `Store.ListOrders`, the bulk status change (`POST /orders/bulk`, role check, flash, `listpage.Return`) |
 | `web/orders/detail.go`, `detail.templ` | the order page `/orders/{id}`: `Store.GetOrder`, buttons per role (`Role.CanMove`), `POST /orders/{id}/status` (403, 422, 404, 409, flash + 303), the history from `order_events` (`blocks/history`) |
@@ -94,6 +101,41 @@ A test (`readme_test.go`) checks that every path in the first column exists.
 | `internal/shop/customer.go` | the customer types and `CustomerStore`, the interface the customer pages use |
 | `static/` | Tabler, the icon subset and `kontor.css`, served by the app itself |
 | `../../scripts/admin.sh` | the browser check: both widths, no sideways scroll, no console errors, nothing from outside |
+
+## The dashboard
+
+Everything on it is computed from the orders, customers and products in the database, relative to the app's
+"today" (`-today`, else the real day):
+
+| Figure | Rule |
+|---|---|
+| Revenue today | orders placed today that are not cancelled and not refunded, trend against yesterday (none when yesterday had none) |
+| Open orders | orders in status `open`, the same number as the badge in the sidebar |
+| Low stock | products with at most `shop.LowStock` (10) in stock, with how many are sold out |
+| New customers | signed up in the last 30 days, today included, against the 30 days before |
+| Revenue chart, status chart | the last 30 days; the donut counts every order by its status now, cancelled and refunded included |
+| Waiting for you | open and paid orders, oldest first, eight of them, each linked to its page |
+| Low in stock | the emptiest products first, eight of them, each linked to its form |
+
+The region refreshes itself every 30 seconds (`hx-get` on the page's own address, answered with the region alone).
+An empty shop (`-seed=false`) shows the empty states.
+
+## Screenshots
+
+`scripts/admin.sh` takes them (German, desktop 1280 px and phone 390 px, at twice the pixel density) in
+`docs/screenshots/`; it runs the same walk in English too and fails on sideways scroll, browser errors, CSP
+violations and anything loaded from outside.
+
+| | Desktop | Phone |
+|---|---|---|
+| Dashboard | ![](docs/screenshots/dashboard-desktop.png) | ![](docs/screenshots/dashboard-phone.png) |
+| Dashboard, dark | ![](docs/screenshots/dashboard-dark-desktop.png) | ![](docs/screenshots/dashboard-dark-phone.png) |
+| Orders | ![](docs/screenshots/orders-filtered-desktop.png) | ![](docs/screenshots/orders-filtered-phone.png) |
+| Order | ![](docs/screenshots/order-detail-desktop.png) | ![](docs/screenshots/order-detail-phone.png) |
+| Products | ![](docs/screenshots/products-low-desktop.png) | ![](docs/screenshots/products-low-phone.png) |
+| Product form with errors | ![](docs/screenshots/products-errors-desktop.png) | ![](docs/screenshots/products-errors-phone.png) |
+| Customers | ![](docs/screenshots/customers-desktop.png) | ![](docs/screenshots/customers-phone.png) |
+| Customer | ![](docs/screenshots/customer-desktop.png) | ![](docs/screenshots/customer-phone.png) |
 
 ## Layout
 
