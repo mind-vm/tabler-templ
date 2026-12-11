@@ -310,9 +310,10 @@ after htmx swaps.
 ### Flowit: nodes and blueprints
 
 `flowit` draws a node and graph editor (workflows, pipelines, visual programming) with [Flowit](https://github.com/mind-vm/flowit), a small
-web component without dependencies (MIT). Unlike the other plugin packages it has no CDN: Flowit is not on npm, so its two files are
-embedded in the program (about 120 KB, only in apps that import `flowit`) and served from your own origin. A strict policy needs
-nothing but `'self'` and the nonce, and the script and the stylesheet carry an `integrity` attribute.
+web component without dependencies (MIT). Unlike the other plugin packages it has no CDN: Flowit is not on npm, so the files of its
+release are embedded in the program (core, stylesheet, one file per plugin and the bundle of all, about 500 KB, only in apps that
+import `flowit`) and served from your own origin. `Library` loads the core (about 85 KB); each editor fetches the plugin files it
+names. A strict policy needs nothing but `'self'` and the nonce, and every script and the stylesheet carry an `integrity` attribute.
 
 ```go
 mux.Handle("GET "+flowit.Prefix, flowit.Handler()) // /static/flowit/v<hash>/flowit.css, cached for a year
@@ -331,7 +332,8 @@ doc, err := flowit.ParseForm(r, "flow") // JSON in the form field, parsed and ch
 ```
 
 `Doc`, `Node`, `Edge` are the document (`Props.Raw` takes a stored one as it is), `Plugins` switch on controls, minimap, undo, clipboard
-and more, and with `Blueprint: true` and `PinTypes` nodes get typed pins (`BlueprintNode`, `BlueprintData`). Light and dark theme and
+and more (auto layout, run status, levels of detail), and with `Blueprint: true` and `PinTypes` nodes get typed pins (`BlueprintNode`,
+`BlueprintData`). A selected edge has grips at both ends to move it to other handles (`Edge.Reconnectable`, `Props.ReconnectToEmpty`). Light and dark theme and
 theme packs apply by themselves, and the editor speaks English or German after `<html lang>`. The height is an attribute, never `style=`.
 `scripts/flowit-update.sh <tag>` moves the embedded files to another Flowit release. Demo: `/flowit`.
 

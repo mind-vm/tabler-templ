@@ -16,8 +16,8 @@
 // Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself
 // when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same
 // Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash
-// that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three
-// times the size of the core.
+// that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, more than twice
+// the size of the core.
 //
 // The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The
 // editor sets its height with a script (attribute height), never with style=, so a policy without
@@ -148,7 +148,10 @@ func Library() templ.Component { return library(ScriptURL(), coreFile) }
 // one request, nothing is fetched later, but also the plugins no editor on the page uses.
 func LibraryAll() templ.Component { return library(BundleURL(), bundleFile) }
 
-// Plugin is a feature of the editor, switched on with Props.Plugins.
+// Plugin is a feature of the editor, switched on with Props.Plugins. The release also holds the files of the
+// plugins routing (edge type "orthogonal") and export (SVG and PNG); Flowit 0.3.0's element does not take them
+// in its plugins attribute, so they have no constant here. A page script can install them:
+// Flowit.loadPlugins(["routing"]) and then el.flow.use(Flowit.plugins.routing.routing()).
 type Plugin string
 
 const (
@@ -185,6 +188,17 @@ const (
 	CullingAuto Culling = ""    // the default: from 1000 nodes on
 	CullingOn   Culling = "on"  // always
 	CullingOff  Culling = "off" // never: every node stays in the DOM
+)
+
+// ReconnectToEmpty is what a dragged edge end does when it is dropped on empty canvas (Props.ReconnectToEmpty).
+// Flowit also knows "palette" (blueprint mode: the node search opens and the new node takes the end), but the
+// search needs node templates that the element cannot be given (it builds blueprint mode with the pin types
+// only), so through Editor it acts like ReconnectCancel and has no constant here.
+type ReconnectToEmpty string
+
+const (
+	ReconnectCancel ReconnectToEmpty = ""       // the default: the edge stays as it was
+	ReconnectDelete ReconnectToEmpty = "delete" // the edge is deleted (one undo step; a beforedelete listener can veto it)
 )
 
 // LayoutDirection is the direction in which the layout plugin lays out the ranks.

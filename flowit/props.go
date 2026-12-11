@@ -34,6 +34,10 @@ type Props struct {
 	PinTypes  []PinType // the pin types of blueprint mode; ignored without Blueprint
 	// ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge.
 	ReplaceOnMax bool
+	// ReconnectToEmpty is what happens when the user drags an end of the selected edge (Flowit 0.3.0: grips at
+	// both ends, or R and Shift+R) and drops it on empty canvas; the default keeps the edge. An edge with
+	// Reconnectable false has no grips.
+	ReconnectToEmpty ReconnectToEmpty
 	// Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff
 	// keeps every node findable in the DOM (tests, scripts) in large graphs.
 	Culling Culling
@@ -63,6 +67,7 @@ func editorAttrs(ctx context.Context, p Props) templ.Attributes {
 	set("plugins", pluginTokens(p.Plugins))
 	set("culling", string(p.Culling))
 	set("layout-direction", string(p.LayoutDirection))
+	set("reconnect-to-empty", string(p.ReconnectToEmpty))
 	label := p.Label
 	if label == "" {
 		label = kit.T(ctx).FlowEditor

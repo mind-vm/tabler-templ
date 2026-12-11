@@ -46,5 +46,7 @@ mkdir -p "$dist"
 cp "$tmp/flowit.core.iife.js" "$tmp/flowit.iife.js" "$tmp/flowit.css" "$tmp/integrity.json" "$tmp/integrity.txt" "$tmp/LICENSE" "$dist/"
 cp -r "$tmp/plugins" "$dist/plugins"
 printf '%s\n' "$version" >"$dist/VERSION"
-sed -i -E "s|^(\tFlowit +)= \"[^\"]*\"|\1= \"$version\"|" "$root/versions/versions.go"
+# -i.bak works with GNU and BSD sed (macOS); [[:space:]] because BSD sed has no \t.
+sed -i.bak -E "s|^([[:space:]]+Flowit +)= \"[^\"]*\"|\1= \"$version\"|" "$root/versions/versions.go"
+rm -f "$root/versions/versions.go.bak"
 echo "flowit $version embedded in flowit/dist ($n files checked), versions.Flowit set"

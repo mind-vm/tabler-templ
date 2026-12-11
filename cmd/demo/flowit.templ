@@ -82,11 +82,11 @@ templ flowitPage(st flowitState) {
 	@layout.Page(p) {
 		<div class="row row-cards">
 			<div class="col-12">
-				@section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. Save posts the document; the server answers with the parsed document as the start document.") {
+				@section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. A selected edge has grips at both ends: drag one to another handle to move the edge, or into empty space to delete it; the first edge is fixed. Save posts the document; the server answers with the parsed document as the start document.") {
 					<form method="post" action="/flowit" id="flowit-form">
 						@flowitNotice(st, "flow")
 						<div class="mb-3">
-							@flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px"})
+							@flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px", ReconnectToEmpty: flowit.ReconnectDelete})
 						</div>
 						@button.Button(button.Props{Type: "submit", Variant: button.VariantPrimary}) {
 							Save

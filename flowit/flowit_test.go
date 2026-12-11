@@ -52,14 +52,14 @@ func TestEditorAttributes(t *testing.T) {
 	html := render(t, context.Background(), flowit.Editor(flowit.Props{
 		ID: "f", Name: "flow", Height: "480px", Readonly: true, FitView: true, Blueprint: true, ReplaceOnMax: true,
 		SnapGrid: 20, MinZoom: 0.25, MaxZoom: 2, Background: flowit.Lines, Class: "mb-3",
-		Culling: flowit.CullingOff, LayoutDirection: flowit.TopToBottom,
+		Culling: flowit.CullingOff, LayoutDirection: flowit.TopToBottom, ReconnectToEmpty: flowit.ReconnectDelete,
 		Plugins:    []flowit.Plugin{flowit.Controls, flowit.History, flowit.Controls, flowit.MiniMap, flowit.Layout, flowit.Status, flowit.LOD},
 		Attributes: templ.Attributes{"data-x": "1"},
 	}))
 	tag := editorTag.FindString(html)
 	for _, want := range []string{`id="f"`, `name="flow"`, `height="480px"`, ` readonly`, ` fit-view`, ` blueprint`, ` replace-on-max`,
 		`snap-grid="20"`, `min-zoom="0.25"`, `max-zoom="2"`, `background="lines"`, `class="mb-3"`, `data-x="1"`,
-		`plugins="controls history minimap layout status lod"`, `culling="off"`, `layout-direction="TB"`} {
+		`plugins="controls history minimap layout status lod"`, `culling="off"`, `layout-direction="TB"`, `reconnect-to-empty="delete"`} {
 		assert.Contains(t, tag, want)
 	}
 	assert.NotContains(t, tag, "style=", "a style attribute fails under a strict CSP; the height is an attribute")
@@ -67,7 +67,7 @@ func TestEditorAttributes(t *testing.T) {
 
 func TestEditorDefaultsAreBare(t *testing.T) {
 	tag := editorTag.FindString(render(t, context.Background(), flowit.Editor(flowit.Props{})))
-	for _, absent := range []string{"plugins=", "height=", "readonly", "fit-view", "blueprint", "replace-on-max", "snap-grid", "zoom=", "name=", "background=", "style=", "culling", "layout-direction"} {
+	for _, absent := range []string{"plugins=", "height=", "readonly", "fit-view", "blueprint", "replace-on-max", "snap-grid", "zoom=", "name=", "background=", "style=", "culling", "layout-direction", "reconnect-to-empty"} {
 		assert.NotContains(t, tag, absent)
 	}
 	assert.Contains(t, tag, "aria-label=", "the editor has an accessible name")
@@ -295,6 +295,22 @@ func TestEmbeddedMatchesRelease(t *testing.T) {
 	lic, err := fs.ReadFile(flowit.FS(), "LICENSE")
 	require.NoError(t, err)
 	assert.Contains(t, string(lic), "MIT")
+}
+
+// The element of the embedded core knows every attribute the newer props set and every plugin token of the
+// package: an attribute or token it does not know would be ignored (or reported as an unknown plugin) in the
+// browser while the Go tests still pass.
+func TestCoreKnowsAttributesAndPlugins(t *testing.T) {
+	js, err := fs.ReadFile(flowit.FS(), "flowit.core.iife.js")
+	require.NoError(t, err)
+	core := string(js)
+	for _, attr := range []string{"culling", "layout-direction", "reconnect-to-empty", "replace-on-max", "plugins"} {
+		assert.Contains(t, core, `"`+attr+`"`, "attribute %s", attr)
+	}
+	for _, p := range append(append([]flowit.Plugin{}, flowit.Standard...), flowit.NodeResizer, flowit.LOD, flowit.Status, flowit.Layout) {
+		assert.Contains(t, core, `"`+string(p)+`"`, "plugin token %s", p)
+	}
+	assert.Contains(t, core, `"`+string(flowit.ReconnectDelete)+`"`, "reconnect-to-empty value")
 }
 
 func TestHandler(t *testing.T) {

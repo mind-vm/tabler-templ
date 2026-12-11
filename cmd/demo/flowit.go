@@ -54,10 +54,14 @@ func flowitDefaults() flowitState {
 	return flowitState{Flow: flowitWorkflow(), Blueprint: flowitBlueprint()}
 }
 
+// flowitWorkflow is an order process. Its first edge cannot be moved to other handles (Reconnectable false);
+// the others can, by the grips at their ends.
 func flowitWorkflow() flowit.Doc {
 	edge := func(id, from, to string) flowit.Edge {
 		return flowit.Edge{ID: id, Source: from, SourceHandle: "out", Target: to, TargetHandle: "in"}
 	}
+	fixed := edge("e1", "received", "payment")
+	fixed.Reconnectable = new(bool)
 	return flowit.Doc{
 		Nodes: []flowit.Node{
 			flowit.DefaultNode("received", 0, 80, "Order received"),
@@ -65,7 +69,7 @@ func flowitWorkflow() flowit.Doc {
 			flowit.DefaultNode("ship", 520, 0, "Ship"),
 			flowit.DefaultNode("cancel", 520, 160, "Cancel"),
 		},
-		Edges: []flowit.Edge{edge("e1", "received", "payment"), edge("e2", "payment", "ship"), edge("e3", "payment", "cancel")},
+		Edges: []flowit.Edge{fixed, edge("e2", "payment", "ship"), edge("e3", "payment", "cancel")},
 	}
 }
 

@@ -7,7 +7,8 @@
 // style-src 'self' and 'nonce-…', no 'unsafe-inline'; the script adds the nonce to each script and style).
 // The page loads only Flowit's core script; each editor fetches the plugin files it names from the folder next to the
 // core (plugins/<name>.iife.js, same nonce and SRI), the layout button arranges scattered nodes in one undo step, and
-// the status plugin shows a run set by a nonced script. Not the bundle, not a plugin no editor asks for.
+// the status plugin shows a run set by a nonced script. Not the bundle, not a plugin no editor asks for. A selected
+// edge moves to another handle by its grips or is deleted when dropped on empty canvas; a fixed edge has no grips.
 // Nothing is loaded from the network: Tabler and htmx come from examples/reference/static, Flowit from the demo (what
 // the demo's own frame fetches from outside is answered empty).
 // Usage: node flowit.mjs http://localhost:8080 [screenshot-dir]
@@ -181,6 +182,45 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   const bad = flowit(violations);
   check(bad.length === 0, `the inline run script and the plugins violate no policy (${bad.join("; ")})`);
   check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1d. Reconnect (Flowit 0.3.0): a selected edge has grips at its ends; dragging one to another handle moves the
+// edge, dropping it on empty canvas deletes it (ReconnectToEmpty delete), an edge with reconnectable false has
+// none, and the document with the moved edge and the flag comes back from the server.
+{
+  const ctx = await context();
+  const { page, errors, violations } = await open(ctx);
+  const select = (id) => page.evaluate((id) => document.querySelector("#flowit-flow").flow.setSelection({ edges: [id] }), id);
+  const grip = (end) => `#flowit-flow .flowit-reconnect-grip[data-end=${end}] .flowit-reconnect-dot`;
+  await select("e1");
+  await page.waitForTimeout(100);
+  // The overlay keeps its two grips in the DOM and hides them when the selected edge has none.
+  const shown = () => page.locator("#flowit-flow .flowit-reconnect-grip .flowit-reconnect-dot").evaluateAll((ds) => ds.filter((d) => d.getBoundingClientRect().width > 0).length);
+  check((await shown()) === 0, "an edge with reconnectable false has no grips");
+  await select("e2");
+  await page.waitForSelector(grip("source"), { state: "visible" });
+  check((await shown()) === 2, "a selected edge has a grip at each end");
+  await drag(page, grip("source"), "#flowit-flow .flowit-node[data-id=received] .flowit-handle[data-handle=out]");
+  let d = await doc(page, "#flowit-flow");
+  const e2 = d.edges.find((e) => e.id === "e2");
+  check(e2 && e2.source === "received" && e2.target === "ship", `dragging the source grip to another output moves the edge, same id (${e2 && `${e2.source}>${e2.target}`})`);
+  await select("e3");
+  await page.waitForSelector(grip("target"), { state: "visible" });
+  const box = await page.locator("#flowit-flow").boundingBox();
+  await drag(page, grip("target"), { x: box.x + 24, y: box.y + 24 });
+  d = await doc(page, "#flowit-flow");
+  check(!d.edges.some((e) => e.id === "e3") && d.edges.length === 2, `dropping a grip on empty canvas deletes the edge (reconnect-to-empty="delete"): ${d.edges.map((e) => e.id)}`);
+  await Promise.all([page.waitForURL(/\/flowit/), page.locator("#flowit-form button[type=submit]").click()]);
+  await page.waitForSelector("#flowit-flow .flowit-node");
+  const note = await page.locator("#flow-notice").textContent();
+  check(/4 nodes, 2 edges/.test(note || ""), `the server parsed the changed edges: ${note?.trim()}`);
+  d = await doc(page, "#flowit-flow");
+  check(d.edges.find((e) => e.id === "e2")?.source === "received", "the moved edge comes back as the start document");
+  check(d.edges.find((e) => e.id === "e1")?.reconnectable === false, "reconnectable false survives the round trip through flowit.ParseForm");
+  const bad = flowit(violations);
+  check(bad.length === 0, `no Content-Security-Policy violation by Flowit (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
   await ctx.close();
 }
 

@@ -17,7 +17,7 @@ Flowit is not on a CDN: the files of the release in Version (MIT) are embedded i
 	@flowit.Editor(flowit.Props{Name: "flow", Doc: doc, Plugins: flowit.Standard, Height: "480px"})
 	doc, err := flowit.ParseForm(r, "flow")                  // the form field, parsed and checked
 
-Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, about three times the size of the core.
+Library loads only the core. An editor fetches the plugins of Props.Plugins (and of Props.Blueprint) itself when it is built, from the plugins/ folder next to the core script (the same versioned address, so the same Handler serves them); the nonce of the core script goes to each loaded script, and each carries the SRI hash that is built into the core. LibraryAll loads the bundle of all plugins in one request instead, more than twice the size of the core.
 
 The core script and the stylesheet carry an integrity attribute (SRI), computed from the embedded bytes. The editor sets its height with a script (attribute height), never with style=, so a policy without 'unsafe-inline' for styles works too.
 
@@ -107,11 +107,12 @@ Edge connects a source handle of one node to a target handle of another.
 | `SourceHandle` | `string` |  |
 | `Target` | `string` |  |
 | `TargetHandle` | `string` |  |
-| `Type` | `string` | bezier (default), straight, step, smoothstep |
+| `Type` | `string` | bezier (default), straight, step, smoothstep; orthogonal needs the routing plugin (see Plugin) |
 | `Label` | `string` |  |
 | `Animated` | `bool` |  |
 | `MarkerEnd` | `string` | arrow, arrow-closed or none |
 | `Data` | `map[string]any` |  |
+| `Reconnectable` | `*bool` | Reconnectable false keeps the user from moving the edge's ends to other handles by dragging its grips (Flowit 0.3.0); nil is the default, true. Scripts that call el.flow.updateEdge are not affected. |
 
 ### Field
 
@@ -187,7 +188,7 @@ PinType is a type of data pins in blueprint mode. "exec" (the flow of control) a
 
 ### Plugin
 
-Plugin is a feature of the editor, switched on with Props.Plugins.
+Plugin is a feature of the editor, switched on with Props.Plugins. The release also holds the files of the plugins routing (edge type "orthogonal") and export (SVG and PNG); Flowit 0.3.0's element does not take them in its plugins attribute, so they have no constant here. A page script can install them: Flowit.loadPlugins(["routing"]) and then el.flow.use(Flowit.plugins.routing.routing()).
 
 Constants: `BoxSelect`, `Clipboard`, `ContextMenu`, `Controls`, `HelperLines`, `History`, `LOD`, `Layout`, `MiniMap`, `NodeResizer`, `Status`.
 
@@ -221,12 +222,19 @@ Props configure Editor. The zero value is an empty editor of 400px height withou
 | `Blueprint` | `bool` | Blueprint turns on the blueprint mode: nodes of type "blueprint" with typed pins (see BlueprintData). |
 | `PinTypes` | `[]PinType` | the pin types of blueprint mode; ignored without Blueprint |
 | `ReplaceOnMax` | `bool` | ReplaceOnMax lets a connection dragged to an input that is taken replace the old edge. |
+| `ReconnectToEmpty` | `ReconnectToEmpty` | ReconnectToEmpty is what happens when the user drags an end of the selected edge (Flowit 0.3.0: grips at both ends, or R and Shift+R) and drops it on empty canvas; the default keeps the edge. An edge with Reconnectable false has no grips. |
 | `Culling` | `Culling` | Culling leaves nodes outside the view out of the DOM; the default is automatic from 1000 nodes on. CullingOff keeps every node findable in the DOM (tests, scripts) in large graphs. |
 | `LayoutDirection` | `LayoutDirection` | LayoutDirection is the direction of the layout plugin; the default is left to right. It does nothing without Layout in Plugins. |
 | `PluginOptions` | `map[Plugin]map[string]any` | PluginOptions are options of plugins by name, for example {"controls": {"showLayout": true}} adds the layout button to the controls. They are JSON in a script of the editor (never executed). |
 | `Plugins` | `[]Plugin` | none by default; Standard is the usual set. The editor loads their files itself |
 | `Class` | `string` |  |
 | `Attributes` | `templ.Attributes` |  |
+
+### ReconnectToEmpty
+
+ReconnectToEmpty is what a dragged edge end does when it is dropped on empty canvas (Props.ReconnectToEmpty). Flowit also knows "palette" (blueprint mode: the node search opens and the new node takes the end), but the search needs node templates that the element cannot be given (it builds blueprint mode with the pin types only), so through Editor it acts like ReconnectCancel and has no constant here.
+
+Constants: `ReconnectCancel`, `ReconnectDelete`.
 
 ### Viewport
 

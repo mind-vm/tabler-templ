@@ -94,11 +94,14 @@ type Edge struct {
 	SourceHandle string         `json:"sourceHandle"`
 	Target       string         `json:"target"`
 	TargetHandle string         `json:"targetHandle"`
-	Type         string         `json:"type,omitempty"` // bezier (default), straight, step, smoothstep
+	Type         string         `json:"type,omitempty"` // bezier (default), straight, step, smoothstep; orthogonal needs the routing plugin (see Plugin)
 	Label        string         `json:"label,omitempty"`
 	Animated     bool           `json:"animated,omitempty"`
 	MarkerEnd    string         `json:"markerEnd,omitempty"` // arrow, arrow-closed or none
 	Data         map[string]any `json:"data,omitempty"`
+	// Reconnectable false keeps the user from moving the edge's ends to other handles by dragging its grips
+	// (Flowit 0.3.0); nil is the default, true. Scripts that call el.flow.updateEdge are not affected.
+	Reconnectable *bool `json:"reconnectable,omitempty"`
 }
 
 // PinType is a type of data pins in blueprint mode. "exec" (the flow of control) always exists.

@@ -273,7 +273,7 @@ func flowitPage(st flowitState) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px"}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = flowit.Editor(flowit.Props{ID: "flowit-flow", Name: "flow", Doc: st.Flow, Plugins: flowitFlowPlugins, SnapGrid: 20, FitView: true, Height: "360px", ReconnectToEmpty: flowit.ReconnectDelete}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -309,7 +309,7 @@ func flowitPage(st flowitState) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. Save posts the document; the server answers with the parsed document as the start document.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = section("Workflow", "Drag nodes, connect an output (right) to an input (left), Delete removes the selection, Ctrl+Z undoes. A selected edge has grips at both ends: drag one to another handle to move the edge, or into empty space to delete it; the first edge is fixed. Save posts the document; the server answers with the parsed document as the start document.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var11), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
