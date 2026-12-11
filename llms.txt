@@ -111,6 +111,7 @@ Package [htmx](htmx) is opt-in. The page needs `@htmx.Library()` in `<head>` and
 ## Themes
 
 - Tabler's settings ([theme](theme)): `theme.Settings{Primary, Base, Font, Radius}` become `data-bs-theme-*` on `<html>`; set `Appearance` on `layout.PageProps`/`shell.Props` and load `assets.Props{Themes: true}`. Dark mode: `Theme: "dark"`, `layout.ThemeToggle`.
+- Shared color mode: a cookie `tabler-theme` (`light`, `dark`, `auto`) that `assets.Theme()`/`static.Theme()` keep in step with `layout.ThemeToggle` in the browser (host-only by default: shared by all ports of a host). Server: `ck := theme.Cookie{Domain: "example.com"}` (zero value is fine; `Domain` shares it between subdomains), `props.Theme = ck.PageTheme(r)` (`?theme=` before the cookie; `ck.Mode(r)` also returns `auto`), `props.HTMLAttributes = ck.Attrs()` when name or domain are set, `ck.Set(w, r, mode)` to save on the server. Links to an app on another host (`127.0.0.1` vs `localhost`) get `theme.Carry()` attributes (`data-kit-theme-carry`): the click appends `?theme=<mode>`.
 - User choice: `layout.ThemeSettings` (offcanvas panel; `Sections: []layout.ThemeSection{themes.Section(), layout.AppearanceSection()}`), saved in the browser and applied by `assets.Theme()` before paint.
 - Ready-made looks ([themes](themes)): `themes.Rose.Apply(&props)` (`ApplyShell`, `ApplyAuth`, `ApplySignin`, `ApplyMarketing`); `Fixed()` for apps whose users do not switch. A theme only sets Tabler custom properties, markup stays Tabler's. Own theme: a `themes.Theme` value. Names are listed at the end of the generated section.
 - Everything else: override `--tblr-*` in your own stylesheet after Tabler, or pass `Class`.
@@ -169,7 +170,7 @@ package with props, types and doc comments (index: [docs/components/index.md](do
 
 Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status per entry in [ROADMAP.md](ROADMAP.md)).
 
-### Component and support packages (92)
+### Component and support packages (93)
 
 - [`accordion`](accordion) ([page](docs/components/accordion.md)) templ: Accordion.
 - [`alert`](alert) ([page](docs/components/alert.md)) templ: Action, Alert, Link, List.
@@ -252,6 +253,7 @@ Catalog: 74 Tabler components, 179 composed blocks, 158 preview pages (status pe
 - [`switchicon`](switchicon) ([page](docs/components/switchicon.md)) templ: SwitchIcon.
 - [`table`](table) ([page](docs/components/table.md)) templ: Empty, SelectCheck, SortHeader, SortLink, Table. Go: AriaSort, Classes.
 - [`tag`](tag) ([page](docs/components/tag.md)) templ: List, Tag.
+- [`theme`](theme) ([page](docs/components/theme.md)): theme holds Tabler's theme settings: the accent color, the gray base, the font and the corner radius. templ: Script. Go: Carry, CarryHref, Valid.
 - [`themes`](themes) ([page](docs/components/themes.md)): themes holds ready-made looks for Tabler, in the spirit of shadcn/ui's themes: each Theme is an accent color, a gray base, a font and a corner …. templ: Head, Script, SignalStyles, Styles. Go: Contrast, Find, Section, SignalCSS, Tailwind, TailwindGrays.
 - [`timeline`](timeline) ([page](docs/components/timeline.md)) templ: Event, Timeline.
 - [`toast`](toast) ([page](docs/components/toast.md)) templ: Container, Toast. Go: Dismiss, Trigger.

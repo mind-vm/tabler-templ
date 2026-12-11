@@ -33,7 +33,7 @@ func ThemeHref(u *url.URL, theme string) string {
 
 // ThemeToggle switches between light and dark mode. With JavaScript it switches in the browser without a
 // reload (ThemeToggleScript): it sets data-bs-theme on <html> and saves the choice where Tabler's theme
-// script reads it (localStorage tabler-theme). The links (?theme=, keeping the page's other query
+// script reads it (localStorage tabler-theme) and in the theme cookie (theme.Cookie). The links (?theme=, keeping the page's other query
 // parameters when URL is set) are the fallback, read by Tabler's theme script or handled by the app.
 templ ThemeToggle(p ThemeToggleProps) {
 	<div class="nav-item">
@@ -69,6 +69,8 @@ const themeToggleJS = `(function () {
 		e.preventDefault();
 		document.documentElement.setAttribute("data-bs-theme", mode);
 		try { localStorage.setItem("tabler-theme", mode); } catch (err) {}
+		// The cookie shares the choice with other apps (theme.Script, in assets.Theme).
+		if (window.kitTheme) window.kitTheme.save(mode);
 		// Tabler's theme script prefers ?theme= over the stored choice: an address with it gets the new one.
 		if (had) history.replaceState(history.state, "", url.href);
 		if (window.bootstrap && bootstrap.Tooltip) { var t = bootstrap.Tooltip.getInstance(a); if (t) t.hide(); }

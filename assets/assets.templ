@@ -9,6 +9,7 @@ import (
 	"github.com/mind-vm/tabler-templ/cdn"
 	"github.com/mind-vm/tabler-templ/chart"
 	"github.com/mind-vm/tabler-templ/internal/csp"
+	"github.com/mind-vm/tabler-templ/theme"
 	"github.com/mind-vm/tabler-templ/versions"
 )
 
@@ -100,8 +101,10 @@ templ Head(props ...Props) {
 
 // Theme is Tabler's theme script: it applies the settings saved in the browser (color mode, theme and
 // layout settings, also from ?theme=dark and the like) before the page paints. Put it in Head, after the
-// stylesheets; layout.ThemeToggle and layout.ThemeSettings need it.
+// stylesheets; layout.ThemeToggle and layout.ThemeSettings need it. It first renders theme.Script, which
+// shares the color mode between apps through a cookie (theme.Cookie) and carries it in links.
 templ Theme() {
+	@theme.Script()
 	<script { csp.Nonce(ctx)... } src={ CoreURL("js/tabler-theme.min.js") }></script>
 }
 

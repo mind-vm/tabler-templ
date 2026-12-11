@@ -88,6 +88,8 @@ func TestThemeToggle(t *testing.T) {
 	// The script switches in the browser and stores the choice where Tabler's theme script reads it.
 	assert.Contains(t, h, `localStorage.setItem("tabler-theme", mode)`)
 	assert.Contains(t, h, `setAttribute("data-bs-theme", mode)`)
+	// ... and in the cookie shared with other apps.
+	assert.Contains(t, h, `kitTheme.save(mode)`)
 	assert.Equal(t, 1, strings.Count(h, "<script"))
 
 	// The links keep the page's other query parameters.
