@@ -104,7 +104,7 @@ templ noOrders(v *view) {
 }
 
 templ resetButton(v *view) {
-	@button.Button(button.Props{Href: v.l.ResetLink(), Icon: "ti-x"}) {
+	@button.Button(button.Props{Href: v.l.ResetLink(), Icon: "ti-x", Attributes: v.l.SwapAttrs()}) {
 		{ v.t.Reset }
 	}
 }

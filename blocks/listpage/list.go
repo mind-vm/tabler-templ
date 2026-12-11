@@ -55,6 +55,10 @@ type Config struct {
 	Live bool
 	// Lazy makes the card fetch itself once the page is loaded (HTMX only); put Loading inside it.
 	Lazy bool
+	// NoSearch leaves the search bar (search field, filters, sort select, Reset) out of Card, for a
+	// secondary list such as an order history on a detail page. The table and Footer are unchanged; Search
+	// still renders the bar when called directly.
+	NoSearch bool
 
 	// MCPTool turns on MCP mode (mcp.go): inside an MCP App view the list's own links and forms (sort,
 	// page, page size, search, filters, reset) call this tool with the list state as arguments, and the
@@ -260,15 +264,26 @@ var umlauts = func() *strings.Replacer {
 }()
 
 // FoldSQL is the SQL expression that folds expr like Fold, e.g. FoldSQL("c.name || ' ' || c.city") for
-// PostgreSQL or SQLite: lower() and one replace() per letter. lower() must know the umlauts (PostgreSQL
-// with a UTF-8 database does; SQLite's built-in lower() does not, so fold Ä, Ö, Ü there as well or keep a
-// folded column). expr is SQL written by the app, never input.
+// PostgreSQL: lower() and one replace() per letter. lower() must know the umlauts (PostgreSQL with a UTF-8
+// database does). SQLite's built-in lower() only knows ASCII: use FoldSQLite there. expr is SQL written
+// by the app, never input.
 func FoldSQL(expr string) string {
 	out := "lower(" + expr + ")"
 	for _, f := range folds {
 		out = "replace(" + out + ", '" + f[0] + "', '" + f[1] + "')"
 	}
 	return out
+}
+
+// FoldSQLite is FoldSQL for SQLite, whose lower() lower-cases ASCII only: it first writes the capitals
+// Ä, Ö, Ü and ẞ as small letters (replace() is case sensitive), so "MÜLLER" and "Müller" both fold to
+// "mueller" like Fold does. Other non-ASCII capitals stay as they are: Fold's table has the German letters
+// only. expr is SQL written by the app, never input.
+func FoldSQLite(expr string) string {
+	for _, p := range [][2]string{{"Ä", "ä"}, {"Ö", "ö"}, {"Ü", "ü"}, {"ẞ", "ß"}} {
+		expr = "replace(" + expr + ", '" + p[0] + "', '" + p[1] + "')"
+	}
+	return FoldSQL(expr)
 }
 
 // LikePattern is the LIKE pattern that finds the word anywhere: % and _ in the word stand for themselves

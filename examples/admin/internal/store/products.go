@@ -73,9 +73,8 @@ var productOrder = map[string]string{
 	shop.ProductSortStock: "stock",
 }
 
-// productSearched is the text a search word must occur in: name and SKU, folded like listpage.Fold. SQLite's
-// lower() knows ASCII only, so the capital umlauts are lowered first.
-var productSearched = listpage.FoldSQL(`replace(replace(replace(name, 'Ä', 'ä'), 'Ö', 'ö'), 'Ü', 'ü') || ' ' || sku`)
+// productSearched is the text a search word must occur in: name and SKU, folded like listpage.Fold for SQLite.
+var productSearched = listpage.FoldSQLite(`name || ' ' || sku`)
 
 // stockWhere is the condition of a stock level; the levels' limits are shop.LowStock and zero.
 func stockWhere(l shop.StockLevel) string {

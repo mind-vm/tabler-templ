@@ -13,9 +13,8 @@ import (
 
 var _ shop.CustomerStore = (*Store)(nil)
 
-// customerSearch is the text a search looks in. SQLite's lower() leaves Ä, Ö and Ü as they are, so they are
-// written out first; FoldSQL then lower-cases and writes out the small ones the same way listpage.Fold does.
-var customerSearch = listpage.FoldSQL(`replace(replace(replace(c.name || ' ' || c.email || ' ' || c.city, 'Ä', 'Ae'), 'Ö', 'Oe'), 'Ü', 'Ue')`)
+// customerSearch is the text a search looks in, folded like listpage.Fold (FoldSQLite: SQLite's lower() knows ASCII only).
+var customerSearch = listpage.FoldSQLite(`c.name || ' ' || c.email || ' ' || c.city`)
 
 // customerOrder maps a sort key of the list to its ORDER BY expression. The URL only ever picks a key from this
 // map (listpage drops any other); the SQL is written here.

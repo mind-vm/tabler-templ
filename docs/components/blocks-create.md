@@ -56,6 +56,7 @@ Styles renders the block's CSS (Tabler variables only), once per page. The block
 | `Submit` | `string` | text of the primary button, default kit.T(ctx).Create |
 | `Icon` | `string` | icon of the primary button, default "ti-plus" |
 | `Hint` | `string` | short text on the left, e.g. what happens next |
+| `NoSubmit` | `bool` | leave the primary button out (a read-only form): Cancel and the hint remain |
 
 ### FormProps
 

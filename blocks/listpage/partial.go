@@ -43,6 +43,12 @@ func (l *List) swap() templ.Attributes {
 	return templ.Attributes{"hx-target": id, "hx-select": id, "hx-swap": "outerHTML", "hx-indicator": id}
 }
 
+// SwapAttrs are the htmx attributes of the list's own links and forms, for a control of the app inside the
+// card (e.g. a Reset button in a custom empty state, href ResetLink) that should swap the list like the
+// built-in ones: target and swap the card, push the URL. Nil without Config.HTMX, where the control is a
+// plain link or form.
+func (l *List) SwapAttrs() templ.Attributes { return l.boost() }
+
 // boost makes a link or a form of the list a boosted request that pushes its URL, or nothing without HTMX.
 func (l *List) boost() templ.Attributes {
 	if !l.HTMX {

@@ -39,7 +39,9 @@ templ Card(l *List) {
 		if l.HTMX {
 			<div class="kit-list-progress" aria-hidden="true"></div>
 		}
-		@Search(l)
+		if !l.NoSearch {
+			@Search(l)
+		}
 		{ children... }
 		@Footer(l)
 	}
@@ -71,6 +73,11 @@ templ Search(l *List) {
 		if len(sorts) > 0 {
 			// Below md the table's header is hidden (Mobile cards), so the order is picked here.
 			<select name={ l.SortParam } class="form-select d-md-none" aria-label={ m.SortBy } data-kit-list-submit>
+				if !l.sortListed(sorts) {
+					// No sort is active: without this a browser selects the first option, and a search would
+					// quietly order the list by it. Disabled, so nothing is sent for it.
+					<option value="" selected disabled hidden>{ m.SortBy }</option>
+				}
 				for _, o := range sorts {
 					<option value={ o.Value } selected?={ o.Value == formatSort(l.Sort, l.Desc) }>{ o.Label }</option>
 				}

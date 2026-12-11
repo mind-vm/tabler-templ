@@ -36,6 +36,7 @@ type FooterProps struct {
 	Submit      string // text of the primary button, default kit.T(ctx).Create
 	Icon        string // icon of the primary button, default "ti-plus"
 	Hint        string // short text on the left, e.g. what happens next
+	NoSubmit    bool   // leave the primary button out (a read-only form): Cancel and the hint remain
 }
 
 // Footer is the bar at the end of the form: hint, Cancel and the primary submit button.
@@ -51,8 +52,10 @@ templ Footer(p FooterProps) {
 				{ kit.Or(p.CancelLabel, m.Cancel) }
 			}
 		}
-		@button.Button(button.Props{Variant: button.VariantPrimary, Icon: kit.Or(p.Icon, "ti-plus")}) {
-			{ kit.Or(p.Submit, m.Create) }
+		if !p.NoSubmit {
+			@button.Button(button.Props{Variant: button.VariantPrimary, Icon: kit.Or(p.Icon, "ti-plus")}) {
+				{ kit.Or(p.Submit, m.Create) }
+			}
 		}
 	</div>
 }
