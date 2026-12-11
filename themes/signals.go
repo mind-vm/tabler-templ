@@ -158,7 +158,7 @@ func SignalCSS() string {
 		for _, c := range s.Classes {
 			text = append(text, ".bg-"+c+"-lt", ".text-"+c, ".status-"+c, ".badge-outline.text-"+c)
 			fill = append(fill, ".badge.bg-"+c)
-			alert = append(alert, ".alert-"+c)
+			alert = append(alert, ".alert-"+c+":not(.alert-important)")
 			btn = append(btn, ".btn-"+c)
 			outline = append(outline, ".btn-outline-"+c, ".btn-ghost-"+c)
 		}

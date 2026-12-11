@@ -29,6 +29,8 @@ templ assets() {
 	@chart.Library()
 	// The ready-made themes, so the settings panel can switch between them.
 	@themes.Head()
+	// The kit's signal colours (AA contrast) for pills, statuses, alerts and buttons.
+	@themes.SignalStyles()
 	// Applies the theme settings saved in the browser before the page paints.
 	@theme.Script()
 	<script src={ cdn.URL("@tabler/core", tablerVersion, "dist/js/tabler-theme.min.js") }></script>

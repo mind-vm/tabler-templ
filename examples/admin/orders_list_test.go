@@ -389,7 +389,7 @@ func TestOrdersBulkAppliesOnlyAllowedTransitions(t *testing.T) {
 	flash := cookieNamed(res, "flash")
 	require.NotNil(t, flash)
 	_, page := do(t, h, "GET", res.Header.Get("Location"), "Cookie", "flash="+flash.Value)
-	assert.Contains(t, page, `alert-warning`, "something was skipped: not a plain success")
+	assert.Contains(t, page, `class="alert alert-warning`, "something was skipped: not a plain success")
 	assert.Contains(t, page, "3", "the number of skipped orders is in the message")
 }
 
@@ -403,8 +403,8 @@ func TestOrdersBulkSuccess(t *testing.T) {
 	assert.Equal(t, shop.StatusShipped, orderStatus(t, app, a))
 	assert.Equal(t, shop.StatusShipped, orderStatus(t, app, b))
 	_, page := do(t, h, "GET", "/orders", "Cookie", "flash="+cookieNamed(res, "flash").Value)
-	assert.Contains(t, page, `alert-success`)
-	assert.NotContains(t, page, `alert-warning`)
+	assert.Contains(t, page, `class="alert alert-success`)
+	assert.NotContains(t, page, `class="alert alert-warning`)
 }
 
 // When nothing can move, nothing is written and the person is told.
@@ -418,7 +418,7 @@ func TestOrdersBulkNothingMoves(t *testing.T) {
 	assert.Equal(t, shop.StatusCancelled, orderStatus(t, app, c))
 	assert.Equal(t, before, eventCount(t, app))
 	_, page := do(t, h, "GET", "/orders", "Cookie", "flash="+cookieNamed(res, "flash").Value)
-	assert.Contains(t, page, `alert-warning`)
+	assert.Contains(t, page, `class="alert alert-warning`)
 
 	// No selection, and an action that is not a status.
 	for _, form := range []url.Values{bulkForm("paid"), bulkForm("bogus", c), bulkForm("open", c), bulkForm("", c)} {

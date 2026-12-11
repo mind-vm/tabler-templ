@@ -261,7 +261,7 @@ func TestProductCreate(t *testing.T) {
 		assert.Equal(t, 200, w.Code)
 		assert.Contains(t, body, "Neuer Tee")
 		assert.Contains(t, body, c.shown, "the price in the language's format")
-		assert.Contains(t, body, `alert-success`, "the message shows once, on the list")
+		assert.Contains(t, body, `class="alert alert-success`, "the message shows once, on the list")
 		if gone := cookieNamed(w.Result(), "flash"); assert.NotNil(t, gone, "the list clears the message") {
 			assert.Negative(t, gone.MaxAge, "so it shows once")
 		}
