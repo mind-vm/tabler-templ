@@ -8,15 +8,18 @@ import (
 	"github.com/mind-vm/tabler-templ/static"
 )
 
-// editorProps: blueprint mode with the palette, the runner over SSE against /runs/ (Flowit's Go engine), the
-// status of a run on the nodes and the output values as badges.
+// editorProps: blueprint mode with the palette, subflows (opened in the same editor; their documents come from
+// the page script's el.subflowResolver), the runner over SSE against /runs/ (Flowit's Go engine) with Resolve, so
+// it sends the subflows along and the engine runs them level by level, the status of a run on the nodes and the
+// output values as badges.
 func editorProps(doc flowit.Doc) flowit.Props {
 	runner := flowit.RunnerSSE(pathRuns)
 	runner.LockWhileRunning = true
 	runner.OutputBadge = true
+	runner.Resolve = true
 	return flowit.Props{ID: "flow", Name: fieldFlow, Doc: doc, Height: "460px", FitView: true,
 		Blueprint: true, PinTypes: pinTypes, Palette: palette, ReconnectToEmpty: flowit.ReconnectPalette,
-		Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.Clipboard, flowit.ContextMenu, flowit.Runner},
+		Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.Clipboard, flowit.ContextMenu, flowit.Subflows, flowit.Runner},
 		PluginOptions: map[flowit.Plugin]map[string]any{flowit.Runner: runner.Map()}}
 }
 
@@ -80,6 +83,11 @@ templ Page(files *static.Files, doc flowit.Doc, flash *shell.Flash) {
 							The flow runs on this server, in Flowit's Go engine: Run sends it to <code>POST /runs/</code>, the
 							editor follows the run over Server-Sent Events and shows each node's state, and the output values
 							as badges. Step runs one node at a time, Run continues freely, Stop ends the run.
+						</p>
+						<p>
+							"Times seven" is a subflow: double-click it to open the flow behind it, the breadcrumb leads back.
+							Run sends its document along with the flow, and the engine runs it as a level of its own; each
+							level shows the state of its nodes.
 						</p>
 						<p class="mb-0">
 							Nodes: Number, Add, Multiply, Divide (a divisor of 0 fails), Wait (slow on purpose) and Result.

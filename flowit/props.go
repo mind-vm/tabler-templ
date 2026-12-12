@@ -159,10 +159,12 @@ const (
 // its own: the runner takes the documents from the Subflows plugin (put Subflows in Props.Plugins; its page
 // script sets el.subflowResolver). Locally it hands them to the engine per run; over SSE or WebSocket it loads
 // every reachable subflow before the start and sends them along as flow.flows ({flowId: document}), which a
-// server needs a resolver for (Flowit's Go engine: engine.RunOptions.Resolver or engine.WithResolver). Status
-// shows the level open in the editor. Since 0.6.0 the outputs of el.run()'s result hold only the start level;
-// messages of inner levels (flowit:runmessage, node.output) carry path, the IDs of the subflow nodes down to
-// that level. A resolve function of one's own is not JSON and needs a page script.
+// server needs a resolver for (Flowit's Go engine v0.3.0: engine.TakeBundle(&req.Flow) in sse.Options.Prepare
+// and Source gives each run the subflows it brought, see examples/flowrun). Status shows the level open in the
+// editor. Since 0.6.0 the outputs of el.run()'s result hold only the start level; messages of inner levels
+// (flowit:runmessage, node.output) carry path, the IDs of the subflow nodes down to that level. Since 0.6.1 the
+// element keeps the outputs of the last run: el.runOutputs (start level) and el.outputsAt(path) (a level inside a
+// subflow, e.g. el.outputsAt(["times"])). A resolve function of one's own is not JSON and needs a page script.
 type RunnerOptions struct {
 	Transport        string `json:"transport,omitempty"`        // TransportLocal (default), TransportSSE or TransportWebSocket
 	URL              string `json:"url,omitempty"`              // the stream (SSE) or socket (WebSocket) address

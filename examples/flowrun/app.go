@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -11,6 +14,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/mind-vm/flowit/go/engine"
+	"github.com/mind-vm/flowit/go/engine/flowjson"
 	"github.com/mind-vm/flowit/go/engine/sse"
 
 	"github.com/mind-vm/tabler-templ/alert"
@@ -25,7 +29,8 @@ const (
 	pathStatic = "/static/"
 	pathRuns   = "/runs/" // Flowit's Go engine over SSE: POST /runs/, GET /runs/stream, POST /runs/{runId}/{cmd}
 	pathReset  = "/reset"
-	fieldFlow  = "flow" // the form field of the editor
+	pathFlows  = "/flows/" // GET /flows/{id}: the document of a subflow, for the editor's el.subflowResolver
+	fieldFlow  = "flow"    // the form field of the editor
 )
 
 // Options configure the app.
@@ -52,8 +57,19 @@ func New(o Options) *App {
 	if o.Log == nil {
 		o.Log = slog.Default()
 	}
-	runs := sse.New(engine.New(NodeTypes(o.Slow)), sse.Options{
+	// Subflows come with the run: the runner (option resolve) sends the documents of every reachable subflow as
+	// flow.flows, and engine.TakeBundle turns them into the run's resolver. A run without them (no resolve, or
+	// a run from the query) ends a subflow node with "unknown flow" (the engine's resolver, noFlows).
+	runs := sse.New(engine.New(NodeTypes(o.Slow), engine.WithResolver(noFlows)), sse.Options{
 		OnStart: func(r *http.Request, run *engine.Run) { o.Log.Info("run started", "id", run.ID()) },
+		Source: func(r *http.Request) (sse.Request, error) { // GET /runs/stream?flow=…
+			req, err := sse.QuerySource(r)
+			if err == nil {
+				err = takeSubflows(&req)
+			}
+			return req, err
+		},
+		Prepare: func(_ *http.Request, req *sse.Request) error { return takeSubflows(req) }, // POST /runs/
 	})
 	return &App{
 		// Tabler, its icons and htmx from the bundle of examples/reference: nothing comes from a CDN.
@@ -62,6 +78,18 @@ func New(o Options) *App {
 		log:   o.Log,
 		flow:  startFlow(),
 	}
+}
+
+// takeSubflows makes the subflows sent along with a run (flow.flows) its resolver; a broken bundle refuses the
+// run (400).
+func takeSubflows(req *sse.Request) (err error) {
+	req.Resolver, err = engine.TakeBundle(&req.Flow)
+	return err
+}
+
+// noFlows is the engine's resolver for runs that brought no subflows.
+func noFlows(_ context.Context, id string) (flowjson.Flow, error) {
+	return flowjson.Flow{}, fmt.Errorf("unknown flow %q", id)
 }
 
 // Handler is the app with its middleware: cross-origin protection (the forms and the run routes take only
@@ -73,6 +101,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", a.page)
 	mux.HandleFunc("POST /{$}", a.save)
 	mux.HandleFunc("POST "+pathReset, a.reset)
+	mux.HandleFunc("GET "+pathFlows+"{id}", a.subflow)
 	mux.Handle(pathRuns, http.StripPrefix(pathRuns[:len(pathRuns)-1], a.runs))
 	return http.NewCrossOriginProtection().Handler(securityHeaders(mux))
 }
@@ -107,6 +136,19 @@ func (a *App) save(w http.ResponseWriter, r *http.Request) {
 	a.mu.Unlock()
 	shell.SetFlash(w, r, shell.Flash{Variant: alert.VariantSuccess, Text: "Flow saved."})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// subflow serves the document of a subflow as JSON; 404 for an unknown flow ID.
+func (a *App) subflow(w http.ResponseWriter, r *http.Request) {
+	doc, ok := subflows()[r.PathValue("id")]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(doc.Normalize()); err != nil {
+		a.log.Error("subflow", "err", err)
+	}
 }
 
 // reset puts the start flow back.
