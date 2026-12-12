@@ -10,7 +10,10 @@
 // the status plugin shows a run set by a nonced script. Not the bundle, not a plugin no editor asks for. A selected
 // edge moves to another handle by its grips or is deleted when dropped on empty canvas; a fixed edge has no grips.
 // Routed edges (default-edge-type orthogonal) bend around nodes, export saves SVG, and the blueprint palette opens
-// when an edge end is dropped on empty canvas.
+// when an edge end is dropped on empty canvas. A flow with a subflow node runs with the runner's resolve: true: the
+// subflow comes from el.subflowResolver (fetched from the demo), the engine runs it as a level of its own, the total
+// is right, the start level shows its status and only its outputs, and the subflow, opened by a double-click, shows
+// the status of its own nodes.
 // Nothing is loaded from the network: Tabler and htmx come from examples/reference/static, Flowit from the demo (what
 // the demo's own frame fetches from outside is answered empty).
 // Usage: node flowit.mjs http://localhost:8080 [screenshot-dir]
@@ -132,7 +135,7 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   const fl = loaded.filter((r) => /flowit/i.test(r.url) && !/\.(css|woff2?)$/.test(r.url));
   const names = fl.map((r) => r.url.replace(/^.*\/static\/flowit\/v[0-9a-f]+\//, ""));
   check(names.includes("flowit.core.iife.js") && !names.includes("flowit.iife.js"), `the core is loaded, not the bundle (${names.join(", ")})`);
-  for (const p of ["controls", "minimap", "history", "layout", "status", "blueprint", "routing", "export"])
+  for (const p of ["controls", "minimap", "history", "layout", "status", "blueprint", "routing", "export", "subflows", "runner", "engine"])
     check(names.includes(`plugins/${p}.iife.js`), `the editors fetched plugins/${p}.iife.js themselves`);
   check(!names.includes("plugins/lod.iife.js") && !names.includes("plugins/format.iife.js"), "a plugin no editor names is not fetched");
   check(fl.every((r) => r.status === 200), "every Flowit file answered 200");
@@ -275,6 +278,63 @@ const flowit = (violations) => violations.filter((v) => /script-src|style-src-el
   check(b4?.source === "branch" && b4?.targetHandle === "exec", "the edge keeps its fixed end and lands on the matching pin");
   const bad = flowit(violations);
   check(bad.length === 0, `the palette violates no policy (${bad.join("; ")})`);
+  check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1g. Subflows and the runner with resolve: true (Flowit 0.6.0, RunnerOptions.Resolve): the subflow node's document
+// comes from el.subflowResolver (a nonced page script that fetches /flowit/flows/{id}), the browser engine runs it
+// as a level of its own. The start level ends done with the right total and holds only its own outputs; opened by a
+// double-click, the subflow shows the status and badges of its nodes; the breadcrumb leads back to the start level
+// and its status.
+{
+  const ctx = await context();
+  const { page, errors, violations, loaded } = await open(ctx);
+  const ed = "#flowit-subflows";
+  const node = (id) => `${ed} .flowit-node[data-id=${id}]`;
+  const statusOf = (ids) => page.evaluate(({ ed, ids }) => ids.map((id) => document.querySelector(`${ed} .flowit-node[data-id="${id}"]`)?.getAttribute("data-flowit-status") ?? "none"), { ed, ids });
+  const badges = (ids) => page.evaluate(({ ed, ids }) => ids.map((id) => document.querySelector(`${ed} .flowit-node[data-id="${id}"] .flowit-status-badge`)?.textContent.trim() ?? ""), { ed, ids });
+  await page.locator(ed).scrollIntoViewIfNeeded();
+  await page.waitForSelector(`${ed} .flowit-node`);
+  check((await count(page, `${ed} .flowit-node`)) === 3 && (await count(page, `${ed} .flowit-edge`)) === 2, "the subflow editor shows its start level: 3 nodes, 2 edges on the subflow node's pins");
+  check((await count(page, `${node("vat")}.flowit-subflow, ${node("vat")} .flowit-subflow`)) === 1, "Gross price is drawn as a subflow node (plugin subflows)");
+  await page.waitForSelector("#flowit-subflows-run:not([disabled])");
+  await page.locator("#flowit-subflows-run").click();
+  await page.waitForSelector(`${node("vat")}[data-flowit-status=running]`);
+  check(true, "while the inner level runs, the subflow node is running");
+  await page.waitForFunction(() => /Total:/.test(document.querySelector("#flowit-subflows-result").textContent), null, { timeout: 6000 });
+  const total = (await page.locator("#flowit-subflows-result").textContent()).trim();
+  check(total === "Total: 48", `the run returns the total of the subflow: 40 net, 19% tax, rounded (${total})`);
+  check((await statusOf(["price", "vat", "total"])).join() === "done,done,done", `the start level ends done on every node (${await statusOf(["price", "vat", "total"])})`);
+  check((await statusOf(["price", "vat", "total"])).length === 3 && (await count(page, `${ed} .flowit-node[data-id=tax]`)) === 0, "no node of the inner level shows on the start level");
+  const rb = await badges(["price", "total"]);
+  check(rb.join() === "40,48", `the output badges of the start level (${rb})`);
+  check((await page.evaluate(() => document.querySelector("#flowit-subflows").runState)) === "idle", "the runner is idle after the run");
+  const fetched = loaded.filter((r) => r.url.includes("/flowit/flows/"));
+  check(fetched.length >= 1 && fetched.every((r) => r.status === 200 && r.url.endsWith("/flowit/flows/gross")), `the runner took the subflow from the page's resolver, which fetched it (${fetched.map((r) => `${r.url.replace(/^.*\/flowit\//, "")} ${r.status}`)})`);
+  // Run again and look at the result: the outputs hold only the start level since Flowit 0.6.0.
+  const keys = await page.evaluate(() => document.querySelector("#flowit-subflows").run().then((r) => Object.keys(r.outputs).sort()));
+  check(keys.join() === "price,total,vat", `el.run()'s outputs hold only the start level (${keys})`);
+  // Double-click into the subflow: its nodes show the status of the inner level of the last run.
+  await page.locator(`${node("vat")} .flowit-bp-header`).dblclick();
+  await page.waitForSelector(`${ed} .flowit-node[data-id=tax]`);
+  await page.waitForTimeout(200);
+  const levels = await page.evaluate(() => document.querySelector("#flowit-subflows").subflowPath());
+  check(levels.join() === "root,gross", `the double-click opens the subflow in the same editor (${levels})`);
+  const crumbs = await page.locator(`${ed} .flowit-subflows .breadcrumb-item`).allTextContents();
+  check(crumbs.length === 2 && crumbs[1].includes("Gross price"), `the breadcrumb shows the path (${crumbs.map((c) => c.trim()).join(" > ")})`);
+  const inner = await statusOf(["net", "tax", "round", "gross"]);
+  check(inner.join() === "done,done,done,done", `inside the subflow every node shows done from the run (${inner})`);
+  const ib = await badges(["tax", "round"]);
+  check(ib.join() === "47.6,48", `... with the badges of the inner level (${ib})`);
+  if (shots) await page.locator(ed).screenshot({ path: path.join(shots, "flowit-subflows-desktop.png") });
+  await page.locator(`${ed} .flowit-subflows-link`).first().click();
+  await page.waitForSelector(node("price"));
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => document.querySelector("#flowit-subflows").subflowPath())).join() === "root", "the breadcrumb leads back to the start level");
+  check((await statusOf(["price", "vat", "total"])).join() === "done,done,done", "back on the start level, its status is shown again");
+  const bad = flowit(violations);
+  check(bad.length === 0, `subflows and the runner violate no policy (${bad.join("; ")})`);
   check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
 }

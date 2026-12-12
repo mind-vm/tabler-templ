@@ -12,7 +12,7 @@ import (
 
 // The flowit demo: a workflow editor in a form (the document comes back from the server as the start
 // document), the blueprint mode with typed pins and a node search, auto layout, run states, routed edges with
-// export, a read-only viewer and an editor swapped in by htmx. Library loads only Flowit's core; each editor fetches the plugin files it names.
+// export, a read-only viewer, an editor swapped in by htmx and a flow with a subflow that runs in the browser engine. Library loads only Flowit's core; each editor fetches the plugin files it names.
 
 templ flowitLink() {
 	<a href="/flowit" class="btn">
@@ -80,6 +80,49 @@ templ flowitExportScript() {
 	[["flowit-export-svg", "flow.svg"], ["flowit-export-png", "flow.png"]].forEach(function (b) {
 		var button = document.getElementById(b[0]);
 		if (el && button) button.addEventListener("click", function () { el.download(b[1]); });
+	});
+})();
+	</script>
+}
+
+// flowitSubflowsScript gives the subflow editor what is not JSON: el.subflowResolver loads the document behind a
+// subflow node from the server (GET /flowit/flows/{id}) and keeps edits of a subflow in the page, and
+// el.engineNodeTypes are the node types of the browser engine. With RunnerOptions.Resolve the runner takes the
+// subflows from that resolver and the engine runs them level by level; the button shows the total of the start
+// level. The script carries the page's nonce.
+templ flowitSubflowsScript() {
+	<script { csp.Nonce(ctx)... }>
+(function () {
+	var el = document.getElementById("flowit-subflows");
+	var button = document.getElementById("flowit-subflows-run");
+	var result = document.getElementById("flowit-subflows-result");
+	if (!el || !button || !result) return;
+	var edited = {};
+	el.subflowResolver = {
+		resolve: function (id) {
+			if (edited[id]) return JSON.parse(JSON.stringify(edited[id]));
+			return fetch("/flowit/flows/" + encodeURIComponent(id)).then(function (r) {
+				if (!r.ok) throw new Error("HTTP " + r.status);
+				return r.json();
+			});
+		},
+		save: function (id, doc) { if (id !== "root") edited[id] = doc; }
+	};
+	el.engineNodeTypes = {
+		"const": function (i) { return i.value; },
+		"tax": function (i) {
+			return new Promise(function (done) { setTimeout(function () { done(Math.round(i["in"] * (100 + i.rate)) / 100); }, 300); });
+		},
+		"round": function (i) { return Math.round(i["in"]); },
+		"show": function (i) { return i["in"]; }
+	};
+	function ready() { button.disabled = false; }
+	if (el.flow) ready(); else el.addEventListener("flowit:init", ready, { once: true });
+	button.addEventListener("click", function () {
+		result.textContent = "";
+		el.run().then(function (r) {
+			result.textContent = r.ok ? "Total: " + r.outputs.total.out : "Failed: " + r.error;
+		});
 	});
 })();
 	</script>
@@ -159,6 +202,18 @@ templ flowitPage(st flowitState) {
 				@section("Swapped in by htmx", "The editor builds itself when htmx puts it into the page and tears down when it is replaced.") {
 					<button type="button" class="btn mb-3" id="flowit-swap-button" hx-get="/flowit/swap" hx-target="#flowit-swap" hx-swap="innerHTML">Load the editor</button>
 					<div id="flowit-swap"></div>
+				}
+			</div>
+			<div class="col-12">
+				@section("Subflows and runs", "\"Gross price\" is a subflow node: double-click it (or its open button) to see the flow behind it, the breadcrumb leads back. Run executes the whole flow in the browser engine; with RunnerOptions.Resolve the engine runs the subflow as a level of its own, and each level shows the status of its nodes.") {
+					<div class="d-flex align-items-center gap-3 mb-3">
+						<button type="button" class="btn" id="flowit-subflows-run" disabled>Run</button>
+						<span id="flowit-subflows-result" class="text-secondary" aria-live="polite"></span>
+					</div>
+					@flowit.Editor(flowit.Props{ID: "flowit-subflows", Doc: flowitPriced(), FitView: true, Height: "280px",
+						Plugins:       []flowit.Plugin{flowit.Controls, flowit.Subflows, flowit.Runner},
+						PluginOptions: map[flowit.Plugin]map[string]any{flowit.Runner: flowit.RunnerOptions{Resolve: true, OutputBadge: true, LockWhileRunning: true}.Map()}})
+					@flowitSubflowsScript()
 				}
 			</div>
 		</div>
