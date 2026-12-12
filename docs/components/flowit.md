@@ -254,7 +254,7 @@ Constants: `ReconnectCancel`, `ReconnectDelete`, `ReconnectPalette`.
 
 ### RunnerOptions
 
-RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.PluginOptions[Runner]. Options that are functions (control, a transport of one's own) need a page script. Over SSE the runner names the run itself (runId) and, with StartURL, creates it first by POST {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the query of URL. With ControlURL (Flowit 0.5.1) it posts stop, step and resume there, so all three work without a script; without it only stop does (the stream is closed, the server stops the run).
+RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.PluginOptions[Runner]. Options that are functions (control, a transport of one's own) need a page script. Over SSE the runner names the run itself (runId) and, with StartURL, creates it first by POST {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the query of URL. With ControlURL (Flowit 0.5.1) it posts stop, step and resume there, so all three work without a script; without it only stop does (the stream is closed, the server stops the run). With Resolve (Flowit 0.6.0) the engine runs nodes of type "subflow" (SubflowNode) itself, each as a level of its own: the runner takes the documents from the Subflows plugin (put Subflows in Props.Plugins; its page script sets el.subflowResolver). Locally it hands them to the engine per run; over SSE or WebSocket it loads every reachable subflow before the start and sends them along as flow.flows ({flowId: document}), which a server needs a resolver for (Flowit's Go engine: engine.RunOptions.Resolver or engine.WithResolver). Status shows the level open in the editor. Since 0.6.0 the outputs of el.run()'s result hold only the start level; messages of inner levels (flowit:runmessage, node.output) carry path, the IDs of the subflow nodes down to that level. A resolve function of one's own is not JSON and needs a page script.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -265,6 +265,7 @@ RunnerOptions are the JSON options of the Runner plugin; put Map() in Props.Plug
 | `LockWhileRunning` | `bool` | read-only while a run lasts |
 | `KeepStatus` | `bool` | keep the status of the last run when a new one starts (clearOnRun false) |
 | `OutputBadge` | `bool` | the output values as a badge on each finished node |
+| `Resolve` | `bool` | run subflow nodes in the engine with the documents of the Subflows plugin (resolve: true) |
 
 Methods: `Map`.
 

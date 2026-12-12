@@ -342,7 +342,8 @@ SVG/PNG with `Export`), and with `Blueprint: true` and `PinTypes` nodes get type
 `Palette` a node search. A selected edge has grips at both ends to move it to other handles (`Edge.Reconnectable`,
 `Props.ReconnectToEmpty`). `Subflows` (nested documents, `SubflowNode`) and `Runner` (runs the flow) take their loader or engine
 from a short page script; the package renders the tokens and their JSON options (`RunnerOptions`, `RunnerSSE` for a
-server that runs flows over SSE, as in [examples/flowrun](examples/flowrun)). Light and dark theme and
+server that runs flows over SSE, as in [examples/flowrun](examples/flowrun); `RunnerOptions.Resolve` with `Subflows` runs subflow
+nodes in the engine). Light and dark theme and
 theme packs apply by themselves, and the editor speaks English or German after `<html lang>`. The height is an attribute, never `style=`.
 `scripts/flowit-update.sh <tag>` moves the embedded files to another Flowit release. Demo: `/flowit`.
 

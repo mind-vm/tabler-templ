@@ -10,8 +10,8 @@ runs and the output values as badges; a node that fails marks its successors ski
 **The engine belongs to the app, not to tabler-templ.** The package `flowit` only renders the editor and its JSON
 options (`flowit.RunnerSSE`, `flowit.RunnerOptions`, `BlueprintData.Op`); it does not import the engine, and
 neither does the root module. This example is a **nested Go module** (own `go.mod`, `replace` to the repository
-root, like `examples/admin`) that requires `github.com/mind-vm/flowit/go/engine v0.1.0` itself. An app of yours
-does the same: `go get github.com/mind-vm/flowit/go/engine@v0.1.0`, or runs its flows any other way that speaks
+root, like `examples/admin`) that requires `github.com/mind-vm/flowit/go/engine v0.2.0` itself. An app of yours
+does the same: `go get github.com/mind-vm/flowit/go/engine@v0.2.0`, or runs its flows any other way that speaks
 the runner's protocol.
 
 ## Run it
@@ -54,6 +54,15 @@ browser                                         server (this module)
   back channel is JSON too. `RunnerSSE` sets `controlUrl: "/runs/{runId}/{cmd}"` (Flowit 0.5.1), so the runner
   posts stop, step and resume to the engine's route `POST /runs/{runId}/{cmd}` by itself. (With Flowit 0.5.0 this
   took a `control` function that a page script had to inject; that workaround is gone.)
+- **What else the engine can do** (`go/engine` v0.2.0, Flowit 0.6.0; this app does not use it): a node type can
+  call `ctx.Warn(text)` and then ends `warning` instead of `done` (its outputs still flow on); the built-in types
+  `loop.for-each` and `loop.while` (`data.op`, with exec pins `body` and `done`) repeat a chain; with a resolver
+  (`engine.WithResolver` or `RunOptions.Resolver`) nodes of type `subflow` run as levels of their own. For subflows
+  the editor needs the `Subflows` plugin and `flowit.RunnerOptions.Resolve`: the runner then sends the subflows
+  along as `flow.flows`, and the server's resolver takes them from there. Messages of inner levels carry `path`;
+  the page script here reads the result only from the start level (`!m.path`), and since Flowit 0.6.0 the runner's
+  `outputs` hold only that level too. Upgrading from v0.1.0: `engine.Ctx` gained the method `Warn`, which matters
+  only to an implementation of `Ctx` of one's own (this app has none).
 - **Security**: a Content-Security-Policy with a nonce per response (`script-src 'nonce-…'`, `connect-src 'self'`
   for the stream and its posts), `http.CrossOriginProtection` for every POST (the form and the run routes), Tabler
   and its icons from the bundle of `examples/reference` (`reference.StaticFS`), Flowit from `flowit.Handler`:
