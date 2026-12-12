@@ -181,6 +181,7 @@ const (
 	// With RunnerOptions in PluginOptions (TransportSSE) the run comes from a server instead, for example one
 	// with Flowit's Go engine (github.com/mind-vm/flowit/go/engine, see examples/flowrun); this package does not
 	// depend on it. Which engine node type runs a node is BlueprintData.Op (data.op), else the node's type.
+	// With Subflows and RunnerOptions.Resolve the engine also runs subflow nodes, level by level.
 	Runner Plugin = "runner"
 	// Engine only loads the file of the reference engine (Flowit.plugins.engine.createEngine) for a page script
 	// of its own; Runner loads it by itself for the local transport.

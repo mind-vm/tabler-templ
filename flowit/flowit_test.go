@@ -356,14 +356,16 @@ func TestRunnerOptions(t *testing.T) {
 	js, err := fs.ReadFile(flowit.FS(), "plugins/runner.iife.js")
 	require.NoError(t, err)
 	runner := string(js)
-	all := flowit.RunnerOptions{Transport: flowit.TransportSSE, URL: "/u", StartURL: "/s", ControlURL: "/c/{runId}/{cmd}", LockWhileRunning: true, KeepStatus: true, OutputBadge: true}.Map()
-	assert.Len(t, all, 7, "every field is an option")
+	all := flowit.RunnerOptions{Transport: flowit.TransportSSE, URL: "/u", StartURL: "/s", ControlURL: "/c/{runId}/{cmd}", LockWhileRunning: true, KeepStatus: true, OutputBadge: true, Resolve: true}.Map()
+	assert.Len(t, all, 8, "every field is an option")
 	for k := range all {
 		if k != "transport" && k != "url" { // short words the minifier keeps anyway; the others must match exactly
 			assert.Contains(t, runner, k, "option %s", k)
 		}
 	}
 	assert.Equal(t, false, all["clearOnRun"], "KeepStatus turns clearing off")
+	assert.Equal(t, true, all["resolve"], "Resolve is resolve: true, the resolver of the subflows plugin")
+	assert.Contains(t, runner, ",flows:", "with resolve a server transport sends the subflows along as flow.flows")
 	assert.Contains(t, runner, `{(runId|cmd)\}`, "the runner replaces {runId} and {cmd} in controlUrl (a regexp in the minified file)")
 	for _, tr := range []string{flowit.TransportLocal, flowit.TransportSSE, flowit.TransportWebSocket} {
 		assert.Contains(t, runner, `"`+tr+`"`, "transport %s", tr)

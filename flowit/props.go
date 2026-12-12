@@ -154,6 +154,15 @@ const (
 // {runId, flow, inputs, step} as JSON and then opens URL?runId=…; without StartURL the flow goes into the query
 // of URL. With ControlURL (Flowit 0.5.1) it posts stop, step and resume there, so all three work without a
 // script; without it only stop does (the stream is closed, the server stops the run).
+//
+// With Resolve (Flowit 0.6.0) the engine runs nodes of type "subflow" (SubflowNode) itself, each as a level of
+// its own: the runner takes the documents from the Subflows plugin (put Subflows in Props.Plugins; its page
+// script sets el.subflowResolver). Locally it hands them to the engine per run; over SSE or WebSocket it loads
+// every reachable subflow before the start and sends them along as flow.flows ({flowId: document}), which a
+// server needs a resolver for (Flowit's Go engine: engine.RunOptions.Resolver or engine.WithResolver). Status
+// shows the level open in the editor. Since 0.6.0 the outputs of el.run()'s result hold only the start level;
+// messages of inner levels (flowit:runmessage, node.output) carry path, the IDs of the subflow nodes down to
+// that level. A resolve function of one's own is not JSON and needs a page script.
 type RunnerOptions struct {
 	Transport        string `json:"transport,omitempty"`        // TransportLocal (default), TransportSSE or TransportWebSocket
 	URL              string `json:"url,omitempty"`              // the stream (SSE) or socket (WebSocket) address
@@ -162,6 +171,7 @@ type RunnerOptions struct {
 	LockWhileRunning bool   `json:"lockWhileRunning,omitempty"` // read-only while a run lasts
 	KeepStatus       bool   `json:"-"`                          // keep the status of the last run when a new one starts (clearOnRun false)
 	OutputBadge      bool   `json:"outputBadge,omitempty"`      // the output values as a badge on each finished node
+	Resolve          bool   `json:"resolve,omitempty"`          // run subflow nodes in the engine with the documents of the Subflows plugin (resolve: true)
 }
 
 // RunnerSSE are the options for a server that serves SSE runs the way Flowit's Go engine does under base

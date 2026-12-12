@@ -21,7 +21,7 @@ const runJS = `	var el = document.getElementById("flow");
 	el.addEventListener("flowit:runmessage", function (e) {
 		var m = e.detail;
 		if (m.type === "run.start") { result.textContent = ""; result.className = "text-secondary"; }
-		if (m.type === "node.output" && m.handle === "result") result.textContent = "Result: " + m.value;
+		if (m.type === "node.output" && m.handle === "result" && !m.path) result.textContent = "Result: " + m.value;
 		if (m.type === "run.error") { result.textContent = "Run ended: " + m.message; result.className = "text-danger"; }
 	});
 	function quiet(p) { if (p && p.catch) p.catch(function () {}); }
