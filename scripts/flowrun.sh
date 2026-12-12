@@ -1,8 +1,9 @@
 #!/bin/sh
 # Starts examples/flowrun (Flowit's editor with Flowit's Go engine over SSE) and checks it in the browser under the
-# app's own strict Content-Security-Policy: a run ends with every node done and the result, Stop ends a run while a
-# node works, Step runs one node at a time and Run continues, a divisor of 0 fails the run, a saved flow comes back
-# from the server, the phone width does not scroll sideways, no browser errors, nothing loaded from outside. The
+# app's own strict Content-Security-Policy: a run ends with every node done and the result, the subflow runs on the
+# server with the document the editor sends along (status per level, an edited subflow runs as edited), Stop ends a
+# run while a node works, Step runs one node at a time and Run continues, a divisor of 0 fails the run, a saved flow
+# comes back from the server, the phone width does not scroll sideways, no browser errors, nothing loaded from outside. The
 # pictures go to examples/flowrun/docs/screenshots.
 # Needs Go, Node and a Chromium for Playwright (set CHROMIUM=/path/to/chrome to use an installed one).
 # PORT (default 8396) is the port the app listens on.

@@ -106,7 +106,8 @@ of the example has the demo accounts, the flags and the map of the code: [exampl
 
 **flowrun (`examples/flowrun`).** A flow editor whose flows run on the server: `flowit.Editor` in blueprint mode
 with the runner over SSE, and Flowit's Go engine (`github.com/mind-vm/flowit/go/engine`) behind `/runs/`. Run, Step
-and Stop, the state of each node while it runs, a failing node, save and load. A nested Go module: the engine is a
+and Stop, the state of each node while it runs, a subflow that the server runs as a level of its own, a failing
+node, save and load. A nested Go module: the engine is a
 dependency of the example, not of tabler-templ. See [examples/flowrun](examples/flowrun).
 
 **MCP App demo (`/mcpapp`).** `examples/mcpapp` is an order list as an [MCP App](https://modelcontextprotocol.io/docs/extensions/apps)

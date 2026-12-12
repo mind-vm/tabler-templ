@@ -2,8 +2,10 @@
 // startUrl, the back channel POST /runs/{runId}/{cmd}). Under the app's own Content-Security-Policy (nonce, no
 // 'unsafe-inline' for scripts): a run shows every node done and the result, Stop ends a run while "Wait" works,
 // Step runs one node at a time and Run continues, a divisor of 0 fails the run with Divide in error and Result
-// skipped, a saved flow comes back from the server, 390 px wide nothing scrolls sideways. No browser error, no
-// policy violation, nothing from outside.
+// skipped, a saved flow comes back from the server, 390 px wide nothing scrolls sideways. The subflow "Times seven"
+// runs on the server too: the runner (resolve) sends its document along as flow.flows, the engine runs it as a
+// level of its own, and opened by a double-click it shows the status of its nodes; a subflow edited in the page
+// runs as edited. No browser error, no policy violation, nothing from outside.
 // Usage: node flowrun.mjs http://127.0.0.1:8396 [screenshot-dir]   (scripts/flowrun.sh starts the app and runs it)
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -47,7 +49,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
 // 1. Run: every node done, the result, the state back to idle.
 {
   const { ctx, page, errors, violations } = await open();
-  check((await page.locator("#flow .flowit-node").count()) === 8, "the editor shows the start flow: 8 nodes");
+  check((await page.locator("#flow .flowit-node").count()) === 7, "the editor shows the start flow: 7 nodes");
   await page.locator("#run-run").click();
   await page.waitForSelector("#flow .flowit-node[data-id=wait][data-flowit-status=running]");
   check((await text(page, "#run-state")) === "running", "while it runs the badge says running");
@@ -56,6 +58,56 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   check(Object.values(st).every((s) => s === "done"), `every node ends done (${JSON.stringify(st)})`);
   check((await text(page, "#run-result")) === "Result: 35", `the result comes from the server's engine: ${await text(page, "#run-result")}`);
   if (shots) await page.screenshot({ path: path.join(shots, "flowrun-desktop.png") });
+  check(violations.length === 0, `no Content-Security-Policy violation (${violations.join("; ")})`);
+  check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
+  await ctx.close();
+}
+
+// 1b. The subflow "Times seven" on the server: the run's POST carries its document in flow.flows (the page's
+// resolver fetched it from GET /flows/times-seven), the subflow node runs and ends done, and opened by a
+// double-click the inner level shows its nodes done with Multiply's badge; the breadcrumb leads back. A subflow
+// edited in the page (times 8) runs as edited: the server runs what the runner sends.
+{
+  const { ctx, page, errors, violations } = await open();
+  const node = (id) => `#flow .flowit-node[data-id=${id}]`;
+  const posted = [];
+  const fetched = [];
+  page.on("request", (r) => { if (r.method() === "POST" && /\/runs\/$/.test(r.url())) posted.push(JSON.parse(r.postData() || "{}")); });
+  page.on("response", (r) => { if (/\/flows\//.test(r.url())) fetched.push(`${r.url().replace(/^.*\/flows\//, "")} ${r.status()}`); });
+  check((await page.locator(`${node("times")}.flowit-subflow, ${node("times")} .flowit-subflow`).count()) === 1, "Times seven is drawn as a subflow node (plugin subflows)");
+  check((await page.locator("#flow .flowit-edge").count()) === 6, "the subflow node's pins carry their edges");
+  await page.locator("#run-run").click();
+  await idle(page);
+  check((await text(page, "#run-result")) === "Result: 35", `the run through the subflow ends with the result: ${await text(page, "#run-result")}`);
+  const flows = posted[0]?.flow?.flows || {};
+  check(Object.keys(flows).join() === "times-seven" && flows["times-seven"].nodes.some((n) => n.id === "multiply"), `the runner sends the subflow along as flow.flows (${Object.keys(flows)})`);
+  check(fetched.length >= 1 && fetched.every((f) => f === "times-seven 200"), `the page's resolver fetched the subflow (${fetched})`);
+  const st = await statuses(page);
+  check(st.times === "done" && !("multiply" in st), `the start level shows the subflow node done, not its inner nodes (${JSON.stringify(st)})`);
+  await page.locator(`${node("times")} .flowit-bp-header`).dblclick();
+  await page.waitForSelector(node("multiply"));
+  await page.waitForTimeout(200);
+  const levels = await page.evaluate(() => document.querySelector("#flow").subflowPath());
+  check(levels.join() === "root,times-seven", `the double-click opens the subflow in the same editor (${levels})`);
+  const crumbs = await page.locator("#flow .flowit-subflows .breadcrumb-item").allTextContents();
+  check(crumbs.length === 2 && crumbs[1].includes("Times seven"), `the breadcrumb shows the path (${crumbs.map((c) => c.trim()).join(" > ")})`);
+  const inner = await statuses(page);
+  check(["value", "multiply", "product"].every((id) => inner[id] === "done"), `inside the subflow every node shows done from the server's run (${JSON.stringify(inner)})`);
+  const badge = await page.locator(`${node("multiply")} .flowit-status-badge`).textContent().catch(() => "");
+  check((badge || "").trim() === "70", `... with Multiply's badge from the inner level (${badge})`);
+  if (shots) await page.screenshot({ path: path.join(shots, "flowrun-subflow-desktop.png") });
+  // Edit the subflow in the page: Multiply's B to 8. The runner sends the edited document; the result follows.
+  await page.evaluate(() => { const f = document.querySelector("#flow").flow; f.updateNodeData("multiply", { values: { ...f.getNode("multiply").data.values, b: 8 } }); });
+  await page.locator("#flow .flowit-subflows-link").first().click();
+  await page.waitForSelector(node("result"));
+  await page.waitForTimeout(200);
+  check((await page.evaluate(() => document.querySelector("#flow").subflowPath())).join() === "root", "the breadcrumb leads back to the start level");
+  check((await statuses(page)).result === "done", "back on the start level, its status is shown again");
+  await page.locator("#run-run").click();
+  await idle(page);
+  check((await text(page, "#run-result")) === "Result: 40", `the edited subflow runs on the server: ${await text(page, "#run-result")}`);
+  const sent = posted[1]?.flow?.flows?.["times-seven"]?.nodes.find((n) => n.id === "multiply")?.data.values.b;
+  check(sent === 8, `the second run sent the edited subflow (b = ${sent})`);
   check(violations.length === 0, `no Content-Security-Policy violation (${violations.join("; ")})`);
   check(errors.length === 0, `no error or warning in the console (${errors.join("; ")})`);
   await ctx.close();
@@ -100,7 +152,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   check((await text(page, "#run-state")) === "paused", "between steps the run is paused");
   await page.locator("#run-run").click();
   await idle(page);
-  check((await done()) === 8 && (await text(page, "#run-result")) === "Result: 35", `Run continues to the end: ${await text(page, "#run-result")}`);
+  check((await done()) === 7 && (await text(page, "#run-result")) === "Result: 35", `Run continues to the end: ${await text(page, "#run-result")}`);
   check(posted.filter((c) => c === "step").length >= 2 && posted.includes("resume"), `step and resume went to /runs/{runId}/{cmd} (${posted.join(", ")})`);
   check(errors.length === 0, `no error or warning (${errors.join("; ")})`);
   await ctx.close();
@@ -113,7 +165,7 @@ const idle = (page) => page.waitForFunction(() => document.querySelector("#run-s
   await page.locator("#run-run").click();
   await idle(page);
   const st = await statuses(page);
-  check(st.divide === "error" && st.result === "skipped" && st.multiply === "done", `Divide is in error, Result skipped (${JSON.stringify(st)})`);
+  check(st.divide === "error" && st.result === "skipped" && st.times === "done", `Divide is in error, Result skipped (${JSON.stringify(st)})`);
   check(/Run ended: failed: divide/.test(await text(page, "#run-result")), `the run ends failed and names the node: ${await text(page, "#run-result")}`);
   const msg = await page.locator("#flow .flowit-node[data-id=divide]").evaluate((n) => n.textContent + " " + (n.getAttribute("title") || "") + " " + [...n.querySelectorAll("[title],[aria-label]")].map((e) => e.getAttribute("title") || e.getAttribute("aria-label")).join(" "));
   check(/division by zero/.test(msg), "the node shows the engine's error message");

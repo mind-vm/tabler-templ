@@ -17,15 +17,18 @@ import (
 	"github.com/mind-vm/tabler-templ/static"
 )
 
-// editorProps: blueprint mode with the palette, the runner over SSE against /runs/ (Flowit's Go engine), the
-// status of a run on the nodes and the output values as badges.
+// editorProps: blueprint mode with the palette, subflows (opened in the same editor; their documents come from
+// the page script's el.subflowResolver), the runner over SSE against /runs/ (Flowit's Go engine) with Resolve, so
+// it sends the subflows along and the engine runs them level by level, the status of a run on the nodes and the
+// output values as badges.
 func editorProps(doc flowit.Doc) flowit.Props {
 	runner := flowit.RunnerSSE(pathRuns)
 	runner.LockWhileRunning = true
 	runner.OutputBadge = true
+	runner.Resolve = true
 	return flowit.Props{ID: "flow", Name: fieldFlow, Doc: doc, Height: "460px", FitView: true,
 		Blueprint: true, PinTypes: pinTypes, Palette: palette, ReconnectToEmpty: flowit.ReconnectPalette,
-		Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.Clipboard, flowit.ContextMenu, flowit.Runner},
+		Plugins:       []flowit.Plugin{flowit.Controls, flowit.History, flowit.Clipboard, flowit.ContextMenu, flowit.Subflows, flowit.Runner},
 		PluginOptions: map[flowit.Plugin]map[string]any{flowit.Runner: runner.Map()}}
 }
 
@@ -191,13 +194,13 @@ func Page(files *static.Files, doc flowit.Doc, flash *shell.Flash) templ.Compone
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(pathReset)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `examples/flowrun/page.templ`, Line: 72, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `examples/flowrun/page.templ`, Line: 75, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" id=\"reset-form\"></form></div></div></div><div class=\"col-12\"><div class=\"card\"><div class=\"card-body\"><p>The flow runs on this server, in Flowit's Go engine: Run sends it to <code>POST /runs/</code>, the editor follows the run over Server-Sent Events and shows each node's state, and the output values as badges. Step runs one node at a time, Run continues freely, Stop ends the run.</p><p class=\"mb-0\">Nodes: Number, Add, Multiply, Divide (a divisor of 0 fails), Wait (slow on purpose) and Result. Press space on the canvas or drag a pin into empty space to add one; a number field takes a value while its input is not connected. Save keeps the flow on the server until it restarts.</p></div></div></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" id=\"reset-form\"></form></div></div></div><div class=\"col-12\"><div class=\"card\"><div class=\"card-body\"><p>The flow runs on this server, in Flowit's Go engine: Run sends it to <code>POST /runs/</code>, the editor follows the run over Server-Sent Events and shows each node's state, and the output values as badges. Step runs one node at a time, Run continues freely, Stop ends the run.</p><p>\"Times seven\" is a subflow: double-click it to open the flow behind it, the breadcrumb leads back. Run sends its document along with the flow, and the engine runs it as a level of its own; each level shows the state of its nodes.</p><p class=\"mb-0\">Nodes: Number, Add, Multiply, Divide (a divisor of 0 fails), Wait (slow on purpose) and Result. Press space on the canvas or drag a pin into empty space to add one; a number field takes a value while its input is not connected. Save keeps the flow on the server until it restarts.</p></div></div></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

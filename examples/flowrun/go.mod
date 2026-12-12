@@ -4,7 +4,7 @@ go 1.26.5
 
 require (
 	github.com/a-h/templ v0.3.1100
-	github.com/mind-vm/flowit/go/engine v0.2.0
+	github.com/mind-vm/flowit/go/engine v0.3.0
 	github.com/mind-vm/tabler-templ v0.0.0
 	github.com/stretchr/testify v1.12.1
 )
